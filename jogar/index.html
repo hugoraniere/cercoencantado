@@ -3365,7 +3365,7 @@ cv.addEventListener('wheel', e => { if (!naFicha(e)) return; e.preventDefault();
 cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || !S || !S.mira) return; const p = Cam.ponto(e.clientX*DPR, e.clientY*DPR); S.miraPos = [p.x, p.y]; });   // no computador, mostra a área sob o mouse
 addEventListener('keydown', tourTecla, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && S && S.mira) S.mira = null; });
-addEventListener('keydown', e => { if (UI.screen === 'game' && !S.end && S.mode !== 'chance' && !NOME.classList.contains('on') && (e.key === ' ' || e.key === 'p')) S.paused = !S.paused; });
+addEventListener('keydown', e => { if (UI.screen === 'game' && !S.end && S.mode !== 'chance' && !e.repeat && (e.key === ' ' || e.key.toLowerCase() === 'p')) S.paused = !S.paused; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && UI.screen === 'game' && !S.end && S.mode !== 'chance') S.paused = true; });
 
 // ---- som dos monstros e das telas ----
