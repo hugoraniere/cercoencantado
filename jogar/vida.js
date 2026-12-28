@@ -1,7 +1,7 @@
 // Vida nas torres paradas: passarinho que pousa no telhado, chama na boca do forno.
 // Só usa desenhos que o jogo já tem (pássaro do ambiente.js, chama das torres). Coordenadas: pixels da arte de cada torre.
 const VidaTorre = (() => {
-  const CHAMA = { alquimiat4:[[148,268,24]] };   // [x, base, largura]: só a boca do forno (nos outros potes e no caldeirão a chama tapava rosto ou grade)
+  const CHAMA = { alquimiat4:[[148,248,24]] };   // [x, base, largura]: só a boca do forno (nos outros potes e no caldeirão a chama tapava rosto ou grade)
   const POUSO = new WeakMap();   // onde o telhado aguenta um passarinho, medido na própria arte uma vez
   function pouso(im) { let p = POUSO.get(im); if (p !== undefined) return p; p = null;
     const c = document.createElement('canvas'); c.width = im.width; c.height = Math.round(im.height*.5); const g = c.getContext('2d'); g.drawImage(im, 0, 0);

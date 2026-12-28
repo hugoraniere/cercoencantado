@@ -37,7 +37,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="rede.js?v=1"></script>
 <script>/* computador (mouse, janela larga, aba do navegador): só ele pede o computador.js e o .css. Celular, tablet, app instalado e testes em iframe não baixam nada a mais. ?pc=0 desliga */
 if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMedia('(hover:hover) and (pointer:fine)').matches && (matchMedia('(display-mode:browser)').matches || innerHeight >= screen.height /* F11 */) && !/Android|iP(hone|od|ad)/.test(navigator.userAgent)
-  && !(/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) && !/[?&]pc=0/.test(location.search)) document.write('<link rel="stylesheet" href="computador.css?v=1"><script src="computador.js?v=2"></scr' + 'ipt>');</script>
+  && !(/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) && !/[?&]pc=0/.test(location.search)) document.write('<link rel="stylesheet" href="computador.css?v=1"><script src="computador.js?v=3"></scr' + 'ipt>');</script>
 <script src="mudanca.js?v=1"></script>
 <script>try { Mudanca.chegar(location, localStorage, document.referrer, history); } catch (e) {}   /* progresso vindo do endereço antigo, antes de alguém ler o save */</script>
 <script src="otimizado.js"></script>
@@ -47,25 +47,29 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="inimigos.js?v=46"></script>
 <script src="estados.js?v=1"></script>
 <script src="chefoes.js?v=36"></script>
-<script src="fogo.js?v=1"></script>
-<script src="ambiente.js?v=8"></script>
+<script src="fogo.js?v=4"></script>
+<script src="ambiente.js?v=11"></script>
 <script src="som.js?v=6"></script>
 <script src="progresso.js?v=19"></script>
 <script src="pantano.js?v=9"></script>
 <script src="bichos.js?v=13"></script>
-<script src="mapas.js?v=28"></script>
+<script src="mapas.js?v=29"></script>
 <script src="loja.js?v=8"></script>
 <script src="modos.js?v=9"></script>
 <script src="tour.js?v=8"></script>
 <script src="campanha.js?v=4"></script>
 <script src="caixas.js?v=7"></script>
-<script src="torres_dados.js?v=26"></script>
+<script src="torres_dados.js?v=36"></script>
 <script src="camera.js?v=4"></script>
-<script src="torres.js?v=24"></script>
-<script src="torres_obra.js?v=7"></script>
+<script src="torres.js?v=33"></script>
+<script src="arqueira_dados.js?v=14"></script>
+<script src="arqueira.js?v=31"></script>
+<script src="torres_obra.js?v=14"></script>
 <script src="torres_fx.js?v=15"></script>
-<script src="vida.js?v=1"></script>
+<script src="vida.js?v=2"></script>
 <script src="fim.js?v=1"></script>
+<script src="arco_pecas.js?v=1"></script>
+<script src="arco-torre.js?v=2"></script>
 <script src="logo.js?v=2"></script>
 <script src="sertao.js?v=14"></script>
 <script src="acampamento.js?v=10"></script>
@@ -347,7 +351,7 @@ function at(d) { d = Math.max(0, Math.min(TOTAL, d)); let i = 1; while (i < CUM.
 // ---- imagens ----
 const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
-const ASSETS = { torre:'assets/torres/mtorre2.png', titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png?v=2', portao2:'assets/mapa/portao2.png?v=2', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=12', mapa_ext:'assets/mapa_ext.jpg?v=5', abertura:'assets/fundo_vila.jpg', 
+const ASSETS = { torre:'assets/torres/mtorre2.png?v=4', titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png?v=2', portao2:'assets/mapa/portao2.png?v=2', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=12', mapa_ext:'assets/mapa_ext.jpg?v=5', abertura:'assets/fundo_vila.jpg', 
   bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', arco_gigante:'assets/torre/arco_gigante.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
   ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_mira_arqueiro:'assets/hud/ic_mira_arqueiro.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png?v=2', pedra_raio:'assets/fx/corisco/pedra_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
   
@@ -522,7 +526,7 @@ const HAB_ERRO = { raio:'Nenhum monstro aí', meteoro:'', escudo:'Nenhuma torre 
 const habDano = k => WAVE(S.wave).hp*k;
 // proteção pintada: cada torre (e o portão) tem uma variação com o escudo já na arte (runas e aura dourada, Gemini);
 // a variação entra por cima da imagem normal com fade. Sem variação (armas da muralha), fica a cúpula de vidro antiga.
-Object.assign(ASSETS, TorreArte.ASSETS);
+Object.assign(ASSETS, TorreArte.ASSETS, ArqueiraNova.ASSETS);
 const PROT = ['portao0', 'portao1', 'portao2'];
 for (const n of PROT) ASSETS['p_' + n] = (MP.img && MP.img['p_' + n]) || `assets/protecao/${n}.png?v=2`;   /* variações com proteção pintada: carregam junto com o resto */
 const PROT_BOX = [1118, 300, 88, 120];   // onde entra a variação do portão (recorte do próprio mapa, em unidades do mundo)
@@ -855,14 +859,14 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
   // torres
   for (const t of S.towers) { if (!t) continue; const L = LVL(t); if (t.pulso > 0) t.pulso -= dt; if (t.escudo > 0) { const e0 = t.escudo; t.escudo -= dt; if (t.escudo <= 0) estouraEm(t); if (protImg(t)) { if (e0 > .25 && t.escudo <= .25) { const [x, y] = SPOTS[t.spot]; apagaEscudo(x, y - 62, 44, 70); } if (t.escudo <= 0) t.escudo = 0; } else if (t.escudo <= 0) { t.escudo = 0; quebraEscudo(...cupulaDe(t)); } }
     t.dano = Math.max(0, (t.dano || 0) - dt); t.fogo = t.dano > 0 ? Math.min(1, (t.fogo || 0) + dt*3) : Math.max(0, (t.fogo || 0) - dt*.75);   /* o fogo pega e apaga aos poucos */ t.tranco = Math.max(0, (t.tranco || 0) - dt);   /* também durante a obra */
-    if (t.obra > 0) { t.obra -= dt; t.atk = null; t.lvlT = 0; t.arm = 3*Math.sin(S.time*2 + t.spot); t.glow = 0; t.lift = 0; t.bob = 0;
+    if (t.obra > 0) { t.obra -= dt; t.atk = t.raj = null; t.lvlT = 0; t.arm = 3*Math.sin(S.time*2 + t.spot); t.glow = 0; t.lift = 0; t.bob = 0;
       if ((t.bate = (t.bate || 0) - dt) <= 0) { t.bate = .55 + Math.random()*.3; SFX.play('martelo');   // martelada: lasca de madeira no andaime
         const [sx, sy] = SPOTS[t.spot]; S.fx.push({ kind:'lasca', x:sx + (Math.random() < .5 ? -44 : 44), y:sy - 20 - Math.random()*80*obraK(t), t:0, n:2 }); }
       if (t.obra > 0) continue;
       t.obra = 0; const subiu = t.sobe; if (t.sobe) { if (t.tipoNovo) { t.type = t.tipoNovo; t.tipoNovo = null; t._L = null; bestTorre(t.type); } if (t.n5Nova) { t.n5 = true; t.n5Nova = false; t._L = null; } else if (t.runaNova) { t.runa = t.runaNova; t.runaNova = null; t._L = null; } else t.lvl++; t.sobe = false; } if (!subiu) t.hp = TORRE_HP; t.festa = !t.conserto; if (t.conserto) { t.conserto = false; t.ruina = false; }   /* melhorar não cura: só o conserto (e a torre nova) sai com a vida cheia */ t.lvlT = .9; t.cd = .3; t.gasto = 0;
       SFX.play('obra_pronta'); const [sx, sy] = SPOTS[t.spot]; S.fx.push({ kind:'poeira', x:sx, y:sy, t:0 }); continue; }
     if (t.ruina) { if (t.cai != null && (t.cai += dt) > Fogo.CAI) t.cai = null; t.fogo = 0; t.atk = null; continue; }   // ruína não atira até ser consertada
-    t.cd -= dt*(S.parado > 0 && S.tempoRapido ? 2 : 1); t.recuo = Math.max(0, (t.recuo || 0) - dt); t.lvlT = Math.max(0, (t.lvlT || 0) - dt); t.stun = Math.max(0, (t.stun || 0) - dt); if (t.stun > 0) t.atk = null;   // travada pelo gnomo
+    ArqueiraNova.passo(t, dt); t.cd -= dt*(S.parado > 0 && S.tempoRapido ? 2 : 1); t.recuo = Math.max(0, (t.recuo || 0) - dt); t.lvlT = Math.max(0, (t.lvlT || 0) - dt); t.stun = Math.max(0, (t.stun || 0) - dt); if (t.stun > 0) t.atk = null;   // travada pelo gnomo
     if (TT[t.type].arma) { armaUpdate(t, L, dt); continue; }
     if (t.atk) { t.atk.t += dt;
       if (!t.atk.fired && t.atk.t >= .32) { t.atk.fired = true; const [x,y] = tipOf(t), tr = t.atk.target; const n0 = S.shots.length, m0 = S.fire.length;
@@ -876,6 +880,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
         else if (t.type === 'gelo') { SFX.play('gelo'); S.shots.push({ kind:'gelo', n:TorreFx.nivel(t), via:TorreFx.via(t), x, y, ox:x, oy:y, target:tr, dmg:L.dmg, L:geloL(L), lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:380 }); }
         else { SFX.play('zap'); t.tiros = (t.tiros || 0) + 1; const teto = TorreArte.teto(t); if (t.runa === 'A') { const [ax, ay] = onde(tr); S.fx.push({ kind:'clarao', atras: atrasDe(t, tr) ? t.spot : undefined, x, y, t:0, r:Math.atan2(ay - 30 - y, ax - x) + Math.PI/2 }); }   /* três na mesma torre: o estouro diz quem atirou */ if (!teto) S.fx.push({ kind:'fumo', x, y, t: t.runa === 'B' ? 0 : -.12, g: t.runa === 'B' ? 30 : 16 });   /* no bacamarte, a fumaça vem depois do clarão desenhado */   /* canhão virado para o fundo: a boca fica escondida, sem fumaça na frente */ S.shots.push({ x, y, ox:x, oy:y, target:tr, dmg:L.dmg, lvl:t.lvl, teto, tx:0, ty:0, vx:0, vy:0, life:0, runa:t.runa, trovao:t.runa === 'B' && t.tiros % 4 === 0 }); }
         /* alvo atrás da torre: o tiro é desenhado antes dela (telhado, pilares e o defensor ficam na frente) */
+        ArqueiraNova.marca(t, L, S.shots.slice(n0));
         for (const o of [...S.shots.slice(n0), ...S.fire.slice(m0)]) if (atrasDe(t, o.target || tr)) { o.atras = t.spot; o.teto = null; } }
       if (t.atk.t >= (t.type === 'gelo' ? .82 : .66)) t.atk = null; }
     if (!t.atk && t.cd <= 0 && !(t.stun > 0) && S.mode !== 'lost') {
@@ -897,10 +902,13 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
   for (const s of S.shots) { s.life += dt;
     if (s.reto) { const v = s.v*dt; s.x += s.vx*v; s.y += s.vy*v; s.dist += v;   // lança da balista: segue reto e fura quem estiver na linha
       for (const o of S.trolls) { if (!alive(o) || s.hit.has(o) || s.hit.size >= s.fura) continue; const [x, y] = onde(o), cy = y - hgt(o)*.45;
-        if (Math.hypot(x - s.x, cy - s.y) < 22 + hgt(o)*.25) { s.hit.add(o); hurt(o, s.dmg*(o.arm ? .9 : 1), x, cy, 'balista'); if (o.arm) SFX.play('armadura'); S.fx.push({ kind:'lasca', x, y:cy, t:0, n:3 }); } }
+        if (Math.hypot(x - s.x, cy - s.y) < 22 + hgt(o)*.25) { s.hit.add(o); hurt(o, s.dmg*(o.arm ? .9 : 1), x, cy, 'balista'); if (o.arm) SFX.play('armadura'); S.fx.push(s.aq ? ArqueiraNova.acerto(x, cy, 'pedra') : { kind:'lasca', x, y:cy, t:0, n:3 }); } }
       if (s.dist > s.max || s.hit.size >= s.fura) s.done = true; continue; }
     if (s.target && (alive(s.target) || s.kind === 'gelo' && noGelo(s.target)) && !(s.target.invis > 0) && !(s.target.pulo > 0)) { const [x,y] = onde(s.target); s.tx = x; s.ty = y - hgt(s.target)*.45; }   // saci sumido: o tiro cai onde ele estava
-    else if (s.life < .02) { s.tx = s.x; s.ty = s.y; }
+    else if (s.life < .02 && !s.mirado) { s.tx = s.x; s.ty = s.y; }
+    if (s.raj) { const t = s.torre; if (S.towers[t.spot] !== t || t.ruina) { s.done = true; continue; }   // flecha ainda na corda (ArqueiraNova): torre caída, não sai; travada, espera; entrou em obra (melhorou no meio da rajada), sai na hora
+      if (!(t.obra > 0) && (t.stun > 0 || (t.raj === s.raj && s.raj.t < s.espera - 1e-6))) { s.life = 0; continue; }
+      if (!(t.obra > 0)) ArqueiraNova.solta(t, s); s.raj = null; SFX.play('arco', { gap:.04, vol:.6, rate:s.vez % 2 ? 1.07 : .94 }); }   // cada uma soa um pouco diferente
     const dx = s.tx - s.x, dy = s.ty - s.y, L = Math.hypot(dx, dy), v = (s.v || 560)*dt;
     s.vx = dx/(L || 1); s.vy = dy/(L || 1);
     if (L <= v || s.life > 2) { s.done = true; const tr = s.target;
@@ -911,8 +919,8 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
           const [ox, oy] = onde(o); hurt(o, (o === tr ? s.dmg : s.dmg*.5)*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'gelo'); } }
       else if (s.kind === 'druida') { if (tr && alive(tr) && !(tr.invis > 0) && !(tr.pulo > 0)) { const [ox, oy] = onde(tr); S.fx.push(impAtras(TorreFx.novo('druida', ox, oy, 30, s.n, s.via), s, tr)); hurt(tr, s.dmg*ARMOR[tr.arm].mul, s.tx, s.ty, 'druida');
           if (alive(tr) && !KIND[tr.kind].voa && tr.kind !== 'curupira' && Math.random() < s.L.prende*(KIND[tr.kind].chefe ? .35 : 1)) { tr.preso = s.L.prendeT*(KIND[tr.kind].chefe ? .5 : 1); S.fx.push({ kind:'raizes', tr, x:ox, y:oy, t:0, dur:tr.preso + .35 }); } else S.fx.push({ kind:'lasca', x:s.tx, y:s.ty, t:0, n:2 }); } }
-      else { S.fx.push(impAtras(s.kind === 'mira' ? { kind:'lasca', x:s.tx, y:s.ty, t:0, n:3 } : { kind:'tiro', x:s.tx, y:s.ty, t:0, g: s.runa === 'B' ? 1.7 : 1 }, s, tr));
-        if (s.crit) S.fx.push({ kind:'crit', x:s.tx, y:s.ty - 20, t:0 });
+      else { S.fx.push(impAtras(s.aq ? ArqueiraNova.acerto(s.tx, s.ty, s.crit ? 'cheio' : s.aq === 'fogo' ? 'fogo' : 'lasca') : s.kind === 'mira' ? { kind:'lasca', x:s.tx, y:s.ty, t:0, n:3 } : { kind:'tiro', x:s.tx, y:s.ty, t:0, g: s.runa === 'B' ? 1.7 : 1 }, s, tr));
+        if (s.crit && !s.aq) S.fx.push({ kind:'crit', x:s.tx, y:s.ty - 20, t:0 });
         if (tr && tr.arm) SFX.play('armadura');   /* acerto só soa em armadura: um tlim baixo */ if (tr && alive(tr) && !(tr.invis > 0) && !(tr.pulo > 0)) hurt(tr, s.dmg*ARMOR[tr.arm].mul*(s.kind === 'mira' && tr.arm ? 1.15 : 1), s.tx, s.ty, s.kind || 'mago'); if (!s.kind && s.runa === 'A') cadeiaEm(tr, s.dmg, s.ox, s.oy); } if (!s.kind && s.trovao) trovaoEm(s.tx, s.ty, s.dmg); }
     else { s.x += s.vx*v; s.y += s.vy*v; } }
   S.shots = S.shots.filter(s => !s.done);
@@ -944,7 +952,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
   if (PROG.regra('meteoros') && S.mode === 'wave' && S.gateFall < 0 && (S.chuvaT -= dt) <= 0) { S.chuvaT = 15; meteoroDesafio(); }
   for (const p of S.trail) { p.t += dt; p.x += p.vx*dt; p.y += p.vy*dt; } S.trail = S.trail.filter(p => p.t < (p.big ? .6 : p.ember ? .35 : .55));
   for (const f of S.fx) { if (f.kind === 'jato' && segueJato(f, dt)) continue; f.t += dt; if (f.kind === 'golpe' && !f.feito && f.t >= 0) { f.feito = true; if (alive(f.o)) hurt(f.o, f.dmg, f.x, f.y); } }   // dano do pulo do raio chega junto com o desenho
-  S.fx = S.fx.filter(f => f.t < (FXT[f.kind] ?? (f.kind === 'gold' ? 1 : f.kind === 'fogo' ? FOGO_T : f.kind === 'zap' ? .4 : f.kind === 'lasca' ? .6 : f.kind === 'poeira' ? .7 : f.kind === 'flecha' ? .2 : f.kind === 'neve' ? .5 : f.kind === 'veneno' ? .7 : f.kind === 'raizes' || f.kind === 'impacto' ? f.dur : f.kind === 'crit' ? (f.txt ? 1.2 : .7) : f.kind === 'cura' ? .8 : f.kind === 'fio' ? .5 : f.kind === 'escudo' ? .7 : f.kind === 'elo' ? .45 : f.kind === 'pow' ? .3 : f.kind === 'mais' ? .9 : f.kind === 'sopro' ? .9 : f.kind === 'dano' ? .8 : .32)));
+  S.fx = S.fx.filter(f => f.t < (FXT[f.kind] ?? (f.kind === 'aqimp' ? .7 : null) ?? (f.kind === 'gold' ? 1 : f.kind === 'fogo' ? FOGO_T : f.kind === 'zap' ? .4 : f.kind === 'lasca' ? .6 : f.kind === 'poeira' ? .7 : f.kind === 'flecha' ? .2 : f.kind === 'neve' ? .5 : f.kind === 'veneno' ? .7 : f.kind === 'raizes' || f.kind === 'impacto' ? f.dur : f.kind === 'crit' ? (f.txt ? 1.2 : .7) : f.kind === 'cura' ? .8 : f.kind === 'fio' ? .5 : f.kind === 'escudo' ? .7 : f.kind === 'elo' ? .45 : f.kind === 'pow' ? .3 : f.kind === 'mais' ? .9 : f.kind === 'sopro' ? .9 : f.kind === 'dano' ? .8 : .32)));
   if (S.extra.length) { S.trolls.push(...S.extra); S.extra = []; }
   // fim de onda / de jogo
   if (S.mode === 'wave' && S.lives <= 0) { if (S.gateFall < 0) { S.gateFall = 0; S.shake = .6; SFX.play('portao_cai'); SFX.play('portao'); } }   // o portão cai, e só depois vem a derrota
@@ -1077,7 +1085,7 @@ function lvlFlash(t) { if (!t.lvlT || t.festa) return; const k = 1 - t.lvlT/.9, 
   ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, yy, 90, 40, 0, 0, 7); ctx.fill(); ctx.restore(); }
 function towerImg(t) { const g = TorreArte.geo(t), nv = t.escudo > 0 ? 0 : Fogo.nivel(t.hp ?? TORRE_HP), im = nv ? torreEstrago(g, nv) : g.im;   /* machucada: fuligem, rachaduras e buraco pintados na parede */
   ctx.drawImage(im, g.ox, g.oy, im.width*g.e, im.height*g.e); return im; }
-const torreEstrago = (g, nv) => Fogo.estrago(g.im, nv, Math.round(g.d.base[0] - 195), g.im.height - 572);
+const torreEstrago = (g, nv) => { const fina = /^(arq|torre0|fogot|druidat|gelot[45]|flechag)/.test(g.n); return Fogo.estrago(g.im, nv, Math.round(g.d.base[0] - 195), g.im.height - 572, fina ? 1 : Math.min(1, g.im.height/380), fina); };
 function lvlStars(t) { ctx.save(); ctx.setTransform(WT); const [sx, sy] = SPOTS[t.spot], n = t.lvl + (t.runa ? 1 : 0) + (t.n5 ? 1 : 0);
   for (let i = 0; i <= n; i++) star(sx - (n*9) + i*18, sy + 26, 8, false, i > t.lvl ? (i > t.lvl + 1 ? '#ff8a3a' : RUNA_COR[t.runa]) : null); ctx.restore(); }
 // ---- armas da muralha ----
@@ -1132,15 +1140,15 @@ const RUINA_S = .35;
 function drawRuina(t, caindo, soFumaca) { const [x, y] = SPOTS[t.spot], im = IM.ruina, w = im.width*RUINA_S, h = im.height*RUINA_S;
   if (caindo) { ctx.drawImage(im, x - w/2, y + 16 - h, w, h); return; }
   ctx.save(); ctx.setTransform(WT); if (!soFumaca) ctx.drawImage(im, x - w/2, y + 16 - h, w, h);
-  if (!t.conserto) for (let i = 0; i < 10; i++) { const q = (S.time*.3 + i/10 + t.spot*.17) % 1, px = x - 6 + Math.sin(q*5 + i*1.3)*10*q + q*22, py = y - 58 - q*80;
-    ctx.globalAlpha = .32*(1 - q)*Math.min(1, q*6); ctx.fillStyle = q < .4 ? '#6e6862' : '#9a948c';
-    ctx.beginPath(); ctx.ellipse(px, py, 4 + q*11, 3 + q*7, Math.sin(i)*.6, 0, 7); ctx.fill(); }
+  const nuvem = TorreArte.peca('obra13');   // fumaça: a mesma nuvem desenhada da poeira, em fio, subindo e sumindo
+  if (!t.conserto && nuvem) for (let i = 0; i < 4; i++) { const q = (S.time*.22 + i/4 + t.spot*.17) % 1, w = 12 + q*26, h = w*nuvem.height/nuvem.width;
+    ctx.globalAlpha = .75*(1 - q)*Math.min(1, q*6); ctx.drawImage(nuvem, x - 6 + Math.sin(q*5 + i*1.3)*8*q + q*18 - w/2, y - 52 - q*70 - h/2, w, h); }
   ctx.restore(); }
 // fogo e fumaça na torre atingida (fogo.js); muito machucada, continua soltando um fio de fumaça até o conserto
 function drawTorreFogo(t) { if (TT[t.type].arma || t.ruina || S.mode === 'lost') return; const [x, y] = SPOTS[t.spot], k = t.fogo || 0;
-  ctx.save(); ctx.setTransform(WT); if (k > 0) Fogo.torre(ctx, x, y, S.time, k, t.spot); else if (!(t.obra > 0) && !(t.escudo > 0) && Fogo.nivel(t.hp ?? TORRE_HP) === 2) Fogo.fumaca(ctx, x + 12, y - 62, S.time + t.spot*.3, .3, 3, 6); ctx.restore(); }
+  ctx.save(); ctx.setTransform(WT); if (k > 0) Fogo.torre(ctx, x, y, S.time, k, t.spot, Math.min(1, TorreArte.altura(t)/130)); else if (!(t.obra > 0) && !(t.escudo > 0) && Fogo.nivel(t.hp ?? TORRE_HP) === 2) Fogo.fumaca(ctx, x + 12, y - 62, S.time + t.spot*.3, .3, 3, 6); ctx.restore(); }
 // vida da torre: só aparece depois que o dragão queima
-function drawTorreVida(t) { if (TT[t.type].arma || t.ruina || t.obra > 0 || (t.hp ?? TORRE_HP) >= TORRE_HP || S.mode === 'lost') return; const [x, y] = SPOTS[t.spot], k = t.hp/TORRE_HP, w = 60, bx = x - w/2, by = y - 150 + 6*(2 - t.lvl);
+function drawTorreVida(t) { if (TT[t.type].arma || t.ruina || t.obra > 0 || (t.hp ?? TORRE_HP) >= TORRE_HP || S.mode === 'lost') return; const [x, y] = SPOTS[t.spot], k = t.hp/TORRE_HP, w = 60, bx = x - w/2, by = Math.max(VR[1] + 6, y - (t.lvl ? Math.max(128, TorreArte.altura(t) - 8) : TorreArte.altura(t) + 24));   // logo acima do telhado, ou do chapéu na torre sem telhado
   ctx.save(); ctx.setTransform(WT);
   ctx.fillStyle = '#2a1a0e'; ctx.beginPath(); ctx.roundRect(bx - 3, by - 3, w + 6, 13, 5); ctx.fill();   // moldura escura
   ctx.strokeStyle = '#f3d9a0'; ctx.lineWidth = 1.5; ctx.stroke();   // borda clara: lê em qualquer fundo
@@ -1186,9 +1194,9 @@ function drawTorreCorpo(t) {
   if (t.ruina && !(t.obra > 0)) { const [x, y] = SPOTS[t.spot];
     if (TorreObra.temRuina(t)) { if (t.cai != null) TorreObra.desaba(ctx, t, t.cai, Fogo.CAI); else { TorreObra.ruina(ctx, t); drawRuina(t, false, true); } return; }
     if (t.cai != null) { const g = TorreArte.geo(t); Fogo.desaba(ctx, WT, t.cai, x, y, torreEstrago(g, 2), g.ox, g.oy, g.e, () => drawRuina(t, true)); TorreObra.jogado(ctx, t, t.cai, t.cai/Fogo.CAI); } else { drawRuina(t); TorreObra.tonto(ctx, t, (S.time + t.spot) % 6 < 3); } return; }
-  if (t.obra > 0 && !TorreObra.emPe(t)) { if (t.ruina) { if (TorreObra.temRuina(t)) TorreObra.ruina(ctx, t); else drawRuina(t); } drawObra(t); return; }   // obra: só o estágio desenhado, ainda sem o defensor
+  if (t.obra > 0 && !TorreObra.emPe(t)) { if (t.ruina && obraK(t) < TorreObra.meio(t)) { if (TorreObra.temRuina(t)) TorreObra.ruina(ctx, t); else drawRuina(t); } drawObra(t); return; }   // obra: só o estágio desenhado, ainda sem o defensor
   // torre, defensor no centro do piso com a sombra e a borda da frente por cima dele
-  ctx.save(); ctx.setTransform(WT); const im = towerImg(t); TorreArte.bonecos(ctx, t); TorreArte.frente(ctx, t, im); if (t.type === 'fogo') TorreArte.chamas(ctx, t); VidaTorre.desenha(ctx, t); ctx.restore();
+  ctx.save(); ctx.setTransform(WT); const im = towerImg(t); (ArqueiraNova.usa(t) ? ArqueiraNova : TorreArte).bonecos(ctx, t); TorreArte.frente(ctx, t, im); if (t.type === 'fogo') TorreArte.chamas(ctx, t); VidaTorre.desenha(ctx, t); ctx.restore();
   if (LK.maquina) { const [mx, my] = maquinaPos(t), b = IM.arco_gigante, bw = 56 + 3*t.lvl, bh = bw*b.height/b.width, a = t.ang ?? Math.PI*.85, flip = Math.cos(a) > 0, rc = 7*Math.sin(Math.PI*cl((t.recuo || 0)/.3));
     ctx.save(); ctx.setTransform(WT); ctx.translate(mx, my); ctx.rotate(flip ? a : a - Math.PI); if (flip) ctx.scale(-1, 1); ctx.drawImage(b, -bw/2 + rc, -bh/2, bw, bh); ctx.restore(); }   /* a arte aponta para a esquerda */
   // brilho do cristal (a besta não brilha)
@@ -1258,7 +1266,7 @@ let GEADA = null;
 let CHAO = null, CHAO_B = null, CHAO_N = null, CHAO_V = -1;
 function neveEm(x, y) { if (!CHAO_N) return CEU.neve; const w = W/2 | 0, i = Math.max(0, Math.min(CHAO_N.length - 1, (Math.round(y/2) - 6)*w + Math.round(x/2)));   // neve do chão naquele ponto: a neve de cima do objeto some junto com a mancha da base dele
   return CEU.neve; }   // neve por igual no mapa todo (manchas cortavam peças e deixavam respingos)
-const COPAS_IM = new Image(); COPAS_IM.src = 'assets/mapa/copas.png?v=3';
+const COPAS_IM = new Image(); COPAS_IM.src = 'assets/mapa/copas.png?v=4';
    // as árvores e moitas da borda (as mesmas do Ambiente): ficam fora da neve do chão, com o traço inteiro
 let CHAO_F = null, CHAO_E = null;
 // miolo com a borda esfumada: só do lado em que a tela passa do mapa (tablet: em cima e embaixo) e só com a arte da sobra já carregada
@@ -1355,21 +1363,31 @@ function drawCeu() { if (!TEMPO_ON || CEU.n + CEU.neve < .01) return; ctx.save()
     ctx.globalCompositeOperation = 'source-over'; if (CEU.neve > .01) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .3*CEU.n*CEU.neve; ctx.drawImage(NEVE, 0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }   // a neve continua lendo no escuro
     ctx.globalAlpha = 1; for (const [x, y] of TOCHAS) tocha(x, y, CEU.n); }
   ctx.restore(); }
+// fila de desenho por profundidade: os mesmos objetos em todo quadro, nada é criado de novo
+const ORDEM = []; let ordN = 0;
+function naOrdem(y, tipo, o) { const e = ORDEM[ordN] || (ORDEM[ordN] = { y:0, tipo:0, o:null }); e.y = y; e.tipo = tipo; e.o = o; ordN++; }
+function desenhaOrdem() {
+  for (let i = 1; i < ordN; i++) { const e = ORDEM[i]; let j = i - 1; for (; j >= 0 && ORDEM[j].y > e.y; j--) ORDEM[j + 1] = ORDEM[j]; ORDEM[j + 1] = e; }   // poucas dezenas de itens: a inserção basta
+  for (let i = 0; i < ordN; i++) { const { tipo, o } = ORDEM[i]; ORDEM[i].o = null;
+    if (tipo === 0) drawObst(o); else if (tipo === 3) Ambiente.planta(ctx, WT, o); else if (tipo === 4) Sertao.matoSolto(o);
+    else if (tipo === 2) { drawAtras(o.spot); drawTower(o); if (o.stun > 0) drawStun(o); }
+    else { luar(o); drawEscudo(o); estadoAtras(o); inimigoNeve(o); drawFrio(o); estadoFrente(o); } } }
 // monstros e torres também mudam: geada leve e um pouco de escuro (continuam bem visíveis), depois olhos acesos e luar
-// a mesma regra do vulto do mvp (caixa da torre ou do obstáculo na frente, cobrindo mais de 12% do monstro)
-function atrasTorre(tr) { if (tr.state === 'die' || KIND[tr.kind].voa) return false; const [x, y] = onde(tr), h = hgt(tr), w = tr.kind === 'aranha' || tr.kind === 'filhote' ? h*1.6 : h*.6;
-  const caixas = [...S.towers.filter(t => t && !TT[t.type].arma).map(t => { const [tx, ty] = SPOTS[t.spot]; return [tx - 42, ty - 150, tx + 42, ty + 8, ty]; }),
-                  ...[...S.fechada].map(i => { const [tx, ty] = SPOTS[i]; return [tx - 52, ty - 62, tx + 52, ty + 12, ty]; })];
-  return caixas.some(([x0, y0, x1, y1, cy]) => cy + 10 > y && Math.max(0, Math.min(x1, x + w/2) - Math.max(x0, x - w/2))*Math.max(0, Math.min(y1, y) - Math.max(y0, y - h)) > .12*w*h); }
+// monstro com torre ou pedra na frente: a segunda passada (depois do véu da noite) não pode pintá-lo por cima dela
+function atrasTorre(tr) { const [x, y] = onde(tr), h = hgt(tr), w = wid(tr), area = .03*w*h;
+  const cobre = (tx, ty, meia, alto) => ty + 10 > y && Math.max(0, Math.min(tx + meia, x + w/2) - Math.max(tx - meia, x - w/2))*Math.max(0, Math.min(ty + 24, y) - Math.max(ty + 24 - alto, y - h)) > area;
+  for (const t of S.towers) if (t && SPOTS[t.spot][1] + 10 > y && !TT[t.type].arma && cobre(SPOTS[t.spot][0], SPOTS[t.spot][1], 50, t.ruina ? 60 : ArcoTorre.usa(t) ? 130 : TorreArte.altura(t))) return true;
+  for (const i of S.fechada) if (cobre(SPOTS[i][0], SPOTS[i][1], 52, 86)) return true;
+  return false; }
 function drawCeuSeres() { if (!TEMPO_ON || CEU.n + CEU.neve < .01) return; ctx.save(); ctx.setTransform(WT); tempoVeu(.3, .16, .2);
   for (const t of S.towers) if (t && !t.ruina && !TT[t.type].arma) { const [x, y] = SPOTS[t.spot]; if (CEU.n > .01) tocha(x + 34, y + 2, CEU.n); }
   Sombra.muda(true);   // segunda passada: a sombra já está no chão, embaixo do véu
   for (const tr of S.trolls) if (alive(tr) && S.mode !== 'lost' && !KIND[tr.kind].voa) { const atras = atrasTorre(tr);   // o véu não pode apagar o clarão do golpe: quem pisca é desenhado de novo por cima
-    if (tr.flash > 0) { inimigoNeve(tr); continue; }   // o clarão é curto: sempre inteiro e opaco
+    if (tr.flash > 0) { if (!atras) inimigoNeve(tr); continue; }   // o clarão é curto: sempre inteiro e opaco
     tr.vulto = tr.vulto == null ? +atras : cl(tr.vulto + (atras ? 5 : -5)*(S.time - tr.vultoT)); tr.vultoT = S.time;   // entra e sai em 0,2 s: ligar de uma vez dava um salto de cor
-    const escura = tr.kind === 'aranha' || tr.kind === 'filhote'; if (tr.vulto > 0 && !escura) drawEnemy(tr, .85*tr.vulto);   // vulto da regra do mvp: depois do véu, para não ficar lavado
-    if (CEU.n > .05 && !(tr.gelo > 0)) olhos(tr, CEU.n);
-    if (escura && (CEU.neve > .05 || !(tr.gelo > 0))) drawEnemy(tr, 1 - .15*tr.vulto); }   // aranha preta: o corpo sempre de novo, sem véu (um pouco mais fraco atrás de torre)   // olhos depois do véu: acesos de verdade
+    const livre = 1 - tr.vulto; if (livre < .02) continue;
+    if (CEU.n > .05 && !(tr.gelo > 0)) olhos(tr, CEU.n*livre);   // olhos depois do véu: acesos de verdade
+    if ((tr.kind === 'aranha' || tr.kind === 'filhote') && (CEU.neve > .05 || !(tr.gelo > 0))) drawEnemy(tr, livre); }   // aranha preta: o corpo de novo, sem véu
   Sombra.muda(false); ctx.restore(); }
 // olhos de cada vista, medidos no desenho (unidades do mundo para o tamanho base: troll 75, gnomo 48, aranha 30); sem rosto de costas
 const OLHOS = {
@@ -1590,6 +1608,7 @@ function drawAtras(spot) { ctx.save(); for (const s of S.shots) if (s.atras === 
 // o tiro nasce pequeno na mão e cresce no caminho: inteiro já na saída, ele tapava o rosto do defensor
 function cresce(x, y, ox, oy) { const k = cl(.3 + Math.hypot(x - ox, y - oy)/90); ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y); }
 function drawShot(s) { if (s.teto && s.x > s.teto[0] && s.x < s.teto[2] && s.y > s.teto[1] && s.y < s.teto[3]) return; ctx.save(); ctx.setTransform(WT); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vy, s.vx));
+  if (s.aq) { ctx.restore(); ctx.save(); ctx.setTransform(WT); ArqueiraNova.flecha(ctx, s); ctx.restore(); return; }
   if (s.reto) { const im = IM.lanca, w = 64, h = w*im.height/im.width, pinta = () => { ctx.save(); ctx.translate(-w*.3, 0); ctx.rotate(-.35); ctx.scale(-1, 1); ctx.drawImage(im, -w/2, -h/2, w, h); ctx.restore(); };   /* o desenho é inclinado 20°: endireita para voar alinhado com o rastro */
     ctx.save(); ctx.translate(-w*.7, 0); TorreFx.cauda(ctx, 'flecha', 80, 1.6); ctx.restore(); TorreFx.borrao(ctx, 0, w*.2, pinta); pinta(); ctx.restore(); return; }
   if (s.kind === 'gelo') { ctx.restore(); ctx.save(); ctx.setTransform(WT); TorreFx.sopro(ctx, s); ctx.restore(); return; }
@@ -1632,6 +1651,7 @@ function olhar(f, L, a, on, off) { const w = 1 - Math.max(0, (f.t - .6)/.3);   /
   ctx.restore(); }
 function drawFx(f) { ctx.save(); ctx.setTransform(WT);
   if (f.kind === 'impacto') { TorreFx.cima(ctx, f); ctx.restore(); return; }
+  if (f.kind === 'aqimp') { ArqueiraNova.efeito(ctx, f); ctx.restore(); return; }
   if (f.kind === 'terremoto') { const k = f.t, dur = Math.max(1.4, f.rach + .8), fade = 1 - cl((k - (dur - .8))/.8), pk = cl(k/.7);
     if (f.rach || f.buraco) { ctx.globalAlpha = fade*cl(k/.12); hSpr('g_rachadura', f.x, f.y, f.r*1.3, .5, .5); if (f.buraco) { ctx.globalAlpha = fade*cl((k - .1)/.3); hSpr('g_buraco', f.x, f.y, f.buraco*1.8, .5, .5); } }
     else { ctx.globalAlpha = (1 - cl(k/1.2))*cl(k/.1); hSpr('g_rachadura', f.x, f.y, f.r*1.25, .5, .5); }
@@ -3261,21 +3281,15 @@ function drawMundo(sh, camVR) {
   if (MP.pantano) Acampamento.defensores();   // depois dos anéis das plataformas: o anel nunca cobre o rosto
   drawCupulaPortao(); drawChaoHab(); if (Bichos.F) Bichos.F.chao(ctx, WT, S.trolls); Bichos.chao(ctx, WT, S); TorreFx.chao(ctx);
   clarosTorres();   // antes de tudo que tem profundidade: o clarão de uma torre pronta nunca cobre a vizinha
-  // trolls e torres por profundidade (y)
-  const list = [...[...S.fechada].map(i => ({ y: SPOTS[i][1] + 10, f: () => drawObst(i) })), ...S.trolls.filter(t => !KIND[t.kind].voa).map(t => ({ y: onde(t)[1], f: () => { luar(t); drawEscudo(t); estadoAtras(t); inimigoNeve(t); drawFrio(t); estadoFrente(t); } })), ...S.towers.filter(Boolean).map(t => ({ y: SPOTS[t.spot][1] + 10, f: () => { drawAtras(t.spot); drawTower(t); if (t.stun > 0) drawStun(t); } }))];
-  list.sort((a, b) => a.y - b.y).forEach(o => o.f());
+  // quem está mais embaixo na tela fica na frente: monstros, torres, pedras e plantas numa fila só, pelo y do pé
+  ordN = 0; for (const i of S.fechada) naOrdem(SPOTS[i][1] + 10, 0, i); for (const t of S.trolls) if (!KIND[t.kind].voa) naOrdem(onde(t)[1], 1, t);
+  for (const t of S.towers) if (t) naOrdem(SPOTS[t.spot][1] + 10, 2, t); for (const p of Ambiente.plantas) naOrdem(p.py - 6, 3, p); if (MP.sertao) Sertao.matoNaOrdem(naOrdem);
+  desenhaOrdem();
   S.towers.forEach(x => { if (x && !TT[x.type].arma && !x.ruina && !(x.obra > 0 && !TorreObra.emPe(x))) lvlStars(x); });   // estrelas por cima de tudo: a torre da frente não esconde o nível da de trás
   if (MP.sertao) Sertao.porCima();
   drawBandeiraBranca();   // por cima da balista
   for (const t of S.towers) if (t) { drawTorreFogo(t); drawTorreVida(t); }
   for (const tr of S.trolls) if (KIND[tr.kind].voa) drawEnemy(tr);   // quem voa passa por cima das torres
-  // monstro atrás de torre ou obstáculo: desenha um vulto por cima (a torre continua inteira, e ninguém some atrás dela)
-  const caixas = [...S.towers.filter(t => t && !TT[t.type].arma).map(t => { const [x, y] = SPOTS[t.spot]; return [x - 42, y - 150, x + 42, y + 8, y]; }),
-                  ...[...S.fechada].map(i => { const [x, y] = SPOTS[i]; return [x - 52, y - 62, x + 52, y + 12, y]; })];
-  for (const tr of S.trolls) { if (tr.state === 'die' || tr.state === 'rio' || tr.state === 'terra' || tr.state === 'tampa' || KIND[tr.kind].voa || tr.invis > 0) continue; const [x, y] = onde(tr), h = hgt(tr), w = wid(tr);
-    if (caixas.some(([x0, y0, x1, y1, cy]) => cy + 10 > y && Math.max(0, Math.min(x1, x + w/2) - Math.max(x0, x - w/2))*Math.max(0, Math.min(y1, y) - Math.max(y0, y - h)) > .12*w*h)) { const r = Math.max(w, h)*.75, g = ctx.createRadialGradient(x, y - h*.5, 0, x, y - h*.5, r);   // luz clara atrás do vulto: separa o monstro do cenário
-      g.addColorStop(0, `rgba(255,246,214,${KIND[tr.kind].chefe ? 0 : .5})`); g.addColorStop(1, 'rgba(255,246,214,0)'); ctx.save(); ctx.setTransform(WT);   /* chefão é grande: sem a luz, que lavava a torre */ ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - h*.5, r, 0, 7); ctx.fill(); ctx.restore();
-      Sombra.muda(true); drawEnemy(tr, .85); Sombra.muda(false); } }
   for (const t of S.trolls) drawBar(t);
   if (Bichos.F) Bichos.F.aneis(ctx, WT, S.trolls);
   for (const s of S.shots) if (!temTorre(s)) drawShot(s);
@@ -3322,6 +3336,8 @@ function toque(e) {
   Cam.naMundo(() => toqueMapa(e, q.x, q.y));
 }
 // toque no mapa, já nas coordenadas do que a câmera mostra
+// até onde, acima do pé, o toque (ou o mouse) pega a torre
+const altoToque = t => !t || TT[t.type].arma ? 150 : Math.min(150, TorreArte.altura(t) + 25);
 function toqueMapa(e, x, y) {
   const hit = b => Math.hypot(x - b.x, y - b.y) <= b.r + 8;
   if (S.portaoSel && MP.sertao) { const u = Sertao.melhoraBtn(); if (u && hit(u)) { if (!Sertao.melhora()) SFX.play('sem_ouro'); return; } }
@@ -3357,8 +3373,8 @@ function toqueMapa(e, x, y) {
   // plataforma (ou a torre em cima dela)
   const ry = Math.max(42, 26*HUD.s), rx = Math.max(66, 40*HUD.s); let near = null, nd = 1;   // área de toque nunca menor que ~44 px
   for (let i = 0; i < SPOTS.length; i++) { const [sx, sy] = SPOTS[i], t = S.towers[i]; if (!t && ARMA_SPOT[i] && !armaOk(i)) continue;
-    const d = ((x - sx)/rx)**2 + ((y - sy)/ry)**2, inTower = t && Math.abs(x - sx) < 50 && y < sy + 30 && y > sy - 150;
-    if (d <= nd || (inTower && !near)) { near = i; nd = Math.min(d, nd); } }
+    const d = ((x - sx)/rx)**2 + ((y - sy)/ry)**2, inTower = t && Math.abs(x - sx) < 50 && y < sy + 30 && y > sy - altoToque(t);   // torre baixinha não pega o toque da estrada de trás
+    if (d <= nd || (inTower && near == null)) { near = i; nd = Math.min(d, nd); } }
   if (near != null) { S.sel = S.sel === near ? null : near; S.portaoSel = false; SFX.play('toque'); return; }
   S.sel = null;
   if (Math.abs(x - (GATE_AT[0] - 4)) < Math.max(34, 26*HUD.s) && y > GATE_AT[1] - 80 && y < GATE_AT[1] + 16 && S.mode !== 'lost') { S.portaoSel = !S.portaoSel; SFX.play('toque'); return; }   // portão: consertar ou reforçar
@@ -3425,7 +3441,7 @@ const TARDE = new Set([...Object.values(TT).flatMap(T => [...T.img.slice(1), ...
   ...Object.keys(ASSETS).filter(k => k.startsWith('p_') && ASSETS[k.slice(2)])]);   /* 'torre' (mago nível 3) também é ícone da loja: fica no essencial */
 const SEM_PRESSA = window.parent !== window;
 function carregarTarde() { for (const k of TARDE) if (!IM[k]) IM[k] = k.startsWith('p_') ? IM[k.slice(2)] : IM[Object.values(TT).find(T => T.img.includes(k) || T.topo?.includes(k)).img[0]];
-  return Promise.all([...[...TARDE].map(k => load(k, ASSETS[k]).catch(() => {})), Chefoes.load('assets/chefoes/'), PANT ? null : Pantano.load('assets/pantano/').catch(() => {})]).then(() => { window.__TUDO = true; }); }   /* no campo, o pântano só carrega para o catálogo */
+  return Promise.all([...[...TARDE].map(k => load(k, ASSETS[k]).catch(() => {})), ArcoTorre.liga('assets/torres/arco/').catch(() => {}), Chefoes.load('assets/chefoes/'), PANT ? null : Pantano.load('assets/pantano/').catch(() => {})]).then(() => { window.__TUDO = true; }); }   /* no campo, o pântano só carrega para o catálogo */
 if (MP.pantano) Acampamento.liga();   // o acampamento troca portão, defensores e mapa (acampamento.js)
 Promise.all([...Object.entries(ASSETS).filter(([k]) => !TARDE.has(k) && k !== 'mapa_ext').map(([k, s]) => load(k, s)),   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */ Troll.load('assets/troll/'), MAPA === 'campo' && Mapinguari.load('assets/mapinguari/', 'assets/fx/'), Logo.load('assets/logo/'), Inimigos.load('assets/inimigos/'), Estados.load('assets/fx/estados/'), Ambiente.load(MP.amb.dir), Bichos.load('assets/bichos/', MAPA), PANT ? Pantano.load('assets/pantano/') : null, carregarModos(SEM_PRESSA), document.fonts ? Promise.all([document.fonts.load('600 20px "Signika"'), document.fonts.load('700 20px "Signika"'), document.fonts.load('400 20px "Lilita One"')]).catch(() => {}) : 0])
   .then(() => SEM_PRESSA ? carregarTarde() : 0)

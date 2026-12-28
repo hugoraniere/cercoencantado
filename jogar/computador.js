@@ -94,7 +94,7 @@ const jogando = () => UI.screen === 'game' && !S.end && !S.paused && S.mode !== 
 const livre = i => !S.towers[i] && !S.fechada.has(i) && !ARMA_SPOT[i];
 function lugar(x, y) { const ry = Math.max(42, 26*HUD.s), rx = Math.max(66, 40*HUD.s); let q = null, nd = 1;   // mesma conta de toqueMapa
   for (let i = 0; i < SPOTS.length; i++) { const [sx, sy] = SPOTS[i], t = S.towers[i]; if (!t && ARMA_SPOT[i] && !armaOk(i)) continue;
-    const d = ((x - sx)/rx)**2 + ((y - sy)/ry)**2, na = t && Math.abs(x - sx) < 50 && y < sy + 30 && y > sy - 150; if (d <= nd || (na && q == null)) { q = i; nd = Math.min(d, nd); } } return q; }
+    const d = ((x - sx)/rx)**2 + ((y - sy)/ry)**2, na = t && Math.abs(x - sx) < 50 && y < sy + 30 && y > sy - altoToque(t); if (d <= nd || (na && q == null)) { q = i; nd = Math.min(d, nd); } } return q; }
 const perto = (p, b) => Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 8;
 const noMundo = () => Cam.ponto(M.x*DPR, M.y*DPR), noHud = () => WT.inverse().transformPoint(new DOMPoint(M.x*DPR, M.y*DPR));
 function sobre() {   // o que está embaixo do mouse

@@ -6,13 +6,15 @@
 // Ambiente.init({ W, H, PATH, SPOTS, amb })     uma vez, depois de load(); amb = { CHAMINE, BANDEIRA, FLORES, NINHOS } do mapa
 // Ambiente.update(dt, { monstros:[[x,y]..], onda })   a cada quadro de jogo (parado na pausa)
 // Ambiente.draw(ctx, WT, VR)                    no mundo, logo depois do mapa
+// Ambiente.planta(ctx, WT, p)                   uma planta solta de Ambiente.plantas (Sertão), na ordem de desenho das torres
 // Ambiente.toque(x, y)  -> true se mexeu em algo (árvore sacode, moita farfalha, pássaro voa)
 // Ambiente.revoada()                            começo de onda: pássaros saem da mata de onde vêm os monstros
 // Ambiente.noite = 0..1                         para a frente do ciclo do tempo: acende vaga-lumes
 // Ambiente.on = false                           desliga o desenho (para medir o custo)
 const Ambiente = (() => {
 const RAD = Math.PI/180, LONGE = 70, rnd = (a, b) => a + Math.random()*(b - a), chance = p => Math.random() < p;
-const PECAS = [], AGUA = []; let atlas = null, W = 1268, H = 712, PATH = [], SPOTS = [], T = 0;
+const PECAS = [], AGUA = [], plantas = [];   // plantas: peças que não estão no desenho do mapa (cactos e galhos do Sertão); entram na ordem de desenho junto com torres e monstros
+let atlas = null, W = 1268, H = 712, PATH = [], SPOTS = [], T = 0;
 const vento = { base: .55, rajada: 0, alvo: 0, prox: rnd(6, 12) };   // rajada de vento sorteada de tempos em tempos
 const folhas = [], borbs = [], bandos = [], pousados = [], fumaca = [], brilhos = [], vaga = [];
 let CHAMINE = [1193, 247], BANDEIRA = [1210, 236, 24, 16];   // pixels do mapa: topo da chaminé; retângulo da bandeira (o mastro fica parado à esquerda)
@@ -23,14 +25,15 @@ const BCORES = [{ cor: '#f2a24a', cor2: '#c8702e' }, { cor: '#f6f0dc', cor2: '#d
 const AVE = 1.5, VOO = 1.5, FOLHA = 1.7, BORB = 1.5;   // tamanho do pássaro pousado, em voo, das folhas e das borboletas (1 = primeira versão, pequena demais no celular)
 
 function load(dir) {
-  const img = new Image(); img.src = dir + 'copas.png?v=3';
+  const img = new Image(); img.src = dir + 'copas.png?v=4';
   return Promise.all([new Promise((ok, no) => { img.onload = ok; img.onerror = () => no('copas.png'); }),
-    fetch(dir + 'copas.json?v=3').then(r => r.json()).then(j => PECAS.push(...j)),
+    fetch(dir + 'copas.json?v=4').then(r => r.json()).then(j => PECAS.push(...j)),
     fetch(dir + 'agua.json?v=1').then(r => r.json()).then(j => AGUA.push(...j)).catch(() => {})])
-    .then(() => { atlas = img; });
+    .then(() => { atlas = img; for (const p of PECAS) if (p.r) plantas.push(p); });
 }
 let mapaIm = null, OBST = [], EVITA = [], nuvem = null;   // EVITA: retângulos (torres, pedras, portão) que ficam por cima do cenário: o bando desvia deles
-function init(o) { W = o.W; H = o.H; PATH = o.PATH; SPOTS = o.SPOTS; mapaIm = o.mapa; if (o.amb) ({ CHAMINE = CHAMINE, BANDEIRA = BANDEIRA, FLORES = FLORES, NINHOS = NINHOS } = o.amb);   // amb: o cenário de cada mapa (mapas.js) OBST = o.obst || []; EVITA = SPOTS.map(([x, y]) => [x - 62, y - 145, x + 62, y + 42]); if (o.portao) { const [x, y, w, h] = o.portao; EVITA.push([x - 30, y - 30, x + w + 30, y + h + 30]); }   // obst: [x, y] dos lugares fechados (pedras, espinhos): o bando desvia deles
+function init(o) { W = o.W; H = o.H; PATH = o.PATH; SPOTS = o.SPOTS; mapaIm = o.mapa; if (o.amb) ({ CHAMINE = CHAMINE, BANDEIRA = BANDEIRA, FLORES = FLORES, NINHOS = NINHOS } = o.amb);   // amb: o cenário de cada mapa (mapas.js)
+  OBST = o.obst || []; EVITA = SPOTS.map(([x, y]) => [x - 62, y - 165, x + 62, y + 42]); if (o.portao) { const [x, y, w, h] = o.portao; EVITA.push([x - 30, y - 30, x + w + 30, y + h + 30]); }   // obst: [x, y] dos lugares fechados (pedras, espinhos): o bando desvia deles
   nuvem = document.createElement('canvas'); nuvem.width = 40; nuvem.height = 30; { const g = nuvem.getContext('2d'), B = [[13, 18, 8], [22, 13, 9.5], [29, 19, 7.5]];   // fumaça: nuvenzinha cartoon de 3 bolas, contorno escuro fino e 2 tons
     g.fillStyle = '#5f5a55'; for (const [x, y, r] of B) { g.beginPath(); g.arc(x, y, r + 1.4, 0, 7); g.fill(); }
     g.fillStyle = '#bdb8b2'; for (const [x, y, r] of B) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
@@ -111,8 +114,8 @@ function revoada() {   // os monstros entram pela esquerda: o bando sai das árv
 function toque(x, y) {
   for (const p of pousados) if (!p.voa && Math.hypot(p.x - x, p.y - 4*AVE - y) < 18 + 8*AVE) { for (const q of pousados) if (Math.hypot(q.x - p.x, q.y - p.y) < 80) voar(q); return true; }
   for (let i = PECAS.length - 1; i >= 0; i--) { const p = PECAS[i]; if (x < p.x || x > p.x + p.w || y < p.y || y > p.y + p.h) continue;
-    const ax = (x - p.x + p.ax) | 0, ay = (y - p.y + p.ay) | 0; if (alfa(ax, ay) < 100) continue;   // só a copa de verdade, não a borda de grama
-    p.sacode = 1.1; solta(p, p.kind === 'arvore' ? 6 : 3, p.kind !== 'arvore');
+    const pr = p.r || 1, ax = ((x - p.x)*pr + p.ax) | 0, ay = ((y - p.y)*pr + p.ay) | 0; if (alfa(ax, ay) < 100) continue;   // só a copa de verdade, não a borda de grama
+    p.sacode = 1.1; if (p.r) return true;   /* cacto e galho seco não têm folha */ solta(p, p.kind === 'arvore' ? 6 : 3, p.kind !== 'arvore');
     if (p.kind === 'arvore' && chance(.5)) { const o = OBST.reduce((m, q) => Math.hypot(q[0] - p.px, q[1] - p.py) < Math.hypot(m[0] - p.px, m[1] - p.py) ? q : m, [W*9, 0]), dir = o[0] > p.px ? -1 : 1;
       bandos.push({ x: p.px - dir*6, y: p.y + (p.py - p.y)*.5, vx: dir*rnd(60, 75), vy: -95, t: 0, daCopa: true, aves: [{ dx: 0, dy: 0, f: 0, cor: COR_AVE() }] }); }   // às vezes sai um passarinho de dentro da copa (começa atrás das folhas)
     return true; }
@@ -122,6 +125,19 @@ let alfaD = null; function alfa(x, y) { if (!alfaD) { const c = document.createE
   return alfaD.data[(y*alfaD.width + x)*4 + 3] || 0; }
 
 // ---------- desenho ----------
+// quanto cada tipo gira com o vento, quanto a mais quando alguém toca (graus) e até onde a ponta anda (unidades do mapa)
+const JEITO = { arvore:[2.6, 5, 7], moita:[2, 9, 5.8], cacto:[2.4, 4, 6], galho:[2.8, 6, 6] };
+// uma árvore, moita ou planta: gira no pé, ou se inclina a partir da base (moita)
+function peca(ctx, p, forca) { const [GV, GT, PONTA] = JEITO[p.kind], alt = Math.max(30, p.py - p.y), lim = PONTA/alt;   // a borda sólida de grama da peça (7 px) tapa o contorno do mapa embaixo
+  const fa = p.fase*.3 - p.px*.004;   // a rajada passa pelo mapa: vizinhas balançam juntas, com um pequeno atraso
+  let a = GV*RAD*forca*(Math.sin(T*1.6 + fa) + .35*Math.sin(T*3.7 + fa*2));
+  if (p.sacode > 0) a += GT*RAD*(p.sacode/1.1)*Math.sin((1.1 - p.sacode)*17);   // sacode e amortece em ~1 s
+  a = lim*Math.tanh(a/lim);   // limite macio: chega perto do máximo sem parar seco
+  const r = p.r || 1; ctx.save(); ctx.translate(p.px, p.py);
+  if (p.kind !== 'moita') ctx.rotate(a); else ctx.transform(1, 0, Math.tan(a)*1.2, 1 - Math.abs(a)*.6, 0, 0);   // moita: o topo desliza, a base fica
+  ctx.drawImage(atlas, p.ax, p.ay, p.w*r, p.h*r, p.x - p.px, p.y - p.py, p.w, p.h); ctx.restore(); }
+// planta solta: chamada pelo index.html na ordem de quem está mais embaixo. Com o cenário desligado ela fica parada, mas não some
+function planta(ctx, WT, p) { if (!atlas) return; ctx.save(); ctx.setTransform(WT); peca(ctx, p, api.on ? vento.base + vento.rajada : 0); ctx.restore(); }
 function draw(ctx, WT, VR) { const t0 = performance.now(); if (!atlas || !api.on) return;
   ctx.save(); ctx.setTransform(WT);
   const visivel = (x0, y0, x1, y1) => !VR || (x1 > VR[0] && x0 < VR[2] && y1 > VR[1] && y0 < VR[3]);
@@ -132,15 +148,7 @@ function draw(ctx, WT, VR) { const t0 = performance.now(); if (!atlas || !api.on
   ctx.globalAlpha = 1;
   for (const b of bandos) if (b.daCopa && b.t < .3) for (const a of b.aves) { ctx.globalAlpha = Math.min(1, b.t/.15); ave(ctx, b.x + a.dx, b.y + a.dy, b.t*13 + a.f, a.cor, VOO, b.vx < 0 ? -1 : 1); ctx.globalAlpha = 1; }   // passarinho saindo de dentro da copa: primeiro atrás das folhas, aparecendo aos poucos
   // árvores e moitas: giram no pé (árvore) ou se inclinam a partir da base (moita)
-  for (const p of PECAS) { if (!visivel(p.x - 8, p.y - 8, p.x + p.w + 8, p.y + p.h + 8)) continue;
-    const alt = Math.max(30, p.py - p.y), lim = 7/alt/(p.kind === 'arvore' ? 1 : 1.2);   // a ponta anda no máximo 7 px: a borda sólida de grama da peça (7 px) tapa o contorno do mapa embaixo
-    const fa = p.fase*.3 - p.px*.004;   // a rajada passa pelo mapa: vizinhas balançam juntas, com um pequeno atraso
-    let a = (p.kind === 'arvore' ? 2.6 : 2)*RAD*forca*(Math.sin(T*1.6 + fa) + .35*Math.sin(T*3.7 + fa*2));
-    if (p.sacode > 0) a += (p.kind === 'arvore' ? 5 : 9)*RAD*(p.sacode/1.1)*Math.sin((1.1 - p.sacode)*17);   // sacode e amortece em ~1 s
-    a = lim*Math.tanh(a/lim);   // limite macio: chega perto do máximo sem parar seco
-    ctx.save(); ctx.translate(p.px, p.py);
-    if (p.kind === 'arvore') ctx.rotate(a); else ctx.transform(1, 0, Math.tan(a)*1.2, 1 - Math.abs(a)*.6, 0, 0);   // moita: o topo desliza, a base fica
-    ctx.drawImage(atlas, p.ax, p.ay, p.w, p.h, p.x - p.px, p.y - p.py, p.w, p.h); ctx.restore(); }
+  for (const p of PECAS) if (!p.r && visivel(p.x - 8, p.y - 8, p.x + p.w + 8, p.y + p.h + 8)) peca(ctx, p, forca);
   // bandeira do castelo: colunas de 1 px sobem e descem numa onda que cresce longe do mastro
   if (mapaIm && visivel(BANDEIRA[0], BANDEIRA[1], BANDEIRA[0] + BANDEIRA[2], BANDEIRA[1] + BANDEIRA[3])) { const [bx, by, bw, bh] = BANDEIRA, k = mapaIm.width/W;   // o mapa pode ter mais pixels que unidades do mundo
     for (let i = 0; i < bw; i++) { const dy = Math.sin(i*.42 - T*(6 + 3*forca))*(.25 + .75*i/bw)*2.8*(.6 + .4*forca); ctx.drawImage(mapaIm, (bx + i)*k, by*k, k, bh*k, bx + i, by + dy, 1.05, bh); } }
@@ -199,6 +207,6 @@ function ave(ctx, x, y, fase, cor, k, dir) { const b = .15 + .85*(.5 + .5*Math.s
   asa(0, cor);   // asa da frente
   ctx.restore(); }
 
-const api = { load, init, update, draw, toque, revoada, passaro, ave, noite: 0, on: true, stat, _: { bando, PECAS, folhas, borbs, bandos, pousados, fumaca, vento, longeDaEstrada } };
+const api = { load, init, update, draw, planta, plantas, toque, revoada, passaro, ave, noite: 0, on: true, stat, _: { bando, PECAS, folhas, borbs, bandos, pousados, fumaca, vento, longeDaEstrada } };
 return api;
 })();

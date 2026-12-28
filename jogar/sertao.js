@@ -220,12 +220,12 @@ function selo() { const d = proximo(); if (!d || S.portaoSel || S.sel != null ||
   ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7); ctx.fillStyle = '#33b324'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#1b1030'; ctx.stroke();
   ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(8, 5); ctx.lineTo(-8, 5); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore(); }
 
-// vento do sertão: bolas de mato rolando, rajadas de areia e folhas secas. Tudo no chão, por baixo de torres, monstros e portão.
+// vento do sertão: bolas de mato rolando, rajadas de areia e folhas secas. Tudo no chão, por baixo de torres, monstros, portão, cactos e galhos (que são peças soltas: Ambiente.plantas).
 // A arte é um atlas só (vento.png); o código só move as peças. Liga e desliga junto com o "Cenário animado".
 const PECA = { mato0:[2,2,132,124], mato1:[138,2,132,125], mato2:[274,2,132,122], vento0:[2,131,250,105], vento1:[256,131,250,117], vento2:[2,252,250,119], vento3:[256,252,250,126],
   po0:[510,252,96,81], po1:[2,382,96,85], po2:[102,382,96,86], folha0:[202,382,60,43], folha1:[266,382,60,46], folha2:[330,382,60,46], folha3:[394,382,60,34] };
 // faixas de chão livres, longe das plataformas; MURO = o pé da muralha (inclinada) na altura y
-const RAIAS = [72, 262, 440, 590, 705], FAIXAS = [232, 425, 590], LIMITE = y => y === 232 ? 650 : MURO(y), MURO = y => 738 + y*.55;
+const RAIAS = [72, 262, 425, 590, 700], FAIXAS = [232, 425, 590], LIMITE = y => y === 232 ? 650 : MURO(y), MURO = y => 738 + y*.55;
 const sorte = (a, b) => a + Math.random()*(b - a), de = n => (Math.random()*n) | 0;
 const matos = [], rajadas = [], secos = [], pos = []; let tMato = 1.5, tRajada = .5, tSeco = 2, raia = 0;
 function peca(n, x, y, w, giro, a, sy = 1) { const [px, py, pw, ph] = PECA[n], h = w*ph/pw; ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); if (giro) ctx.rotate(giro); ctx.scale(1, sy); ctx.drawImage(IM.s_vento, px, py, pw, ph, -w/2, -h/2, w, h); ctx.restore(); }
@@ -247,11 +247,17 @@ function ventoAnda(dt) { const v = Ambiente._.vento, forca = v.base + v.rajada;
   for (let i = secos.length - 1; i >= 0; i--) { const f = secos[i], vx = f.vx*(.5 + .8*forca); f.t += dt; f.x += vx*dt; f.giro += vx*dt/14; if (f.t >= f.vida || f.x > MURO(f.y) - 12) secos.splice(i, 1); }
   for (let i = pos.length - 1; i >= 0; i--) { pos[i].t += dt; if (pos[i].t >= .45) pos.splice(i, 1); }
 }
-function ventoDesenha(c, WT) { if (!Ambiente.on || !IM.s_vento) return; ctx.save(); ctx.setTransform(WT);
-  for (const f of secos) { const a = Math.min(1, f.t*8, (f.vida - f.t)*4, (MURO(f.y) - f.x)/30); peca(f.n, f.x, f.y - Math.abs(Math.sin(f.t*7))*9, f.w, f.giro, Math.max(0, a)); }
-  for (const m of matos) { const alt = Math.abs(Math.sin(Math.PI*m.fase))*m.alto, chao = 1 - Math.min(1, alt/14), a = Math.min(1, Math.max(0, (m.x + 30)/50));
+// a bola de mato (usa o ctx do jogo, já nas unidades do mundo)
+function mato(m) { const alt = Math.abs(Math.sin(Math.PI*m.fase))*m.alto, chao = 1 - Math.min(1, alt/14), a = Math.min(1, Math.max(0, (m.x + 30)/50));
     ctx.fillStyle = 'rgba(80,45,10,' + (.32 - .1*alt/26)*a + ')'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 2, m.t*(.46 - .1*alt/26), m.t*.15, 0, 0, 7); ctx.fill();   // sombra: encolhe quando pula
     peca(m.n, m.x, m.y - m.t*.46 - alt + 3*chao*chao, m.t, m.giro, a, 1 - .1*chao*chao); }
+// a raia 590 passa na frente do galho seco de dentro da curva e não encosta na estrada de trás: entra na ordem de desenho do index.html
+const RAIA_FRENTE = 590;
+function matoNaOrdem(poe) { if (Ambiente.on && IM.s_vento) for (const m of matos) if (m.y === RAIA_FRENTE) poe(m.y, 4, m); }
+function matoSolto(m) { ctx.save(); ctx.setTransform(WT); mato(m); ctx.restore(); }
+function ventoDesenha(c, WT) { if (!Ambiente.on || !IM.s_vento) return; ctx.save(); ctx.setTransform(WT);
+  for (const f of secos) { const a = Math.min(1, f.t*8, (f.vida - f.t)*4, (MURO(f.y) - f.x)/30); peca(f.n, f.x, f.y - Math.abs(Math.sin(f.t*7))*9, f.w, f.giro, Math.max(0, a)); }
+  for (const m of matos) if (m.y !== RAIA_FRENTE) mato(m);
   for (const p of pos) { const k = p.t/.45; peca(p.n, p.x + p.lado*22*k, p.y - 4*k, p.w*(.65 + .8*k), 0, .72*(1 - k), .55); }
   for (const r of rajadas) { const fim = Math.min(1, (r.vida - r.t)*2.2, Math.max(0, (LIMITE(r.y) - r.x - r.w*.5)/60)), a = Math.min(1, r.t*3, fim);   // ao sumir ela afina e continua andando
     if (a > 0) peca(r.n, r.x, r.y + Math.sin(r.t*3 + r.f)*4, r.w, 0, .62*a, .62*(.35 + .65*fim)); }
@@ -266,7 +272,7 @@ function ligaVento() { ASSETS.s_vento = DIR + 'vento.png';
 function liga() {
   ligaVento();
   const zera = reset; reset = (...a) => { zera(...a); aplica(1); };   // toda partida começa na cerca
-  for (const n of [1, 2]) ASSETS['s_mapa' + n] = DIR + 'mapa' + n + '.jpg?v=2x';
+  for (const n of [1, 2]) ASSETS['s_mapa' + n] = DIR + 'mapa' + n + '.jpg?v=3x';
   for (const n of [2, 3]) ASSETS['ic_def' + n] = DIR + 'ic_def' + n + '.png';
   POCA.splice(0, 2, 945, 440);   // o óleo cai na frente do portão da vila
   GATE_AT.splice(0, 2, 962, 428); GATE_BOX.splice(0, 4, 938, 310, 48, 150); ARQUEIROS.splice(0, 2, [1046, 262], [1150, 420]);   // as flechas que defendem o portão saem de dentro da vila
@@ -286,5 +292,5 @@ function porCima() { if (!S) return;
   arte(); selo(); cacos(); tontos();
   const i = S.sel; if (typeof i === 'number' && MAPA.ARMA_SPOT[i] === 'morador' && !S.towers[i]) { const [x, y] = SPOTS[i], q = .5 + .5*Math.sin(S.time*5);
     ctx.save(); ctx.setTransform(WT); ctx.beginPath(); ctx.ellipse(x, y + 2, 33 + 3*q, 20 + 2*q, 0, 0, 7); ctx.lineWidth = 8; ctx.strokeStyle = '#4a2a08'; ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffe25a'; ctx.stroke(); ctx.restore(); } for (const t of S.towers) if (t && t.type === 'oleo') jorro(t); for (const p of S.pedras || []) projetil(p); }
-return { MAPA, liga, menu, porCima, tem, melhora, melhoraBtn, aplica, _vento:{ matos, rajadas, secos, pos } };
+return { MAPA, liga, menu, porCima, tem, melhora, melhoraBtn, aplica, matoNaOrdem, matoSolto, _vento:{ matos, rajadas, secos, pos } };
 })();

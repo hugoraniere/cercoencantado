@@ -1,21 +1,21 @@
 // Torres novas: uma imagem por nível (e uma por caminho do nível 4), o defensor no centro do piso, sombra nos pés e a borda da
 // frente da própria torre desenhada por cima dele. Só desenho: preço, dano e alcance continuam na tabela TT do index.html.
 const TorreArte = (() => {
-  const ESC = .425;   // unidades do mundo por pixel da arte
+  const ESC = .425;   // unidades do mundo por pixel da arte (cada torre pode ter uma escala própria, `k`; o defensor não muda com ela)
   const GRANDE = 1.3, GRANDE_BANDO = 1.18;   // pedido do Hugo: defensor maior dentro da torre (o bando tem até 6, cresce menos). Proporção B (27/12): ESC 25% maior
   const cinco = g => [0, 1, 2, 4, 5].map(i => g + i);
   // por tipo: níveis 1 a 3 e os dois caminhos (A, B)
   const ARTE = { mago:cinco('mtorre'), fogo:cinco('fogot'), gelo:cinco('gelot'), alqui:cinco('alquimiat'), druida:cinco('druidat'),
-    mira:['torre0', 'torre1', 'torre2', 'torre2', 'torre2'], lanca:['torre0', 'torre1', 'torre2', 'torre2', 'torre2'], bando:['torre0', 'torre1', 'torre2', 'arqt4', 'arqt5'] };
+    mira:['torre0', 'arqmira1', 'arqmira2', 'arqmiraA', 'arqmiraB'], lanca:['torre0', 'torre1', 'torre2', 'torre2', 'torre2'], bando:['torre0', 'arqbando1', 'arqbando2', 'arqbandoA', 'arqbandoB'] };
   const BONECO = { mago:'mago', fogo:'fogob', gelo:'gelob', alqui:'alquimiab', druida:'druidab', mira:'arq', lanca:'arq', bando:'arq' };
   const bon = t => t.type === 'mago' && t.runa === 'B' ? 'artil' : BONECO[t.type];   // caminho B do atirador: quem opera o canhão é o artilheiro
-  // altura do defensor em relação à arte da torre, por [nível 1, 2, 3, caminho]
-  const TAM = { arq:[.31, .31, .30, .26], mago:[.30, .27, .27, .23], artil:[.30, .30, .30, .30], fogob:[.354, .359, .365, .37], gelob:[.35, .355, .361, .366], alquimiab:[.373, .378, .384, .389], druidab:[.331, .336, .341, .347] };
+  // altura do defensor, por [nível 1, 2, 3, caminho]: igual em todos os níveis (27/12); só os três atiradores do caminho A são um pouco menores
+  const TAM = { arq:[.31, .31, .30, .26], mago:[.28, .28, .28, .25], artil:[.30, .30, .30, .30], fogob:[.36, .36, .36, .36], gelob:[.36, .36, .36, .36], alquimiab:[.38, .38, .38, .38], druidab:[.34, .34, .34, .34] };
   // chamas soltas sobre as chamas pintadas na torre de fogo: [x, base y, largura] na imagem
-  const FOGOS = { fogot0:[[171,32,30]], fogot1:[[194,95,24]], fogot2:[[190,232,32]], fogot4:[[203,224,38],[38,180,14],[62,174,14]], fogot5:[[144,232,30]], arqt4:[[82,192,30],[194,192,30]] };
+  const FOGOS = { fogot0:[[171,32,30]], fogot1:[[194,95,24]], fogot2:[[190,170,32]], fogot4:[[203,179,38],[38,135,14],[62,129,14]], fogot5:[[144,170,30]], arqbandoA:[[23,199,28],[207,199,28]] };
   const chave = n => 'tn_' + n, ASSETS = {};
   const FOLHAS = [...new Set(Object.values(TORRES_DADOS.pecas).map(p => p[0]))];
-  for (const n of [...Object.keys(TORRES_DADOS.torres), ...FOLHAS]) ASSETS[chave(n)] = `assets/torres/${n}.png`;
+  for (const n of [...Object.keys(TORRES_DADOS.torres), ...FOLHAS]) ASSETS[chave(n)] = `assets/torres/${n}.png?v=5`;
   const PECAS = {};
   // uma peça (pose, efeito, obra) recortada da folha do elemento, uma vez só
   function peca(n) { if (PECAS[n]) return PECAS[n]; const d = TORRES_DADOS.pecas[n], f = d && IM[chave(d[0])]; if (!f || !f.width) return null;
@@ -28,10 +28,14 @@ const TorreArte = (() => {
   const vaga = t => t.runa ? (t.runa === 'A' ? 3 : 4) : t.lvl;
   const nome = t => ARTE[t.type][vaga(t)];
   // onde a arte da torre entra no mundo: o meio da base senta na plataforma
-  function geo(t) { const n = IM[chave(nome(t))] ? nome(t) : ARTE[t.type][0], d = TORRES_DADOS.torres[n], im = IM[chave(n)], [sx, sy] = SPOTS[t.spot];   // imagem que ainda não chegou: nível 1 inteiro, com as medidas dele
+  // enquanto a imagem do nível não chega, o carregamento põe a do nível 1 no lugar dela: aí valem as medidas do nível 1
+  const arte = t => { const n = nome(t), z = ARTE[t.type][0], im = IM[chave(n)]; return im && (n === z || im !== IM[chave(z)]) ? n : z; };
+  function geo(t) { const n = arte(t), d = TORRES_DADOS.torres[n], im = IM[chave(n)], [sx, sy] = SPOTS[t.spot];
     const tr = t.fogo > 0 || t.tranco > 0 ? 1.1*(t.fogo || 0)*Math.sin(S.time*47) + 3.2*Math.max(0, t.tranco || 0)/.3*Math.sin(S.time*62) : 0;
-    const e = ESC, ox = sx + tr - d.base[0]*e, oy = sy + 6 + .2*d.base[1]*e - im.height*e;
+    const e = ESC*(d.k || 1), ox = sx + tr - d.base[0]*e, oy = sy + 6 + .2*d.base[1]*e - im.height*e;
     return { n, d, im, e, ox, oy, p:([u, v]) => [ox + u*e, oy + v*e] }; }
+  // altura desenhada da torre, do pé ao topo, no mundo
+  const altura = t => { const n = arte(t); return IM[chave(n)].height*ESC*(TORRES_DADOS.torres[n].k || 1); };
   const tamanho = t => TAM[bon(t)][Math.min(3, vaga(t))]*ESC*(t.type === 'bando' ? GRANDE_BANDO : GRANDE);
   // pés de cada defensor no mundo; só o bando tem mais de um
   function lugares(t) { const g = geo(t); return (t.type === 'bando' || (t.type === 'mago' && t.runa === 'A') ? g.d.pes : [g.d.centro])   /* atirador, caminho A: três atiradores */.map(g.p).sort((a, b) => a[1] - b[1]); }
@@ -126,5 +130,5 @@ const TorreArte = (() => {
     const im = peca(bon(t) + 0);
     return [px + (t.face || 1)*(im?.width || 200)*s*.3, py - (im?.height || 300)*s*.5]; }
   const piso = t => geo(t).p(geo(t).d.centro);
-  return { ASSETS, BONECO, bon, gira, teto, ARTE, chave, peca, ELEM, ESC, vaga, geo, bonecos, figura, lugares, tamanho, frente, chamas, mao, piso };
+  return { ASSETS, BONECO, bon, gira, teto, ARTE, chave, peca, ELEM, ESC, vaga, geo, altura, bonecos, figura, lugares, tamanho, frente, chamas, mao, piso };
 })();

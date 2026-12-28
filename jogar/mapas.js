@@ -34,7 +34,7 @@ const MAPAS = {
 // a vila do sertão (sertao.js): muralha com portão, 13 plataformas e 3 moradores e o óleo no muro. Aberta desde o começo, para testar (Hugo, 26/12)
 MAPAS.sertao = { id:'sertao', nome:'Sertão', mini:'assets/sertao/mini.jpg?v=1', libera:null, sertao:true, semTempo:true, chamada:'Defenda a vila!', habSpot:1, MAPX_Y:-771, SAFE_Y:706, encostaDir:false,
   inimigos:'Os monstros estão chegando na vila!', estreias:{}, onda:null, geo:() => Sertao.MAPA,
-  img:{ mapa:'assets/sertao/mapa.jpg?v=2x', mapa_ext:'assets/sertao/mapa_ext.jpg?v=1', estrada_inv:'assets/sertao/estrada_inverno.png?v=1' },
+  img:{ mapa:'assets/sertao/mapa.jpg?v=3x', mapa_ext:'assets/sertao/mapa_ext.jpg?v=1', estrada_inv:'assets/sertao/estrada_inverno.png?v=1' },
   amb:{ dir:'assets/sertao/', CHAMINE:[-200, -200], BANDEIRA:[-200, -200, 1, 1], FLORES:[[120,160],[620,60],[560,660],[760,300]], NINHOS:[[250,60],[620,160],[760,680],[240,680],[860,600]] } };
 const MAPA_ORDEM = Object.keys(MAPAS);
 // mapas abertos neste aparelho (lê o save direto: roda antes do SAVE do index existir)

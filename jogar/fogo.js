@@ -23,16 +23,24 @@ const LUGAR = [[-20, -28, 1], [18, -42, .8], [-4, -62, 1.2], [19, -80, .65], [-2
 function tufo(ctx, i, x, y, d, a, giro) { const im = IM['tufo' + i]; if (!im || a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(giro); ctx.drawImage(im, -d/2, -d*im.height/im.width/2, d, d*im.height/im.width); ctx.restore(); }
 const QT = [0, 2, 4];
 function fumaca(ctx, x, y, t, k, n, larg) { for (let i = 0; i < n; i++) { const q = (t*.42 + i/n) % 1, c = Math.min(1, q*5)*Math.min(1, (1 - q)*2.2); tufo(ctx, QT[i % 3], x + Math.sin(q*4 + i*2.1)*7 + q*20 + (i % 2 ? larg : -larg)*.5, y - q*74, (13 + 25*q)*(.55 + .45*k), .9*c*Math.min(1, k*1.6), i*1.3 + q*1.2); } }   // vento para a direita, como a fumaça da ruína
-function torre(ctx, x, y, t, k, semente) { if (k <= 0) return; fumaca(ctx, x, y - 112, t + semente*.31, k, 6, 30);
+// alto: 1 na torre comum, menor na baixinha (as chamas ficam no corpo dela, não no rosto do defensor)
+function torre(ctx, x, y, t, k, semente, alto = 1) { if (k <= 0) return; fumaca(ctx, x, y - 112*alto, t + semente*.31, k, 6, 30);
   for (let i = 0; i < LUGAR.length; i++) { const [px, py, z] = LUGAR[i], kk = cl(k*1.7 - i*.1); if (kk <= 0) continue; const im = IM['chama' + (Math.floor(t*12 + i*1.7) % 4)], h = 38*z*kk*(1 + .12*Math.sin(t*13 + i*2)), w = h*im.width/im.height;
-    ctx.save(); ctx.translate(x + px, y + py); ctx.rotate(.09*Math.sin(t*7 + i)); if (i % 2) ctx.scale(-1, 1); ctx.drawImage(im, -w/2, -h*.92, w, h); ctx.restore(); }
-  for (let i = 0; i < 8; i++) { const q = (t*.8 + i*.31) % 1, r = 2.6*(1 - q)*k; if (r < .3) continue; ctx.fillStyle = i % 2 ? '#ff8a2a' : '#ffe07a'; ctx.beginPath(); ctx.arc(x + (i*17 % 64) - 32 + Math.sin(q*6 + i)*7, y - 24 - (i*29 % 70) - q*52, r, 0, 7); ctx.fill(); } }
+    ctx.save(); ctx.translate(x + px, y + py*alto); ctx.rotate(.09*Math.sin(t*7 + i)); if (i % 2) ctx.scale(-1, 1); ctx.drawImage(im, -w/2, -h*.92, w, h); ctx.restore(); }
+  for (let i = 0; i < 8; i++) { const q = (t*.8 + i*.31) % 1, r = 2.6*(1 - q)*k; if (r < .3) continue; ctx.fillStyle = i % 2 ? '#ff8a2a' : '#ffe07a'; ctx.beginPath(); ctx.arc(x + (i*17 % 64) - 32 + Math.sin(q*6 + i)*7, y - (24 + i*29 % 70)*alto - q*52, r, 0, 7); ctx.fill(); } }
 // estragos na parede: 1 = fuligem e uma rachadura, 2 = buraco com brasa, mais rachaduras e tábuas pregadas. Só pinta em cima do desenho da torre (nunca fora do contorno)
 const GUARDA = new WeakMap(), MARCAS = { 1:[['fuligem0', 238, 452, 150], ['racha1', 150, 520, 92], ['fuligem1', 128, 330, 74]], 2:[['fuligem0', 232, 440, 190], ['fuligem1', 122, 350, 120], ['buraco', 246, 440, 96], ['racha0', 138, 500, 130], ['racha1', 214, 340, 84], ['tabuas', 146, 438, 92]] };
-function estrago(im, nv, ox, oy) { let g = GUARDA.get(im); if (!g) GUARDA.set(im, g = {}); if (g[nv]) return g[nv]; if (!IM.dano_buraco) return im;
+// nas torres finas de madeira (arqueira, fogo, druida e gelo do nível 4) o buraco e as tábuas da parede de pedra ficariam boiando no ar: ali só fuligem
+const FINA = { 1:[['fuligem0', .6, .74, .5]], 2:[['fuligem0', .62, .72, .7], ['fuligem1', .36, .56, .55], ['fuligem1', .6, .2, .5]] };   // x, y e largura em partes da imagem
+function estrago(im, nv, ox, oy, alto = 1, fina = false) { let g = GUARDA.get(im); if (!g) GUARDA.set(im, g = {}); if (g[nv]) return g[nv]; if (!IM.dano_buraco) return im;
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop';
-  for (const [n, px, py, w] of MARCAS[nv]) { const d = IM['dano_' + n], h = w*d.height/d.width; x.globalAlpha = /^ful/.test(n) ? .72 : 1; x.drawImage(d, px + ox - w/2, py + oy - h/2, w, h); }
+  for (const [n, px, py, w] of fina ? FINA[nv].map(([m, a, b, l]) => [m, a*im.width - ox, b*im.height - oy, l*im.width]) : MARCAS[nv]) { const d = /^ful/.test(n) ? macia(n) : IM['dano_' + n], q = Math.max(.65, alto), h = w*q*d.height/d.width, cy = im.height - (im.height - py - oy)*alto; x.globalAlpha = /^ful/.test(n) ? .72 : 1; x.drawImage(d, px + ox - w*q/2, cy - h/2, w*q, h); }
   return g[nv] = c; }
+// a mancha de fuligem acaba reta nas beiradas da imagem: some aos poucos para os lados e para baixo, senão a torre fica com um corte reto
+const MACIA = {};
+function macia(n) { if (MACIA[n]) return MACIA[n]; const d = IM['dano_' + n], c = document.createElement('canvas'), w = c.width = d.width, h = c.height = d.height, x = c.getContext('2d'); x.drawImage(d, 0, 0); x.globalCompositeOperation = 'destination-in';
+  let g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.25, '#000'); g.addColorStop(.75, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  g = x.createLinearGradient(0, h*.75, 0, h); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); return MACIA[n] = c; }
 const nivel = hp => hp > 70 ? 0 : hp > 40 ? 1 : 2;
 
 // ---- desabamento: treme e inclina, quebra em pedaços que caem girando, a nuvem de poeira sobe do chão onde eles batem e a ruína aparece dentro dela
