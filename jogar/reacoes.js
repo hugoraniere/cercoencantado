@@ -8,10 +8,10 @@ const volta = k => { k = cl(k) - 1; return 1 + 2.7*k*k*k + 1.7*k*k; };   // cres
 const load = dir => new Promise(ok => { const i = new Image(); i.onload = () => { A = i; ok(); }; i.onerror = () => ok(); i.src = dir + 'gelo.png'; });   // sem a imagem o jogo segue, só sem os cristais
 // dir: para que lado o vento empurra (-1 ou 1)
 function le(tr, t, dir) { let z = Z.get(tr); const vivo = tr.state !== 'die';
-  if (!z) { if (!(tr.vento > 0 || tr.choque > 0 || tr.burn > 0 || tr.gelo > 0 || tr.lentoT > 0 || tr.flash > 0)) return null; Z.set(tr, z = { t, v:0, d:dir, fuma:-9, gelou:-9, soltou:-9, bate:-9, sem:Math.random()*9, frio:0 }); }
+  if (!z) { if (!(tr.vento > 0 || tr.choque > 0 || tr.burn > 0 || tr.gelo > 0 || tr.lentoT > 0 && !tr.semGelo || tr.flash > 0)) return null; Z.set(tr, z = { t, v:0, d:dir, fuma:-9, gelou:-9, soltou:-9, bate:-9, sem:Math.random()*9, frio:0 }); }
   const dt = Math.max(0, Math.min(.1, t - z.t)); z.t = t;
   if (tr.gelo > 0 && vivo) { if (!z.preso) { z.preso = true; z.gelou = t; } } else if (z.preso) { z.preso = false; z.soltou = t; z.quebrou = !vivo; }
-  if (tr.vento > 0) z.d = dir; z.v += ((vivo && tr.vento > 0 ? 1 : 0) - z.v)*Math.min(1, dt*9); z.frio += ((vivo && tr.lentoT > 0 ? 1 : 0) - z.frio)*Math.min(1, dt*6);
+  if (tr.vento > 0) z.d = dir; z.v += ((vivo && tr.vento > 0 ? 1 : 0) - z.v)*Math.min(1, dt*9); z.frio += ((vivo && tr.lentoT > 0 && !tr.semGelo ? 1 : 0) - z.frio)*Math.min(1, dt*6);
   if (vivo && tr.burn > 0) z.fuma = t; if (tr.golpes !== z.golpes) { z.golpes = tr.golpes; if (t - z.bate > .16) z.bate = t; }
   z.fogo = vivo && tr.burn > 0; z.raio = vivo && tr.choque > 0; z.resta = tr.gelo;
   return z.vale = z.morreu || z.fogo || z.raio || z.preso || z.v > .02 || z.frio > .02 || t - z.fuma < 1.2 || t - z.soltou < .5 || t - z.bate < .2 ? z : null; }

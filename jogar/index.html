@@ -61,7 +61,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="rede.js?v=4"></script>
 <script src="carga.js?v=6"></script>
 <script>/* computador (mouse, janela larga, aba do navegador): só ele pede o computador.js e o .css. Celular, tablet, app instalado e testes em iframe não baixam nada a mais. ?pc=0 desliga */
-if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMedia('(hover:hover) and (pointer:fine)').matches && (matchMedia('(display-mode:browser)').matches || innerHeight >= screen.height /* F11 */) && !/Android|iP(hone|od|ad)/.test(navigator.userAgent)
+if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMedia('(hover:hover) and (pointer:fine)').matches && ['browser', 'fullscreen'].some(m => matchMedia(`(display-mode:${m})`).matches)   /* a tela cheia do Mac e o F11 contam como fullscreen; o app instalado no computador é standalone */ && !/Android|iP(hone|od|ad)/.test(navigator.userAgent)
   && !(/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) && !/[?&]pc=0/.test(location.search)) document.write('<link rel="stylesheet" href="computador.css?v=1"><script src="computador.js?v=5"></scr' + 'ipt>');</script>
 <script src="mudanca.js?v=1"></script>
 <script>try { Mudanca.chegar(location, localStorage, document.referrer, history); } catch (e) {}   /* progresso vindo do endereço antigo, antes de alguém ler o save */</script>
@@ -853,7 +853,7 @@ function numero(tr, v, k) { const [x, y] = onde(tr); let ny = Math.max(VR[1] + 5
 function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // continuar: o relógio está em fim.js
   S.time += dt; if (S.mode === 'wave') S.ondaT += dt; if (S.missaoOk) S.missaoOk.t += dt/S.speed; ceuUpdate(dt); avisosUpdate(dt);   /* o cartão do monstro conta em tempo real: no 2x continua 6,6 s para ler */ S.shake = Math.max(0, S.shake - dt); S.hurt = Math.max(0, S.hurt - dt); S.heartBump = Math.max(0, S.heartBump - dt); S.coinBump = Math.max(0, S.coinBump - dt);
   if (!S.end && S.mode !== 'lost') for (const k of HAB_ORDEM) { const h = S.hab[k]; h.pronta = Math.max(0, h.pronta - dt); h.aperto = Math.max(0, (h.aperto || 0) - dt); if (h.cd > 0 && (h.cd -= dt) <= 0) { h.cd = 0; h.pronta = PRONTA_T; } }   /* sem som ao recarregar: o brilho do botão basta */   // recarga
-  if (S.aviso) S.aviso.t += dt; { const p0 = S.parado; S.parado = Math.max(0, S.parado - dt); if (p0 > 0 && S.parado <= 0) { S.tempoRapido = false; if (S.lentoFim) { for (const o of S.trolls) if (alive(o)) { o.lento = Math.max(o.lentoT > 0 ? o.lento : 0, .5); o.lentoT = Math.max(o.lentoT || 0, S.lentoFim); o.areia = S.lentoFim; } S.lentoFim = 0; } } } if (S.escPortao > 0) { const e0 = S.escPortao; S.escPortao -= dt; if (protPortao()) { if (e0 > .25 && S.escPortao <= .25) apagaEscudo(GATE_AT[0], GATE_AT[1] - 30, 22, 36); if (S.escPortao <= 0) S.escPortao = 0; } else if (S.escPortao <= 0) { S.escPortao = 0; quebraEscudo(...CUP_PORTAO, 'portao'); } }   /* proteção pintada: os brilhos saem quando a saída começa */
+  if (S.aviso) S.aviso.t += dt; { const p0 = S.parado; S.parado = Math.max(0, S.parado - dt); if (p0 > 0 && S.parado <= 0) { S.tempoRapido = false; if (S.lentoFim) { for (const o of S.trolls) if (alive(o)) { if (!(o.lentoT > 0)) o.semGelo = true; o.lento = Math.max(o.lentoT > 0 ? o.lento : 0, .5); o.lentoT = Math.max(o.lentoT || 0, S.lentoFim); o.areia = S.lentoFim; } S.lentoFim = 0; } } } if (S.escPortao > 0) { const e0 = S.escPortao; S.escPortao -= dt; if (protPortao()) { if (e0 > .25 && S.escPortao <= .25) apagaEscudo(GATE_AT[0], GATE_AT[1] - 30, 22, 36); if (S.escPortao <= 0) S.escPortao = 0; } else if (S.escPortao <= 0) { S.escPortao = 0; quebraEscudo(...CUP_PORTAO, 'portao'); } }   /* proteção pintada: os brilhos saem quando a saída começa */
   if (S.mode === 'wave' && S.queue > 0) { S.spawnT -= dt; if (S.spawnT <= 0) { if (chefeChegando()) S.spawnT = .25; else { S.spawnT = spawn(); S.queue--; } } }
   if (S.mode === 'build' && !S.end) { S.next -= dt; if (S.next <= 0) startWave(); }   // a próxima onda vem sozinha
   for (const tr of S.trolls) {
@@ -993,7 +993,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
   // poças de óleo: queimam aos poucos (em fogo, o dobro) e deixam lento
   for (const p of S.pocas) { p.t += dt; if ((p.tick = (p.tick || 0) - dt) <= 0) { p.tick = .5;
       for (const o of S.trolls) { if (!alive(o) || KIND[o.kind].voa) continue; const [x, y] = onde(o); if (Math.hypot(x - p.x, (y - p.y)*1.3) > p.r) continue;
-        if (!p.fogo) { o.lento = Math.max(o.lentoT > 0 ? o.lento : 0, .3); o.lentoT = Math.max(o.lentoT || 0, .7); }
+        if (!p.fogo) { if (!(o.lentoT > 0)) o.semGelo = true; o.lento = Math.max(o.lentoT > 0 ? o.lento : 0, .3); o.lentoT = Math.max(o.lentoT || 0, .7); }
         hurt(o, p.dps*.5*(p.fogo ? 2 : 1), x, y - hgt(o)*.45, 'oleo'); } } }
   S.pocas = S.pocas.filter(p => p.t < p.dur);
   // projéteis: vão atrás do troll; se ele morrer antes, explodem no último ponto
@@ -1012,7 +1012,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
     if (L <= v || s.life > 2) { s.done = true; const tr = s.target, pe = s.chao ?? s.ty + 30;
       if (s.kind === 'gelo') { S.fx.push(noAlvo(TorreFx.novo('gelo', s.tx, s.ty, s.L.area || 26, s.n, s.via), tr, pe), noAlvo({ ...TorreFx.resto(s), atras:s.atras }, tr, pe));
         const alvos = s.L.area ? S.trolls.filter(o => (alive(o) || noGelo(o)) && (o === tr && !(o.invis > 0) && !(o.pulo > 0) || Math.hypot(onde(o)[0] - s.tx, (onde(o)[1] - s.ty)*1.3) <= s.L.area + 20)) : tr && (alive(tr) || noGelo(tr)) ? [tr] : [];
-        for (const o of alvos) { if (noGelo(o)) { Bichos.F.congela(o); const [ox, oy] = onde(o); hurt(o, s.dmg*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'gelo'); continue; } if (o.state === 'rio') { const [ox, oy] = onde(o); hurt(o, s.dmg*.5*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'gelo'); continue; } o.lento = Math.max(o.lentoT > 0 ? o.lento : 0, s.L.lento); o.lentoT = Math.max(o.lentoT, s.L.lentoT);
+        for (const o of alvos) { if (noGelo(o)) { Bichos.F.congela(o); const [ox, oy] = onde(o); hurt(o, s.dmg*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'gelo'); continue; } if (o.state === 'rio') { const [ox, oy] = onde(o); hurt(o, s.dmg*.5*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'gelo'); continue; } o.semGelo = false; o.lento = Math.max(o.lentoT > 0 ? o.lento : 0, s.L.lento); o.lentoT = Math.max(o.lentoT, s.L.lentoT);
           if (s.L.congela && !(o.gelo > 0) && Math.random() < s.L.congela*(GRANDE(o.kind) ? .6 : 1)) { o.gelo = 1.2; o.geloMax = 1.2; }
           const [ox, oy] = onde(o); hurt(o, (o === tr ? s.dmg : s.dmg*.5)*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'gelo'); } }
       else if (s.kind === 'druida') { if (tr && alive(tr) && !(tr.invis > 0) && !(tr.pulo > 0)) { const [ox, oy] = onde(tr); S.fx.push(noAlvo(TorreFx.novo('druida', ox, oy, 30, s.n, s.via), tr, oy)); hurt(tr, s.dmg*ARMOR[tr.arm].mul, s.tx, s.ty, 'druida');
@@ -1131,7 +1131,7 @@ function lancar(k, x, y) { if (!habPronta(k)) return false; const H = habL(k); b
     if (Math.hypot(GATE_AT[0] - x, (GATE_AT[1] - 30 - y)*1.15) <= H.area) { S.escPortao = H.portao; n++; }
     if (!n) return false; SFX.play('escudo_hab'); }
   else if (k === 'terremoto') { arranca(x, y, H.area); const [dentro] = [S.trolls.filter(o => { if (!alive(o)) return false; const [ox, oy] = onde(o); return Math.hypot(ox - x, (oy - y)*1.15) <= H.area; })]; if (!dentro.length) return false;
-    for (const o of dentro) { const [ox, oy] = onde(o); if (!KIND[o.kind].voa && !KIND[o.kind].chefe) o.preso = Math.max(o.preso || 0, H.stun); if (H.lento) { o.lento = H.lento; o.lentoT = Math.max(o.lentoT || 0, H.rachadura); } (S.area = true, hurt(o, habDano(H.dano), ox, oy - hgt(o)*.45, 'raio'), S.area = false); }
+    for (const o of dentro) { const [ox, oy] = onde(o); if (!KIND[o.kind].voa && !KIND[o.kind].chefe) o.preso = Math.max(o.preso || 0, H.stun); if (H.lento) { if (!(o.lentoT > 0)) o.semGelo = true; o.lento = H.lento; o.lentoT = Math.max(o.lentoT || 0, H.rachadura); } (S.area = true, hurt(o, habDano(H.dano), ox, oy - hgt(o)*.45, 'raio'), S.area = false); }
     if (H.buraco) for (const o of dentro) { const [ox, oy] = onde(o); if (alive(o) && Math.hypot(ox - x, (oy - y)*1.15) <= H.buraco.r) (S.area = true, hurt(o, habDano(H.buraco.dano), ox, oy - hgt(o)*.45, 'raio'), S.area = false); }
     S.fx.push({ kind:'terremoto', x, y, r:H.area, t:0, rach:H.rachadura || 0, buraco:H.buraco ? H.buraco.r : 0 }); S.shake = Math.max(S.shake, .45); SFX.play('meteoro'); }
   else if (k === 'vendaval') { arranca(x, y, H.area); const dentro = S.trolls.filter(o => { if (!alive(o)) return false; const [ox, oy] = onde(o); return Math.hypot(ox - x, (oy - y)*1.15) <= H.area; }); if (!dentro.length) return false;
@@ -1489,9 +1489,9 @@ function olhos(tr, a) { const c = cabeca(tr); if (!c) return; const pisca = (S.t
     ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = c.miolo; ctx.beginPath(); ctx.arc(ex, c.y, c.olho*.6, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'lighter'; }   // miolo sem somar com a pele verde (não vira verde-limão)
   ctx.restore(); }
 // Clarão do golpe, igual para todos (esqueleto, folha de quadros e chefão): o corpo é desenhado como sempre, opaco, e a silhueta dele acende o que já está pintado.
-// Quem desenha o monstro não recebe mais "flash". Acender multiplica a cor (color-dodge) em vez de cobrir de branco: o contorno continua escuro e o corpo não parece transparente. Bicho quase preto (aranha) não tem cor para acender: acende puxando para o vermelho de brasa, com o contorno ainda escuro, que não se confunde com a areia, a neve nem a noite.
+// Quem desenha o monstro não recebe mais "flash". Acender multiplica a cor (color-dodge) em vez de cobrir de branco: o contorno continua escuro e o corpo não parece transparente. Bicho quase preto (aranha) não tem cor para acender: acende puxando para o vermelho de brasa, com o contorno ainda escuro (o Saci também acende em brasa: a luz neutra clareava a pele dele), que não se confunde com a areia, a neve nem a noite.
 // As silhuetas do quadro vão todas numa tela só, criada uma vez, antes da fila de desenho: a placa de vídeo troca de tela uma vez, e não uma por monstro.
-const CLARAO = { dura:.1, cada:.4, modos:[['color-dodge', 1], ['lighter', .2]], cor:'rgb(108,108,104)', modosPreto:[['color-dodge', 1], ['lighter', .15]], corPreto:'rgb(188,120,92)', folga:3, lado:1024, menor:.2 };   // dura e cada: em segundos de relógio, também no 2x e no 3x; folga: lado da célula em alturas do monstro (cabe arma, pata e fogo)
+const CLARAO = { dura:.1, cada:.4, modos:[['color-dodge', 1], ['lighter', .2]], cor:'rgb(108,108,104)', modosPreto:[['color-dodge', 1], ['lighter', .15]], corPreto:'rgb(188,120,92)', corSaci:'rgb(104,38,14)', folga:3, lado:1024, menor:.2 };   // dura e cada: em segundos de relógio, também no 2x e no 3x; folga: lado da célula em alturas do monstro (cabe arma, pata e fogo)
 const CELULAS = []; let celN = 0, telaClaro = null;
 const quasePreto = tr => (tr.kind === 'aranha' || tr.kind === 'filhote') && !Bichos.luz(tr);
 function acende(tr) { if (!(S.time - tr.claroT < CLARAO.cada*S.speed)) tr.claroT = S.time; }   // tiro atrás de tiro não reacende: no máximo um clarão a cada 0,4 s
@@ -1513,7 +1513,7 @@ function preparaClaros() { celN = 0; const L = CLARAO.lado, base = WT; let q = 1
     g.save(); g.beginPath(); g.rect(c.x, c.y, c.n, c.n); g.clip(); WT = new DOMMatrix([q, 0, 0, q, c.x - c.bx*q, c.y - c.by*q]).multiply(base); corpoMonstro(c.tr); g.restore(); }
   ctx = tela; WT = base; Sombra.muda(muda0); soCorpo = false;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = CLARAO.cor; g.fillRect(0, 0, L, fundo);
-  g.globalCompositeOperation = 'source-atop'; for (let i = 0; i < celN; i++) { const c = CELULAS[i]; const cor = Bichos.luz(c.tr) || (quasePreto(c.tr) ? CLARAO.corPreto : null); if (cor) { g.fillStyle = cor; g.fillRect(c.x, c.y, c.n, c.n); } } g.globalCompositeOperation = 'source-over'; }
+  g.globalCompositeOperation = 'source-atop'; for (let i = 0; i < celN; i++) { const c = CELULAS[i]; const cor = Bichos.luz(c.tr) || (quasePreto(c.tr) ? CLARAO.corPreto : c.tr.kind === 'saci' ? CLARAO.corSaci : null); if (cor) { g.fillStyle = cor; g.fillRect(c.x, c.y, c.n, c.n); } } g.globalCompositeOperation = 'source-over'; }
 function drawEnemy(tr, ghost) { corpoMonstro(tr, ghost); const k = celN && claro(tr); if (!k) return;
   for (let i = 0; i < celN; i++) { const c = CELULAS[i]; if (c.tr !== tr) continue;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const a = k*(ghost ?? 1), lado = c.n/c.q, bx = c.bx + WT.e - c.e, by = c.by + WT.f - c.f;   // quem é desenhado fora do lugar (o pulinho do raio move o WT) leva a luz junto
@@ -1657,12 +1657,12 @@ function vistaDes(tr) { const k = tr.kind; if (k === 'mapinguari') return Maping
   else if (k === 'sapo' && !Bichos.tem(k) && Pantano.noAr(tr.walk, bate, tr.pulo > 0 ? 1 - tr.pulo/PULO.dura : null)) VD[0] = 'v_' + VD[0];
   if (Bichos.tem(k) && (n === 'front' || n === 'back') && k !== 'calango') VD[1] = tr.ladoFx || 1; tr.ladoFx = VD[1]; return VD; }   // figura de um lado só: subindo ou descendo reto ela guarda o último lado
 // fogo, gelo, lento e veneno presos ao corpo (estados.js). Um pedido por quadro: tras, gelado e frente usam o mesmo
-const FXC = new WeakMap(), ligado = tr => tr.burn > 0 || tr.gelo > 0 || tr.lentoT > 0 || tr.venT > 0 || tr.corroi > 0;
+const FXC = new WeakMap(), friozinho = tr => tr.lentoT > 0 && !tr.semGelo, ligado = tr => tr.burn > 0 || tr.gelo > 0 || friozinho(tr) || tr.venT > 0 || tr.corroi > 0;   // semGelo: óleo, chão rachado e areia do tempo deixam lento sem gelo no pé
 function corpoDe(tr) { let i = FXC.get(tr); if (!i) { if (!ligado(tr)) return null; FXC.set(tr, i = { q:-1 }); } if (i.q === QUADRO_FX && i.e !== undefined) return i.e;
   const k = tr.kind, vivo = alive(tr) && S.mode !== 'lost' && tr.state !== 'caido' && tr.state !== 'levanta', [x, y, alto, est, incl, eixo, funda] = corpoDes(tr), v = vistaDes(tr), n = i.troca = i.troca === i.a ? i.b || (i.b = {}) : i.a || (i.a = {});
   n.nome = Bichos.tem(k) || Bichos.folc(k) ? k === 'sapo' && tr.tier > 1 ? 'b_sapo2' : 'b_' + k : k; n.vista = v[0]; n.mir = v[1]; n.x = x; n.y = y; n.alto = alto; n.u = hgt(tr); n.est = est; n.incl = incl; n.eixo = eixo/n.u; n.larg = wid(tr); n.t = S.time; n.voa = !!KIND[k].voa;
   n.giro = KIND[k].chefe ? VIRADA.chefe : Bichos.tem(k) || Bichos.folc(k) ? VIRADA.seca : Pantano.KINDS.has(k) ? VIRADA.pantano : k === 'dragao' ? VIRADA.dragao : k === 'troll' || k === 'gnomo' || k === 'cura' || k === 'jabuti' ? VIRADA.gira : VIRADA.seca;
-  n.fogo = vivo && tr.burn > 0 && k !== 'mula'; n.gelo = vivo && tr.gelo > 0 ? tr.gelo : 0; n.lento = vivo && tr.lentoT > 0; n.veneno = vivo && (tr.venT > 0 || tr.corroi > 0); n.some = sumir(tr)*(1 - funda)*(1 - cl((tr.invis || 0)*2));
+  n.fogo = vivo && tr.burn > 0 && k !== 'mula'; n.gelo = vivo && tr.gelo > 0 ? tr.gelo : 0; n.lento = vivo && friozinho(tr); n.veneno = vivo && (tr.venT > 0 || tr.corroi > 0); n.some = sumir(tr)*(1 - funda)*(1 - cl((tr.invis || 0)*2));
   const anda = tr.state === 'walk' && !(tr.gelo > 0) && !(S.parado > 0), vel = anda ? tr.speed*velK(tr)*(tr.corre > 0 ? DISPARADA.vel : 1)*(tr.pulo > 0 ? 2 : 1) : 0;
   if (vel > 0 && !tr.fora) { const a = at(tr.d), b = at(tr.d + 14), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; n.vx = vel*(b[0] - a[0])/l; n.vy = vel*(b[1] - a[1])/l; } else { n.vx = vel*Math.cos(tr.ang || 0); n.vy = vel*Math.sin(tr.ang || 0); }   // para onde ele anda agora, sem o atraso do giro do corpo
   i.q = QUADRO_FX; return i.e = Estados.corpo(tr, n); }
