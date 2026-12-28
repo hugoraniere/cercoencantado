@@ -33,7 +33,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     // monstro + torre ou efeito
     { id:'aranhasFogo',  mon:'aranha',  ic:'ic_fogo',   txt:n => `Queime ${n} aranhas`,                     n:{ f:5 },  ok:viu('aranha') },
     { id:'curandeiros',  mon:'cura',                    txt:n => `Derrote ${n} curandeiros`,                n:{ f:4 },  ok:viu('cura') },
-    { id:'trollsGelo',   mon:'troll',   ic:'ic_gelo',   txt:n => `Derrote ${n} trolls congelados`,          n:{ m:3 },  ok:torre('gelo') },
+    { id:'trollsGelo',                  ic:'ic_gelo',   txt:n => `Derrote ${n} monstros congelados`,          n:{ m:3 },  ok:torre('gelo') },
     { id:'gnomosRaiz',   mon:'gnomo',   ic:'ic_druida', txt:n => `Derrote ${n} gnomos presos na raiz`,      n:{ m:8 },  ok:e(torre('druida'), viu('gnomo')) },
     { id:'jabutiEscudo', mon:'jabuti',  ic:'ic_lanca',  txt:n => `Quebre ${n} escudos de jabuti`,           n:{ m:4 },  ok:viu('jabuti') },
     { id:'sacis',        mon:'saci',    ic:'ic_mira',   txt:n => `Pegue ${n} sacis antes de sumirem`,       n:{ m:3 },  ok:viu('saci') },
@@ -101,7 +101,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   function morte(o) { const k = o.kind;
     if (k === 'aranha' && o.burn) ev('aranhasFogo');
     if (k === 'cura') ev('curandeiros');
-    if (k === 'troll' && o.lento) ev('trollsGelo');
+    if (o.lento) ev('trollsGelo');
     if (k === 'gnomo' && o.preso) ev('gnomosRaiz');
     if (k === 'saci') ev('sacis');
     if (k === 'dragao' && o.ven) ev('dragaoVeneno');

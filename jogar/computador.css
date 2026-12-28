@@ -1,0 +1,72 @@
+/* Só o computador carrega este arquivo (ver o carregador no index.html e o computador.js).
+   A vila em volta do jogo, a gaveta com torres, poderes e monstros, e a tela cheia. Decisão do Hugo de 27/12.
+   Lilita em título, nome, número e botão; Signika no texto; cor só com significado (QUALIDADE.md). */
+html,body{height:100%}
+body{color:#efe9df;font:600 16px/1.3 Signika,system-ui,sans-serif}
+:where(#pc-painel,.botoes,.dicas) *{box-sizing:border-box;margin:0}
+:where(#pc-painel,.botoes) button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+#pc-painel button:focus-visible,.botoes button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* a caixa do jogo: o canvas e a janela do nome moram nela */
+#caixa{position:absolute;left:var(--jx);top:var(--jy);width:var(--jw);height:var(--jh);z-index:2;overflow:hidden;border-radius:calc(var(--jw)/80);background:#1c2418;box-shadow:0 0 0 5px #1d1210,0 14px 44px #000a}
+/* raio: cobre o canto arredondado que já vem pintado no mapa do Sertão */
+#caixa canvas{width:100%;height:100%}#caixa #nome{position:absolute}
+#safe{left:0;top:0;right:auto;bottom:auto;width:var(--jw);height:var(--jh)}   /* sem entalhe no computador: a área útil é a caixa inteira, medida a partir do canto dela */
+.lil{font-family:'Lilita One',Impact,sans-serif;font-weight:400;line-height:1.05}
+kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:5px;background:#e4ddd1;color:#2a2530;font:700 14px/1 Signika,system-ui,sans-serif;box-shadow:0 2px 0 #9a9182}
+.cheio{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 14px;border-radius:6px;background:#2a2631;font:400 17px/1 'Lilita One',Impact,sans-serif;color:#fff}
+.cheio:hover{background:#3a3543}.cheio img{width:20px;height:20px}
+:root{--luz:.55;--cor:.8;--tempo:380ms;--curva:cubic-bezier(.22,.8,.3,1)}
+:root.fundo2{--luz:.36;--cor:.7}
+html,body{background:#2a1a16}
+#pc-fundo{position:fixed;inset:-8px;background:url(assets/fundo_vila.webp) 50% 60%/cover;filter:brightness(var(--luz)) saturate(var(--cor))}
+.semlado #pc-fundo{background-size:auto 210vh;background-position:0 85%}   /* janela estreita ou alta: só a casa da esquerda, para o guia do fundo não aparecer cortado */
+/* barra do alto e teclas */
+.pc-logo{position:fixed;z-index:3;left:var(--gx);top:calc(var(--topo)*.17);height:calc(var(--topo)*.66)}
+.botoes{position:fixed;z-index:3;right:calc(100vw - var(--gx) - var(--gw));top:calc((var(--topo) - 40px)/2);display:flex;gap:10px}
+.cheio kbd{height:22px;min-width:22px;font-size:13px}
+.seta{width:9px;height:9px;border:solid #fff;border-width:3px 3px 0 0;transform:rotate(45deg);transition:transform var(--tempo) var(--curva);margin:0 3px 0 -3px}
+[aria-expanded=true] .seta{transform:rotate(225deg);margin:0 -3px 0 3px}
+.dicas{position:fixed;z-index:1;left:50%;bottom:calc((var(--pe) - 42px)/2);transform:translateX(-50%);display:flex;gap:22px;padding:8px 18px;border-radius:8px;background:#1d161ad9;white-space:nowrap}
+.dicas span{display:flex;align-items:center;gap:7px}
+.baixo .dicas{gap:14px;font-size:14px}.baixo .dicas kbd{height:22px;min-width:22px;font-size:12px}
+@media(max-width:820px){.dicas .extra{display:none}}
+@media(max-width:640px){.cheio kbd,.pc-logo{display:none}}
+/* quem mora dos lados: sai de cena quando a barra abre */
+.boneco{position:fixed;z-index:1;bottom:calc(var(--pe) - 6px);pointer-events:none;filter:brightness(calc(var(--luz) + .3));transition:opacity 220ms,transform var(--tempo) var(--curva)}.boneco img{display:block;width:100%;position:relative}
+.boneco::before{content:'';position:absolute;left:12%;right:12%;bottom:-2%;height:9%;border-radius:50%;background:#1a0a0688;filter:blur(5px)}
+#pc-guia{left:calc(var(--folga)/2 - var(--lado)*.41);width:calc(var(--lado)*.82)}#pc-mon{right:calc(var(--folga)/2 - var(--lado)*.4);width:calc(var(--lado)*.8)}
+.aberto .boneco{opacity:0}.aberto #pc-guia{transform:translateX(-40%)}.aberto #pc-mon{transform:translateX(40%)}.semlado .boneco{display:none}
+/* a gaveta: sai de trás do jogo */
+#pc-painel{position:absolute;z-index:1;left:var(--px);top:var(--py);width:var(--pw);display:flex;flex-direction:column}
+#pc-painel[hidden]{display:none}
+#pc-jogo,#pc-menu{display:flex;flex-direction:column;gap:var(--g);--g:12px}[hidden]{display:none!important}
+.cx{background:#1d1a22f2;border-radius:10px;padding:14px}
+:where(#pc-painel) h2{font:400 18px/1 'Lilita One',Impact,sans-serif;color:#fff;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline}
+:where(#pc-painel) h2 small{font:600 14px/1 Signika,sans-serif;color:#b9b1a6}
+#pc-mons{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mon{text-align:center;font:400 17px/1 'Lilita One',sans-serif;color:#fff;min-width:0}.mon img{display:block;width:100%;height:54px;object-fit:contain;margin-bottom:5px;border-radius:7px;background:#837b8a;padding:3px;box-sizing:border-box}
+.mon.mais{align-self:center;color:#b9b1a6}
+#pc-onda{width:100%;height:46px;border-radius:7px;background:linear-gradient(#ffe15a,#ffb92a);box-shadow:0 4px 0 #cf7a12;color:#4a2c08;font:400 20px/1 'Lilita One',sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 4px}
+#pc-onda[disabled]{background:#35303d;box-shadow:none;color:#b9b1a6;cursor:default;font-size:17px}#pc-onda[disabled] kbd{display:none}
+.linha{display:grid;grid-template-columns:26px 38px 1fr auto;align-items:center;gap:10px;width:100%;height:50px;padding:0 10px 0 8px;border-radius:7px;background:#2c2733;text-align:left}
+.linha+.linha{margin-top:6px}.linha:hover:not([disabled]){background:#3b3545}.linha.on{outline:3px solid #ffd23f;outline-offset:-3px}
+.linha .ic{width:38px;height:38px;object-fit:contain}.linha .n{font-size:18px;color:#fff}
+.preco{display:flex;align-items:center;gap:5px;color:#ffd23f;font-size:19px}.preco img{width:21px;height:21px;object-fit:contain}
+.linha[disabled]{cursor:default}.linha[disabled] .ic{filter:saturate(.3) brightness(.75)}.linha[disabled] .n{color:#a59eaa}.linha[disabled] .preco{color:#ff9b8a}
+#pc-pods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pod{position:relative;height:94px;border-radius:7px;background:#2c2733;display:grid;justify-items:center;align-content:center;gap:3px;font-size:13px}.pod:hover:not([disabled]){background:#3b3545}.pod.on{outline:3px solid #ffd23f;outline-offset:-3px}
+.pod>img{width:40px;height:40px;object-fit:contain;margin-left:18px}.pod em{display:flex;align-items:center;gap:4px;font:400 15px/1 'Lilita One',sans-serif;color:#ffd23f}.pod em img{width:16px;height:16px}.pod em.falta{color:#ff9b8a}.pod kbd{position:absolute;left:5px;top:5px;min-width:20px;height:20px;padding:0 5px;font-size:12px}
+.pod .espera{color:#fff}.pod[disabled]{cursor:default}.pod[disabled]>img{filter:saturate(.35) brightness(.75)}
+#pc-menu .cx p{display:flex;align-items:center;gap:10px;height:38px}#pc-menu .cx p i{font-style:normal;margin-left:auto;display:flex;gap:4px}
+.baixop #pc-jogo,.baixop #pc-menu{--g:8px}.baixop .cx{padding:9px 10px}.baixop h2{font-size:16px;margin-bottom:6px}
+.baixop .linha{height:36px;grid-template-columns:22px 28px 1fr auto;gap:7px;padding:0 7px}.baixop .linha+.linha{margin-top:4px}.baixop .linha .ic{width:28px;height:28px}.baixop .linha .n{font-size:16px}.baixop .linha kbd{min-width:22px;height:22px;padding:0 5px}.baixop .preco{font-size:16px;gap:4px}.baixop .preco img{width:18px;height:18px}
+.baixop .mon img{height:34px;margin-bottom:3px}.baixop .mon{font-size:15px}.baixop #pc-onda{height:36px;font-size:17px;margin:8px 0 3px}
+.baixop .pod{height:56px}.baixop .pod>img{width:28px;height:28px;margin-left:20px}.baixop .pod kbd{left:3px;top:4px;min-width:18px;height:18px;padding:0 3px}.baixop .pod span{display:none}
+.baixop #pc-menu .cx p{height:32px;font-size:15px}
+.grande #pc-painel{zoom:1.25}.grande .dicas,.grande .cheio{zoom:1.25}
+/* janela estreita: a gaveta abre embaixo do jogo */
+.estreita #pc-jogo,.estreita #pc-menu{display:grid;grid-template-columns:1fr 1fr}.estreita #pc-painel .ondacx{display:none}.estreita #pc-pods{height:calc(100% - 24px)}.estreita .pod{height:auto}.estreita .pod>img{width:48px;height:48px;margin:0}.estreita .pod span{display:block}
+.aberto #caixa{box-shadow:0 0 0 5px #1d1210}   /* a sombra larga cairia em cima da gaveta */
+@media(prefers-reduced-motion:reduce){.boneco,.seta{transition:none}}
+/* tela cheia: só o jogo, centrado */
+.cheia,.cheia body{background:#000}.cheia body>*:not(#caixa):not(#safe){display:none!important}.cheia #caixa{box-shadow:none}

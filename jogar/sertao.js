@@ -49,7 +49,7 @@ function morador(t, L, dt) {
   let alvo = null;
   for (const o of S.trolls) { if (!alive(o) || o.d <= 0) continue; const [x, y] = at(o.d); if (x > 0 && Math.hypot(x - sx, (y - sy)*1.15) <= rangeOf(t) && (!alvo || o.d > alvo.d)) alvo = o; }
   if (!alvo) return;
-  const [x, y] = at(alvo.d), dir = x > sx + 8 ? -1 : 1;   // 1 = virado para a esquerda, como o desenho
+  const [x, y] = onde(alvo), dir = x > sx + 8 ? -1 : 1;   // 1 = virado para a esquerda, como o desenho
   t.cd = L.cd; t.arr = { t:0, alvo, d:alvo.d, dir, mira:-Math.max(-.9, Math.min(.9, Math.atan2(y - sy, Math.abs(x - sx) + 1)))*.18 };
 }
 function pedras(dt) {
@@ -57,10 +57,10 @@ function pedras(dt) {
   S.cacos = S.cacos.filter(c => c.t < c.vida);
   for (const p of S.pedras || []) { p.t += dt; if (p.t < p.dur) continue; p.fim = true;
     const src = p.q === 'panela' ? 'oleo' : 'balista';
-    if (p.area) { for (const o of S.trolls) { if (!alive(o) || KIND[o.kind].voa) continue; const [x, y] = at(o.d); if (Math.hypot(x - p.x1, (y - (p.q === 'pilao' ? 0 : hgt(o)*.4) - p.y1)*1.3) > p.area) continue;
+    if (p.area) { for (const o of S.trolls) { if (!alive(o) || KIND[o.kind].voa) continue; const [x, y] = onde(o); if (Math.hypot(x - p.x1, (y - (p.q === 'pilao' ? 0 : hgt(o)*.4) - p.y1)*1.3) > p.area) continue;
         if (p.tonto && !KIND[o.kind].chefe && !(o.invis > 0) && !(o.tontoImune > 0)) { o.tonto = p.tonto; o.tontoImune = p.tonto + 3; }   // o pote atordoa; depois o monstro fica 3 s resistente
         hurt(o, p.dmg, x, y - hgt(o)*.45, src); } }
-    else if (alive(p.alvo)) { const [x, y] = at(p.alvo.d); hurt(p.alvo, p.dmg, x, y - hgt(p.alvo)*.45, src); }
+    else if (alive(p.alvo)) { const [x, y] = onde(p.alvo); hurt(p.alvo, p.dmg, x, y - hgt(p.alvo)*.45, src); }
     estouro(p);
     SFX.play(p.q === 'panela' ? 'madeira_pesada' : 'pancada', { gap:.1, vol:.4 }); }
   if (S.pedras) S.pedras = S.pedras.filter(p => !p.fim);

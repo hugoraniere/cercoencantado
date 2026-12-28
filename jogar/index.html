@@ -35,10 +35,14 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <div id="safe"></div>
 <div id="rot"><div>Gire o celular<br>para jogar deitado ↻</div></div>
 <script src="rede.js?v=1"></script>
+<script>/* computador (mouse, janela larga, aba do navegador): só ele pede o computador.js e o .css. Celular, tablet, app instalado e testes em iframe não baixam nada a mais. ?pc=0 desliga */
+if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMedia('(hover:hover) and (pointer:fine)').matches && (matchMedia('(display-mode:browser)').matches || innerHeight >= screen.height /* F11 */) && !/Android|iP(hone|od|ad)/.test(navigator.userAgent)
+  && !(/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) && !/[?&]pc=0/.test(location.search)) document.write('<link rel="stylesheet" href="computador.css?v=1"><script src="computador.js?v=2"></scr' + 'ipt>');</script>
 <script src="mudanca.js?v=1"></script>
 <script>try { Mudanca.chegar(location, localStorage, document.referrer, history); } catch (e) {}   /* progresso vindo do endereço antigo, antes de alguém ler o save */</script>
 <script src="otimizado.js"></script>
 <script src="sombra.js?v=2"></script>
+<script src="mapinguari.js?v=1"></script>
 <script src="troll.js?v=12"></script>
 <script src="inimigos.js?v=46"></script>
 <script src="estados.js?v=1"></script>
@@ -50,7 +54,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="pantano.js?v=9"></script>
 <script src="bichos.js?v=13"></script>
 <script src="mapas.js?v=28"></script>
-<script src="loja.js?v=7"></script>
+<script src="loja.js?v=8"></script>
 <script src="modos.js?v=9"></script>
 <script src="tour.js?v=8"></script>
 <script src="campanha.js?v=4"></script>
@@ -63,7 +67,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="vida.js?v=1"></script>
 <script src="fim.js?v=1"></script>
 <script src="logo.js?v=2"></script>
-<script src="sertao.js?v=13"></script>
+<script src="sertao.js?v=14"></script>
 <script src="acampamento.js?v=10"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
@@ -102,7 +106,8 @@ const CHAMAR = 2, chamarBonus = () => S.mode === 'build' && !S.end ? Math.floor(
 // fim de onda: ouro fixo; onda perfeita (portão sem arranhão) dá mais
 const PREMIO = { vencida:25, perfeita:45, porOnda:3 };   // o prêmio cresce um pouco com a onda (economia de ouro, 24/12: era 4 por onda)
 // os inimigos: vida e ouro relativos ao troll da onda (o ouro conta só a onda e o tamanho, não a vida de chefão); h = altura no mundo (barra de vida e mira)
-const KIND = { troll:{ hp:1, speed:1, h:75, gold:1 }, aranha:{ hp:.42, speed:1.75, h:30, gold:.5 }, filhote:{ hp:.14, speed:2.1, h:18, gold:0 }, gnomo:{ hp:.38, speed:1.1, h:48, gold:.5 },
+const COMUM = MAPA === 'campo' ? 'mapinguari' : 'troll', GRANDE = k => k === 'troll' || k === 'mapinguari';   // o monstro comum do mapa: Mapinguari no Campo (27/12); nos outros mapas o troll espera o substituto
+const KIND = { troll:{ hp:1, speed:1, h:75, gold:1 }, mapinguari:{ hp:1, speed:1, h:75, topo:84, gold:1 }, aranha:{ hp:.42, speed:1.75, h:30, gold:.5 }, filhote:{ hp:.14, speed:2.1, h:18, gold:0 }, gnomo:{ hp:.38, speed:1.1, h:48, gold:.5 },
   cura:{ hp:.7, speed:.9, h:48, gold:1.2 },               // curandeiro: cura os monstros em volta; quase sempre 1 por onda
   dragao:{ hp:7, speed:.62, h:130, gold:2.5, voa:true },   // dragão: voa por cima da estrada e queima as torres
   saci:{ hp:.55, speed:1.85, h:56, gold:.55 },             // saci: pula rápido e, por sorteio, some num redemoinho (só dano em área o acerta)
@@ -119,7 +124,7 @@ const KIND = { troll:{ hp:1, speed:1, h:75, gold:1 }, aranha:{ hp:.42, speed:1.7
 const NIVEL = i => 1 + Math.floor(i/4);
 // 3 variações de aranha e de gnomo, como os trolls (sem nada / capacete / armadura): a chance de cada uma segue a dos trolls, quatro ondas atrasada e um pouco mais rara
 const TIER = { aranha:{ hp:[1, 1.5, 2.2], speed:[1, .9, .8], size:[1, 1.3, 1.6] }, gnomo:{ hp:[1, 1.35, 1.8], speed:[1, 1, .95], size:[1, 1.08, 1.16] },
-               troll:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, filhote:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] },
+               troll:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, mapinguari:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, filhote:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] },
                cura:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, dragao:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] },
                saci:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, mula:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, boitata:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, curupira:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, corposeco:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, sapo:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, cuia:{ hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }, jabuti:{ hp:[1, 1.35, 1.75], speed:[1, 1, .95], size:[1, 1.1, 1.2] } };
 const tierFor = i => { const a = WAVE(Math.max(0, i - 4)).arm, u = Math.random()/.75; return u < a[2] ? 3 : u < a[2] + a[1] ? 2 : 1; };
@@ -175,7 +180,7 @@ function waveCountsFixa(i) { const w = WAVE(i); let ns = i >= 2 ? Math.round(Mat
   return { nt: Math.max(4, nt0), ns, ng, nc, nd, nsa, nj }; }
 function waveList(i) { if (!Bichos.ON || !S || !PROG.faseD()) return waveListBase(i); S.bOndas = S.bOndas || {};   /* teste dos bichos novos: a mesma lista na prévia e na onda */
   return (S.bOndas[i] = S.bOndas[i] || Bichos.onda(i, waveListBase(i), PROG.faseD(), k => PANT && Pantano.KINDS.has(k) && MP.vida ? MP.vida(i) : 1, PROG.faseD().id)).map(x => ({ ...x })); }
-function waveListBase(i) { const w = WAVE(i), { nt, ns, ng, nc, nd, nsa, nj, nz = 0, nsp = 0, ncu = 0 } = waveCounts(i), L = Array.from({ length: nt }, () => ({ kind:'troll', gap:w.gap }));
+function waveListBase(i) { const w = WAVE(i), { nt, ns, ng, nc, nd, nsa, nj, nz = 0, nsp = 0, ncu = 0 } = waveCounts(i), L = Array.from({ length: nt }, () => ({ kind:COMUM, gap:w.gap }));
   for (let k = 0; k < ns; k++) L.splice(1 + Math.floor(Math.random()*L.length), 0, { kind:'aranha', gap:.55 });   // aranhas espalhadas
   const bands = ng > 9 ? 2 : ng ? 1 : 0;                                                                             // gnomos em bando
   for (let b = 0; b < bands; b++) { const n = Math.round(ng/bands), at = Math.floor(L.length*(b + 1)/(bands + 1));
@@ -192,7 +197,7 @@ function waveListBase(i) { const w = WAVE(i), { nt, ns, ng, nc, nd, nsa, nj, nz 
   const ch = chefeDe(i); if (ch) L.splice(Math.floor(L.length*.6), 0, { kind:ch, gap:2.5 });   // o chefão vem depois da metade, com espaço em volta
   return L; }
 function waveDesc(i) { if (S && PROG.regra('neblina')) return 'A neblina esconde o que vem'; return waveDesc0(i); }
-function waveDesc0(i) { if (Bichos.ON && S && PROG.faseD()) { S.bTxt = S.bTxt || {}; return S.bTxt[i] = S.bTxt[i] || Bichos.conta(waveList(i)); } const { nt, ns, ng, nc, nd, nsa, nj, nz, nsp, ncu } = waveCounts(i), p = nt ? [`${nt} trolls`] : [];   /* enxame: sem trolls */ if (ns) p.push(ns > 1 ? `${ns} aranhas` : '1 aranha'); if (ng) p.push(`${ng} gnomos`);
+function waveDesc0(i) { if (Bichos.ON && S && PROG.faseD()) { S.bTxt = S.bTxt || {}; return S.bTxt[i] = S.bTxt[i] || Bichos.conta(waveList(i)); } const { nt, ns, ng, nc, nd, nsa, nj, nz, nsp, ncu } = waveCounts(i), p = nt ? [`${nt} ${PLURAL[COMUM]}`] : [];   /* enxame: sem trolls */ if (ns) p.push(ns > 1 ? `${ns} aranhas` : '1 aranha'); if (ng) p.push(`${ng} gnomos`);
   if (nc) p.push(nc > 1 ? `${nc} curandeiros` : '1 curandeiro'); if (nd) p.push(nd > 1 ? `${nd} dragões` : '1 dragão');
   if (nsa) p.push(nsa > 1 ? `${nsa} sacis` : '1 saci'); if (nj) p.push(nj > 1 ? `${nj} jabutis` : '1 jabuti');
   if (nz) p.push(`${nz} corpos-secos`); if (nsp) p.push(`${nsp} sapos`); if (ncu) p.push(ncu > 1 ? `${ncu} cabeças-de-cuia` : '1 cabeça-de-cuia');
@@ -202,13 +207,13 @@ const ARMOR = [{ mul:1, hp:1 }, { mul:.85, hp:1.1 }, { mul:.7, hp:1.2 }];
 // elementos: quanto cada torre machuca cada monstro (1 = normal; >1 leva mais; <1 resiste). Aparece na prévia da onda, ao tocar no monstro e na escolha da torre
 // fraqueza 1,6 e resistência 0,6 (0,8 quando quem é resistido é o mago, para os capítulos não travarem). mira e balista = flechas
 const FLECHA = v => ({ mira:v, balista:v });
-const ELEM = { troll:{ fogo:1.6 }, aranha:{ fogo:1.6, ...FLECHA(.6) }, filhote:{ fogo:1.6, ...FLECHA(.6) }, gnomo:{ ...FLECHA(1.6), mago:.8 },
+const ELEM = { troll:{ fogo:1.6 }, mapinguari:{ fogo:1.6 }, aranha:{ fogo:1.6, ...FLECHA(.6) }, filhote:{ fogo:1.6, ...FLECHA(.6) }, gnomo:{ ...FLECHA(1.6), mago:.8 },
   cura:{ ...FLECHA(1.6), mago:.8 }, dragao:{ gelo:1.6, fogo:.25 }, jabuti:{ alqui:1.6, mago:.8 }, saci:{ druida:1.6, ...FLECHA(.6) },
   corposeco:{ fogo:1.6, alqui:.6 }, sapo:{ gelo:1.6, alqui:.6 }, cuia:{ gelo:1.6, mago:.8 },
   mula:{ fogo:.4, gelo:1.5 }, boitata:{ fogo:.2, gelo:1.7, alqui:1.3 }, curupira:{ fogo:1.5, druida:.4, mago:.8 } };
 const efeito = (kind, src) => (ELEM[kind] && ELEM[kind][src]) || 1;
-const NOMES = { troll:'Troll', aranha:'Aranha', filhote:'Filhote', gnomo:'Gnomo', cura:'Curandeiro', dragao:'Dragão', saci:'Saci', jabuti:'Jabuti', corposeco:'Corpo-seco', sapo:'Sapo-cururu', cuia:'Cabeça-de-cuia', mula:'Mula sem cabeça', boitata:'Boitatá', curupira:'Curupira' };
-const PLURAL = { troll:'trolls', aranha:'aranhas', filhote:'filhotes', gnomo:'gnomos', cura:'curandeiros', dragao:'dragões', saci:'sacis', jabuti:'jabutis', corposeco:'corpos-secos', sapo:'sapos', cuia:'cabeças-de-cuia', mula:'mulas', boitata:'boitatás', curupira:'curupiras' };
+const NOMES = { troll:'Troll', mapinguari:'Mapinguari', aranha:'Aranha', filhote:'Filhote', gnomo:'Gnomo', cura:'Curandeiro', dragao:'Dragão', saci:'Saci', jabuti:'Jabuti', corposeco:'Corpo-seco', sapo:'Sapo-cururu', cuia:'Cabeça-de-cuia', mula:'Mula sem cabeça', boitata:'Boitatá', curupira:'Curupira' };
+const PLURAL = { troll:'trolls', mapinguari:'mapinguaris', aranha:'aranhas', filhote:'filhotes', gnomo:'gnomos', cura:'curandeiros', dragao:'dragões', saci:'sacis', jabuti:'jabutis', corposeco:'corpos-secos', sapo:'sapos', cuia:'cabeças-de-cuia', mula:'mulas', boitata:'boitatás', curupira:'curupiras' };
 const fortes = kind => Object.entries(ELEM[kind] || {}).filter(e => e[1] > 1).sort((a, b) => b[1] - a[1]).map(e => e[0]);
 const fracos = kind => Object.entries(ELEM[kind] || {}).filter(e => e[1] < 1).sort((a, b) => a[1] - b[1]).map(e => e[0]);
 const lista = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1] : L[0] || '';
@@ -335,7 +340,7 @@ if (PANT) Pantano.preparaAgua(PATH, CUM);   // trechos do caminho em cima da ág
 const GATE = { hp:100, flecha:{ cd:.8, parte:.2 },   // cada flecha tira 20% da vida máxima de quem bate no portão
               conserto:{ vida:25, custo: n => 40 + 15*n },   // tocar no portão: +25 de vida por ouro
               reforco:{ vida:20, custo: n => 150 + 75*n },   // portão inteiro: reforçar aumenta a vida máxima (para o ouro do fim de jogo)
-              golpe:{ corposeco:[5, 1.3], sapo:[3, .9], cuia:[4, 1.1], mula:[14, 1.2], boitata:[18, 1.5], curupira:[20, 1.4], troll:[6, 1.3], aranha:[3, .7], filhote:[1, .6], gnomo:[4, 1.1], cura:[2, 1.2], dragao:[12, 1.6], saci:[4, 1.07], jabuti:[8, 1.6] }, nivel:[1, 1.4, 1.8] };
+              golpe:{ corposeco:[5, 1.3], sapo:[3, .9], cuia:[4, 1.1], mula:[14, 1.2], boitata:[18, 1.5], curupira:[20, 1.4], troll:[6, 1.3], mapinguari:Mapinguari.GOLPE, aranha:[3, .7], filhote:[1, .6], gnomo:[4, 1.1], cura:[2, 1.2], dragao:[12, 1.6], saci:[4, 1.07], jabuti:[8, 1.6] }, nivel:[1, 1.4, 1.8] };
 function at(d) { d = Math.max(0, Math.min(TOTAL, d)); let i = 1; while (i < CUM.length-1 && CUM[i] < d) i++;
   const k = (d - CUM[i-1]) / (CUM[i] - CUM[i-1] || 1); return [lerp(PATH[i-1][0], PATH[i][0], k), lerp(PATH[i-1][1], PATH[i][1], k)]; }
 
@@ -344,7 +349,7 @@ const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
 const ASSETS = { torre:'assets/torres/mtorre2.png', titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png?v=2', portao2:'assets/mapa/portao2.png?v=2', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=12', mapa_ext:'assets/mapa_ext.jpg?v=5', abertura:'assets/fundo_vila.jpg', 
   bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', arco_gigante:'assets/torre/arco_gigante.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
-  ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_mira_arqueiro:'assets/hud/ic_mira_arqueiro.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
+  ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_mira_arqueiro:'assets/hud/ic_mira_arqueiro.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png?v=2', pedra_raio:'assets/fx/corisco/pedra_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
   
   virote:'assets/torre/virote.png',
   rastro_flecha:'assets/torre/rastro_flecha.png',
@@ -400,10 +405,11 @@ const FS = { can: !!(document.fullscreenEnabled || document.webkitFullscreenEnab
   // no celular o navegador só libera tela cheia quando o dedo solta (pointerup/click), não quando encosta: o toque marca o pedido e o soltar faz
   pend: false, pedir() { FS.pend = true; } };
 for (const ev of ['pointerup', 'click']) addEventListener(ev, () => { if (FS.pend) { FS.pend = false; FS.toggle(); } }, true);
-function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); cv.width = Math.round(innerWidth*DPR); cv.height = Math.round(innerHeight*DPR);
+const LARG = () => typeof TELA === 'undefined' ? innerWidth : TELA.w, ALTU = () => typeof TELA === 'undefined' ? innerHeight : TELA.h;   // tamanho do jogo: a janela ou, no computador, a caixa (computador.js)
+function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); cv.width = Math.round(LARG()*DPR); cv.height = Math.round(ALTU()*DPR);
   const cw = cv.width, ch = cv.height;
   // a área do jogo cabe dentro da parte livre da tela (fora do entalhe da câmera e da barra de gestos), centrada nela
-  const sr0 = SAFEBOX.getBoundingClientRect(), eL = sr0.left*DPR, eT = sr0.top*DPR, eR = (innerWidth - sr0.right)*DPR, eB = (innerHeight - sr0.bottom)*DPR;
+  const sr0 = SAFEBOX.getBoundingClientRect(), eL = sr0.left*DPR, eT = sr0.top*DPR, eR = (LARG() - sr0.right)*DPR, eB = (ALTU() - sr0.bottom)*DPR;
   SC = Math.min(Math.max(cw/W, ch/H), (cw - eL - eR)/(SAFE[2] - SAFE[0]), (ch - eT - eB)/(SAFE[3] - SAFE[1]));
   const vw = cw/SC, vh = ch/SC, mx = (eL + cw - eR)/2/SC, my = (eT + ch - eB)/2/SC;   // centro da parte livre, em unidades do mapa a partir da borda da tela
   // celular mais largo que o mapa: o mapa encosta na direita (o castelo termina na borda da tela, como no 568) e a sobra vai toda
@@ -413,7 +419,7 @@ function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); cv.width 
   const y0 = vh >= H && eT === eB ? (H - vh)/2 : Math.max(Math.min(0, (H - vh)/2), Math.min(Math.max(H - vh, (H - vh)/2), (SAFE[1] + SAFE[3])/2 - my));
   WT = new DOMMatrix([SC, 0, 0, SC, -x0*SC, -y0*SC]); VR = [x0, y0, x0 + vw, y0 + vh];
   // margens seguras (entalhe da câmera, barra de gestos), em pixels CSS
-  const sr = SAFEBOX.getBoundingClientRect(); UI.inL = sr.left; UI.inT = sr.top; UI.inR = innerWidth - sr.right; UI.inB = innerHeight - sr.bottom;
+  const sr = SAFEBOX.getBoundingClientRect(); UI.inL = sr.left; UI.inT = sr.top; UI.inR = LARG() - sr.right; UI.inB = ALTU() - sr.bottom;
   const k = DPR/SC, L = x0 + UI.inL*k, T = y0 + UI.inT*k, R = x0 + vw - UI.inR*k, B = y0 + vh - UI.inB*k; SEG = [L, T, R, B];
   // tamanho mínimo do que se toca e se lê no jogo (QUALIDADE.md): em tela pequena o mapa encolhe, mas
   // botões, painel e menus de torre crescem para manter letra >= 12 px e toque >= 40 px
@@ -664,12 +670,12 @@ function startWave() { if (S.mode !== 'build') return; if (Math.random() < .7) A
   if (ch) avisar({ tipo:'chefe', text:'Chefão: ' + NOMES[ch] + '!', sub: CHEFE_DICA[ch], kind:ch });
   for (const k of new Set([fixo, bestIntro(S.list)])) if (k) avisar({ tipo:'monstro', text: BEST_INTRO[k][0], sub: BEST_INTRO[k][1], kind:k });
   if (!ch && !fixo) avisar({ tipo:'onda', text:`Onda ${S.wave + 1}${FASE().noite ? ', de noite' : ''}`, sub: waveDesc(S.wave) }); }
-const armNote = w => w.arm[2] > 0 ? ', alguns de armadura' : w.arm[1] > 0 ? ', alguns de capacete' : '';
+const armNote = w => !(w.arm[1] > 0 || w.arm[2] > 0) ? '' : COMUM === 'mapinguari' ? ', alguns maiores e mais duros' : w.arm[2] > 0 ? ', alguns de armadura' : ', alguns de capacete';
 function makeEnemy(kind, d = 0, tier) { const K = KIND[kind], w = WAVE(S.wave); let arm = 0; bestMonstro(kind);   // bestiário: conheceu o monstro
-  if (kind === 'troll') { const u = Math.random(); arm = tier ? tier - 1 : u < w.arm[2] ? 2 : u < w.arm[2] + w.arm[1] ? 1 : 0; tier = 1; }   /* tier no troll: armadura escolhida (bichos.js) */
+  if (GRANDE(kind)) { const u = Math.random(); arm = tier ? tier - 1 : u < w.arm[2] ? 2 : u < w.arm[2] + w.arm[1] ? 1 : 0; tier = 1; }   /* tier no troll: armadura escolhida (bichos.js) */
   tier = tier || (kind === 'aranha' || kind === 'gnomo' ? tierFor(S.wave) : kind === 'jabuti' ? tierFor(S.wave - 4) : 1); const T = TIER[kind];
-  const proprio = PANT && Pantano.KINDS.has(kind), noiteT = FASE().noite && (kind === 'troll' || proprio), hp = Math.max(8, Math.round(w.hp*K.hp*ARMOR[arm].hp*T.hp[tier - 1]*(noiteT ? NOITE.trollHp : 1)*(K.chefe ? chefeK(S.wave) : 1)*(proprio && MP.vida ? MP.vida(S.wave) : 1)*PROG.forca(S.wave)));   /* MP.vida: os monstros próprios do mapa crescem com as ondas (mapas.js); fase: monstros mais fortes a cada fase */
-  return { kind, tier, lvl: NIVEL(S.wave) + 2*(tier - 1), d, hp, max:hp, arm, gold: kind === 'filhote' ? 1 : Math.round(trollGold(w.hp*T.hp[tier - 1], arm)*K.gold), state:'walk', stop: STOP - Bichos.paraAntes(kind, tier) - (Bichos.tem(kind) ? Bichos.larg({ kind, tier })*.5 + Math.random()*20 : kind === 'saci' ? 30 + 4*Math.random() : kind === 'dragao' ? 118 + 24*Math.random() : Math.random()*(kind === 'troll' ? 30 : kind === 'jabuti' ? 0 : 46) + (kind === 'jabuti' ? 22 : 0)),   // jabuti: casco no chão, à frente da porta   // saci: a um corpo da porta, para a cabeçada alcançar; dragão: longe o bastante para o jato aparecer inteiro
+  const proprio = PANT && Pantano.KINDS.has(kind), noiteT = FASE().noite && (GRANDE(kind) || proprio), hp = Math.max(8, Math.round(w.hp*K.hp*ARMOR[arm].hp*T.hp[tier - 1]*(noiteT ? NOITE.trollHp : 1)*(K.chefe ? chefeK(S.wave) : 1)*(proprio && MP.vida ? MP.vida(S.wave) : 1)*PROG.forca(S.wave)));   /* MP.vida: os monstros próprios do mapa crescem com as ondas (mapas.js); fase: monstros mais fortes a cada fase */
+  return { kind, tier, lvl: NIVEL(S.wave) + 2*(tier - 1), d, hp, max:hp, arm, gold: kind === 'filhote' ? 1 : Math.round(trollGold(w.hp*T.hp[tier - 1], arm)*K.gold), state:'walk', stop: STOP - Bichos.paraAntes(kind, tier) - (Bichos.tem(kind) ? Bichos.larg({ kind, tier })*.5 + Math.random()*20 : kind === 'saci' ? 30 + 4*Math.random() : kind === 'dragao' ? 118 + 24*Math.random() : Math.random()*(GRANDE(kind) ? 30 : kind === 'jabuti' ? 0 : 46) + (kind === 'jabuti' ? 22 : 0)),   // jabuti: casco no chão, à frente da porta   // saci: a um corpo da porta, para a cabeçada alcançar; dragão: longe o bastante para o jato aparecer inteiro
     t:0, flash:0,
     view:'right', hold:0, ang:0, castCd: 1 + Math.random()*2, walk:Math.random()*3, speed: TROLL_SPEED*K.speed*T.speed[tier - 1]*(1 + .04*Math.min(S.wave, 12))*(0.94 + Math.random()*.12)*PROG.vel() }; }
 // poderes dos chefões: um sorteio por segundo
@@ -702,7 +708,7 @@ function chefePoder(tr, a, dt) { tr.corre = Math.max(0, (tr.corre || 0) - dt);
     S.fx.push({ kind:'crit', x:hx, y:hy - 10, t:0, txt:'Fiiiu!' });
     for (let j = 0, n = cercoD() ? (S.wave < 5 ? 1 : 2) : ASSOVIO.n; j < n; j++) { const e = makeEnemy(j % 2 ? 'saci' : 'gnomo',   /* cerco: o Curupira vem cedo (ondas 4 e 6), então chama menos bichos (com 3 o robô novato caía sempre na onda 4) */ Math.max(0, tr.d + [70, 115, 160][j % 3]));   /* surgem em volta dele, na frente e atrás */ S.trolls.push(e); S.fx.push({ kind:'surge', x:at(e.d)[0], y:at(e.d)[1], t:0 }); } } }
 const chefeChegando = () => !window.__TUDO && S.list[0] && KIND[S.list[0].kind]?.chefe;   /* imagem do chefão ainda carregando: ele espera um pouco para entrar */
-function spawn() { const e = S.list.shift() || { kind:'troll', gap:1 }; S.trolls.push(makeEnemy(e.kind, 0, e.tier)); somMonstro(e.kind, 'voz'); return e.gap; }
+function spawn() { const e = S.list.shift() || { kind:COMUM, gap:1 }; S.trolls.push(makeEnemy(e.kind, 0, e.tier)); somMonstro(e.kind, 'voz'); return e.gap; }
 
 // 8 vistas, uma a cada 45 graus da direção na tela; a vista atual vale até 8 graus além do seu setor,
 // para não ficar trocando quando a estrada está bem na divisa
@@ -717,7 +723,8 @@ const velK = tr => tr.preso > 0 ? 0 : tr.lentoT > 0 ? 1 - tr.lento : 1;   // gel
 const alive = tr => tr.state === 'walk' || tr.state === 'cast' || tr.state === 'atk' || tr.state === 'sopro' || tr.state === 'caido' || tr.state === 'levanta' || tr.state === 'beira' || tr.state === 'cava' || tr.state === 'sai' || tr.state === 'rio' && !!(tr.ice && Bichos.F && Bichos.F.preso && Bichos.F.preso(tr));   // pode levar dano e ser alvo
 const noGelo = tr => !!(Bichos.F && Bichos.F.nadando && Bichos.F.nadando(tr));   // Ipupiara nadando: só o gelo o alcança (folclore.js)
 const firme = tr => !!(Bichos.F && Bichos.F.firme && Bichos.F.firme(tr));   // dentro do próprio buraco (capelobo.js): o vendaval não arrasta
-const onde = tr => tr.fora || at(tr.d);   // lugar do monstro no mapa: na estrada ou, no teste da Campanha, fora dela (folclore.js)
+let DESENHANDO = false;   // o recuo do mapinguari na porta vale só no desenho: mira, área e alcance contam o mesmo lugar do troll
+const onde = tr => tr.fora || at(tr.d - (DESENHANDO && tr.kind === 'mapinguari' ? Mapinguari.recuo(tr) : 0));   // lugar do monstro no mapa: na estrada ou, no teste da Campanha, fora dela (folclore.js)
 function hurt(tr, dmg, x, y, src) { if (Bichos.F && Bichos.F.fora(tr) && src !== 'dedo') return;   /* corpo no chão ou monstro debaixo d'água (folclore.js) */
   const k = efeito(tr.kind, src)*(tr.corroi > 0 ? 1.25 : 1)*(tr.eletro > 0 ? 1.2 : 1)*(Bichos.F && Bichos.F.exposto && Bichos.F.exposto(tr) ? Bichos.F.DOBRO : 1); dmg *= k; if (tr.escudo > 0) { const a = Math.min(tr.escudo, dmg); tr.escudo -= a; dmg -= a; tr.escudoHit = .2;   // o escudo do jabuti segura primeiro
     if (tr.escudo <= 0) { tr.escudoT = 0; S.fx.push({ kind:'lasca', x, y, t:0, n:3 }); SFX.play('escudo_quebra', { gap:.08 }); PROG.ev('jabutiEscudo'); } if (dmg <= 0) return; }
@@ -829,20 +836,20 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
         if (!tr.mira || tr.t % per < .1) tr.mira = Inimigos.dragaoMira(x, y, gx, gy);
         if (tr.t >= Inimigos.DR_T.abre + tr.jatos*per) { tr.jatos++; soltaJato(tr, gx, gy, esc, null); } }
       const [dmg, per] = GATE.golpe[tr.kind], hitAt = Bichos.mordida(tr) || (tr.kind === 'troll' ? .68 : tr.kind === 'gnomo' ? .5 : tr.kind === 'saci' ? per*.44 : tr.kind === 'aranha' || tr.kind === 'filhote' ? per*.31 : tr.kind === 'jabuti' ? per*.25 : per/2);
-      if (tr.t >= hitAt + tr.hits*per) { tr.hits++; const v = dmg*GATE.nivel[(tr.tier || 1) - 1];
+      if (tr.t >= (tr.kind === 'mapinguari' ? Mapinguari.quando(tr.hits) : hitAt + tr.hits*per)) { tr.hits++; const v = dmg*GATE.nivel[(tr.tier || 1) - 1];
         if (S.escPortao > 0) { const [gx, gy] = GATE_AT; const g = domoGeo(...CUP_PORTAO, 'portao'), pp = protPortao(); S.fx.push({ kind:'bloqueio', x:pp ? gx - 18 : g.sx - g.srx + 10, y:pp ? gy - 26 + (Math.random() - .5)*10 : g.b - g.H*.18 + (Math.random() - .5)*10, t:0 });   /* com a proteção pintada a faísca sai no selo da porta */   /* faísca onde o porrete bate no vidro */ SFX.play('bloqueio'); continue; }   // escudo no portão: o golpe não passa
         S.lives = Math.max(0, S.lives - v); S.danoPortao += v; S.portaoApanhou = true; S.waveHurt = true; S.gateHit = .35; S.heartBump = .4;
-        S.shake = Math.max(S.shake, tr.kind === 'troll' ? .25 : tr.kind === 'jabuti' ? .2 : .1); S.hurt = Math.max(S.hurt, tr.kind === 'troll' ? .4 : .2);
+        S.shake = Math.max(S.shake, GRANDE(tr.kind) ? .25 : tr.kind === 'jabuti' ? .2 : .1); S.hurt = Math.max(S.hurt, GRANDE(tr.kind) ? .4 : .2);
         somMonstro(tr.kind, 'golpe');
-        const [gx, gy] = GATE_AT; S.fx.push({ kind:'lasca', x:gx + (Math.random() - .5)*30, y:gy - 20 - Math.random()*40, t:0, n:tr.kind === 'troll' ? 6 : 3 });
+        const [gx, gy] = GATE_AT; S.fx.push({ kind:'lasca', x:gx + (Math.random() - .5)*30, y:gy - 20 - Math.random()*40, t:0, n:GRANDE(tr.kind) ? 6 : 3 });
         if (tr.kind === 'saci' || tr.kind === 'jabuti') { const [x, y] = onde(tr); S.fx.push({ kind:'lasca', x:(x + gx)/2, y:y - hgt(tr)*.4, t:0, n:5 }, { kind:'pow', x:tr.kind === 'jabuti' ? x + Math.cos(tr.ang)*34 : x + 42, y:tr.kind === 'jabuti' ? y - 14 + Math.sin(tr.ang)*20 : y - 36, t:0 }); }   // impacto no portão: lascas e estrela
-        if (Bichos.tem(tr.kind) && tr.kind !== 'jabuti') S.fx.push({ kind:'pow', x:gx - 6, y:gy - 22, t:0 });
+        if ((Bichos.tem(tr.kind) && tr.kind !== 'jabuti') || tr.kind === 'mapinguari') S.fx.push({ kind:'pow', x:gx - 6, y:gy - 22, t:0 });
         if (tr.kind === 'gnomo') { const [x, y] = onde(tr), [x0, y0] = Inimigos.gnomoGem({ x, y, view:tr.view, tier:tr.tier }); S.fx.push({ kind:'zap', x0, y0, x1:gx, y1:gy - 30, t:0, tier:tr.tier }); } }
     } else if (tr.state === 'caido') {   // corpo-seco no chão: o gelo atrasa a volta; a raiz do pajé afunda o corpo de vez
       if (tr.lentoT > 0) tr.t -= dt*.5; if (tr.preso > 0) { const [x, y] = onde(tr); hurt(tr, tr.hp/efeito(tr.kind, 'druida') + 1, x, y - 10, 'druida'); continue; }
       if (tr.t >= CAIDO.dura) { tr.state = 'levanta'; tr.t = 0; }
     } else if (tr.state === 'levanta') { if (tr.t >= CAIDO.levanta) { tr.state = 'walk'; tr.t = 0; tr.voltas = (tr.voltas || 0) + 1; tr.max = tr.maxV; tr.hp = Math.round(tr.maxV*CAIDO.vida); }
-    } else if (tr.state === 'die') { if (tr.kind === 'troll' && !tr.fell && tr.t >= .42) { tr.fell = true; } if (tr.t >= (Bichos.folc(tr.kind) ? Bichos.F.dura(tr) : tr.kind === 'troll' ? 2.3 : tr.kind === 'saci' ? .95 : KIND[tr.kind].chefe ? 1.9 : Bichos.dura(tr) || (tr.cinza ? 1.7 : 1.3))) tr.gone = true; }
+    } else if (tr.state === 'die') { if (tr.kind === 'troll' && !tr.fell && tr.t >= .42) { tr.fell = true; } if (tr.t >= (Bichos.folc(tr.kind) ? Bichos.F.dura(tr) : tr.kind === 'troll' ? 2.3 : tr.kind === 'mapinguari' ? Mapinguari.MORTE : tr.kind === 'saci' ? .95 : KIND[tr.kind].chefe ? 1.9 : Bichos.dura(tr) || (tr.cinza ? 1.7 : 1.3))) tr.gone = true; }
   }
   S.trolls = S.trolls.filter(t => !t.gone);
   // torres
@@ -867,15 +874,15 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
         else if (t.type === 'lanca') { const [ox, oy] = onde(tr), a = Math.atan2(oy - hgt(tr)*.45 - y, ox - x); t.ang = a; t.recuo = .3;
           S.shots.push({ reto:true, x, y, vx:Math.cos(a), vy:Math.sin(a), v:950, dist:0, max:rangeOf(t)*1.25, hit:new Set(), fura:Math.round(L.fura), dmg:L.dmg, life:0 }); SFX.play('balista'); }
         else if (t.type === 'gelo') { SFX.play('gelo'); S.shots.push({ kind:'gelo', n:TorreFx.nivel(t), via:TorreFx.via(t), x, y, ox:x, oy:y, target:tr, dmg:L.dmg, L:geloL(L), lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:380 }); }
-        else { SFX.play('zap'); t.tiros = (t.tiros || 0) + 1; const teto = TorreArte.teto(t); if (t.runa === 'A') { const [ax, ay] = at(tr.d); S.fx.push({ kind:'clarao', atras: atrasDe(t, tr) ? t.spot : undefined, x, y, t:0, r:Math.atan2(ay - 30 - y, ax - x) + Math.PI/2 }); }   /* três na mesma torre: o estouro diz quem atirou */ if (!teto) S.fx.push({ kind:'fumo', x, y, t: t.runa === 'B' ? 0 : -.12, g: t.runa === 'B' ? 30 : 16 });   /* no bacamarte, a fumaça vem depois do clarão desenhado */   /* canhão virado para o fundo: a boca fica escondida, sem fumaça na frente */ S.shots.push({ x, y, ox:x, oy:y, target:tr, dmg:L.dmg, lvl:t.lvl, teto, tx:0, ty:0, vx:0, vy:0, life:0, runa:t.runa, trovao:t.runa === 'B' && t.tiros % 4 === 0 }); }
+        else { SFX.play('zap'); t.tiros = (t.tiros || 0) + 1; const teto = TorreArte.teto(t); if (t.runa === 'A') { const [ax, ay] = onde(tr); S.fx.push({ kind:'clarao', atras: atrasDe(t, tr) ? t.spot : undefined, x, y, t:0, r:Math.atan2(ay - 30 - y, ax - x) + Math.PI/2 }); }   /* três na mesma torre: o estouro diz quem atirou */ if (!teto) S.fx.push({ kind:'fumo', x, y, t: t.runa === 'B' ? 0 : -.12, g: t.runa === 'B' ? 30 : 16 });   /* no bacamarte, a fumaça vem depois do clarão desenhado */   /* canhão virado para o fundo: a boca fica escondida, sem fumaça na frente */ S.shots.push({ x, y, ox:x, oy:y, target:tr, dmg:L.dmg, lvl:t.lvl, teto, tx:0, ty:0, vx:0, vy:0, life:0, runa:t.runa, trovao:t.runa === 'B' && t.tiros % 4 === 0 }); }
         /* alvo atrás da torre: o tiro é desenhado antes dela (telhado, pilares e o defensor ficam na frente) */
         for (const o of [...S.shots.slice(n0), ...S.fire.slice(m0)]) if (atrasDe(t, o.target || tr)) { o.atras = t.spot; o.teto = null; } }
       if (t.atk.t >= (t.type === 'gelo' ? .82 : .66)) t.atk = null; }
     if (!t.atk && t.cd <= 0 && !(t.stun > 0) && S.mode !== 'lost') {
       const [sx, sy] = SPOTS[t.spot]; let best = null;
       const naMira = []; for (const tr of S.trolls) { if (!(alive(tr) || t.type === 'gelo' && noGelo(tr)) || tr.invis > 0 || tr.pulo > 0 || ((t.type === 'mago' || t.type === 'mira') && tr.hp <= incoming(tr)) || (t.type === 'druida' && KIND[tr.kind].voa)) continue; const [x,y] = onde(tr); if (Math.hypot(x - sx, (y - sy)*1.15) <= rangeOf(t)) { naMira.push(tr); if (!best || tr.d > best.d) best = tr; } }
-      if (best) { t.atk = { t:0, target:best, fired:false }; t.cd = L.cd; t.face = at(best.d)[0] < sx ? -1 : 1;
-        if (LOOK[t.type].maquina) { const [bx, by] = at(best.d), [mx, my] = maquinaPos(t); t.ang = Math.atan2(by - hgt(best)*.45 - my, bx - mx); }
+      if (best) { t.atk = { t:0, target:best, fired:false }; t.cd = L.cd; t.face = onde(best)[0] < sx ? -1 : 1;
+        if (LOOK[t.type].maquina) { const [bx, by] = onde(best), [mx, my] = maquinaPos(t); t.ang = Math.atan2(by - hgt(best)*.45 - my, bx - mx); }
         const n = Math.round(L.flechas || L.alvos || 1); if (n > 1) { naMira.sort((a, b) => b.d - a.d); const A = naMira.slice(0, n); while (A.length < n) A.push(best); t.atk.alvos = A; } } }
     TorreArte.gira(t, dt);
     const w = wizardArm(t); t.arm = w.arm; t.glow = w.glow; t.lift = w.lift; t.bob = t.atk ? -6*Math.sin(Math.PI*cl(t.atk.t/.66)) : 1.5*Math.sin(S.time*3 + t.spot);
@@ -898,9 +905,9 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
     s.vx = dx/(L || 1); s.vy = dy/(L || 1);
     if (L <= v || s.life > 2) { s.done = true; const tr = s.target;
       if (s.kind === 'gelo') { S.fx.push(impAtras(TorreFx.novo('gelo', s.tx, s.ty, s.L.area || 26, s.n, s.via), s, tr), { ...TorreFx.resto(s), atras:s.atras });
-        const alvos = s.L.area ? S.trolls.filter(o => (alive(o) || noGelo(o)) && Math.hypot(onde(o)[0] - s.tx, (onde(o)[1] - s.ty)*1.3) <= s.L.area + 20) : tr && (alive(tr) || noGelo(tr)) ? [tr] : [];
+        const alvos = s.L.area ? S.trolls.filter(o => (alive(o) || noGelo(o)) && (o === tr && !(o.invis > 0) && !(o.pulo > 0) || Math.hypot(onde(o)[0] - s.tx, (onde(o)[1] - s.ty)*1.3) <= s.L.area + 20)) : tr && (alive(tr) || noGelo(tr)) ? [tr] : [];
         for (const o of alvos) { if (noGelo(o)) { Bichos.F.congela(o); const [ox, oy] = onde(o); hurt(o, s.dmg*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'gelo'); continue; } if (o.state === 'rio') { const [ox, oy] = onde(o); hurt(o, s.dmg*.5*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'gelo'); continue; } o.lento = Math.max(o.lentoT > 0 ? o.lento : 0, s.L.lento); o.lentoT = Math.max(o.lentoT, s.L.lentoT);
-          if (s.L.congela && !(o.gelo > 0) && Math.random() < s.L.congela*(o.kind === 'troll' ? .6 : 1)) { o.gelo = 1.2; o.geloMax = 1.2; }
+          if (s.L.congela && !(o.gelo > 0) && Math.random() < s.L.congela*(GRANDE(o.kind) ? .6 : 1)) { o.gelo = 1.2; o.geloMax = 1.2; }
           const [ox, oy] = onde(o); hurt(o, (o === tr ? s.dmg : s.dmg*.5)*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'gelo'); } }
       else if (s.kind === 'druida') { if (tr && alive(tr) && !(tr.invis > 0) && !(tr.pulo > 0)) { const [ox, oy] = onde(tr); S.fx.push(impAtras(TorreFx.novo('druida', ox, oy, 30, s.n, s.via), s, tr)); hurt(tr, s.dmg*ARMOR[tr.arm].mul, s.tx, s.ty, 'druida');
           if (alive(tr) && !KIND[tr.kind].voa && tr.kind !== 'curupira' && Math.random() < s.L.prende*(KIND[tr.kind].chefe ? .35 : 1)) { tr.preso = s.L.prendeT*(KIND[tr.kind].chefe ? .5 : 1); S.fx.push({ kind:'raizes', tr, x:ox, y:oy, t:0, dur:tr.preso + .35 }); } else S.fx.push({ kind:'lasca', x:s.tx, y:s.ty, t:0, n:2 }); } }
@@ -949,7 +956,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
   S.gateHit = Math.max(0, S.gateHit - dt);
   // arqueiros da muralha: atiram de leve em quem está batendo no portão (um troll sozinho não derruba o castelo)
   if (S.mode === 'wave' && S.gateFall < 0 && (S.arrowCd = (S.arrowCd || 0) - dt) <= 0) { const alvo = S.trolls.find(t => t.state === 'atk');
-    if (alvo) { S.arrowCd = GATE.flecha.cd; const [x, y] = at(alvo.d); const q = S.arqueiro = ((S.arqueiro || 0) + 1) % ARQUEIROS.length, [ax, ay] = ARQUEIROS[q]; S.arcoT = S.arcoT || [0, 0]; S.arcoT[q] = .35; S.arcoAlvo = [x, y];
+    if (alvo) { S.arrowCd = GATE.flecha.cd; const [x, y] = onde(alvo); const q = S.arqueiro = ((S.arqueiro || 0) + 1) % ARQUEIROS.length, [ax, ay] = ARQUEIROS[q]; S.arcoT = S.arcoT || [0, 0]; S.arcoT[q] = .35; S.arcoAlvo = [x, y];
       S.fx.push({ kind:'flecha', x0:ax + 6, y0:ay - 24, x1:x, y1:y - hgt(alvo)*.5, t:0 }); SFX.play('besta', { gap:.1, vol:.6 });
       alvo.arrowHit = .18; alvo.arrowDmg = Math.max(6, GATE.flecha.parte*alvo.max*(KIND[alvo.kind].chefe ? .12 : 1)); } }
   for (const t of S.trolls) if (t.arrowHit > 0 && (t.arrowHit -= dt) <= 0 && alive(t)) { const [x, y] = onde(t); hurt(t, t.arrowDmg, x, y - hgt(t)*.5, 'flecha'); }
@@ -996,7 +1003,7 @@ function lancar(k, x, y) { if (!habPronta(k)) return false; const H = habL(k); b
       const [dx, dy] = onde(de); let prox = null, pd = H.puloR; for (const o of S.trolls) { if (!alive(o) || feitos.has(o)) continue; const [ox, oy] = onde(o), dd = Math.hypot(ox - dx, oy - dy); if (dd < pd) { pd = dd; prox = o; } }
       if (!prox) break; feitos.add(prox); raioEm(prox, dano*H.puloDano, de, -.16*(j + 1)); de = prox; }
     if (H.eletro) for (const o of feitos) if (alive(o)) o.eletro = H.eletro;   /* só a marca de luz fica (sem piscar branco por 2,5 s: parecia silhueta branca) */
-    if (H.tempestade) { const [tx, ty] = at(alvo.d); S.temp = { x:tx, y:ty, t:0, dur:H.tempestade, next:.35, r:H.tempR, dano:H.tempDano }; }
+    if (H.tempestade) { const [tx, ty] = onde(alvo); S.temp = { x:tx, y:ty, t:0, dur:H.tempestade, next:.35, r:H.tempR, dano:H.tempDano }; }
     if (feitos.size >= 3) { PROG.ev('raio3'); jogada('magia', x, y - 60); } S.shake = Math.max(S.shake, .2); SFX.play('trovao'); SFX.play('zap', { delay:.02, rate:.7, gap:0 }); }
   else if (k === 'meteoro') { const perto = S.trolls.filter(o => { if (!alive(o)) return false; const [ox, oy] = onde(o); return Math.hypot(ox - x, (oy - y)*1.15) <= H.area; });
     const pts = [], longe = (px, py) => pts.every(([qx, qy]) => Math.hypot(px - qx, (py - qy)*1.3) >= H.area*.5), a0 = Math.random()*7;
@@ -1036,7 +1043,7 @@ function estouraEm(t) { const H = habL('escudo').estoura; if (!H || t.ruina) ret
 // mago nível 4: A = Ricochete (o chumbo quica em mais 2 monstros a 60%), B = Trovão (a cada 4º tiro, bomba em área que atordoa)
 function cadeiaEm(tr, dmg, ox0, oy0) { let [fx, fy] = onde(tr); fy -= hgt(tr)*.45; const usados = new Set([tr]), pts = [[ox0, oy0], [fx, fy]];
   for (let j = 0; j < 2; j++) { let best = null, bd = 340; for (const o of S.trolls) { if (!alive(o) || usados.has(o) || o.invis > 0) continue; const [ox, oy] = onde(o), d0 = Math.hypot(ox - fx, (oy - hgt(o)*.45 - fy)*1.15); if (d0 > 140) continue; const dO = Math.hypot(ox - ox0, oy - hgt(o)*.45 - oy0), dF = Math.hypot(fx - ox0, fy - oy0), d = (d0 < 52 ? d0 + 200 : d0) + (dO < dF ? 400 : 0);   /* sempre para frente: o ricochete não volta sobre si mesmo */ if (d < bd) { bd = d; best = o; } }   /* prefere quem está a uma distância que dê para ver o chumbo quicar */
-    if (!best) break; usados.add(best); const [ox, oy] = at(best.d), ty = oy - hgt(best)*.45; pts.push([ox, ty]); hurt(best, dmg*.6*ARMOR[best.arm].mul, ox, ty, 'mago'); fx = ox; fy = ty; }
+    if (!best) break; usados.add(best); const [ox, oy] = onde(best), ty = oy - hgt(best)*.45; pts.push([ox, ty]); hurt(best, dmg*.6*ARMOR[best.arm].mul, ox, ty, 'mago'); fx = ox; fy = ty; }
   if (pts.length > 2) S.fx.push({ kind:'cadeia', pts, t:0, seed:Math.random()*99 }); }
 function trovaoEm(x, y, dmg) { S.fx.push({ kind:'trovoada', x, y, t:0 }); S.shake = Math.max(S.shake, .15); SFX.play('explosao');
   for (const o of S.trolls) { if (!alive(o)) continue; const [ox, oy] = onde(o); if (Math.hypot(ox - x, (oy - y)*1.15) > 78) continue; hurt(o, dmg*.7*ARMOR[o.arm].mul, ox, oy - hgt(o)*.45, 'mago'); if (alive(o) && !KIND[o.kind].voa && !KIND[o.kind].chefe) { o.preso = Math.max(o.preso || 0, .8); S.fx.push({ kind:'gelo', o, t:0, ouro:true }); } } }
@@ -1077,7 +1084,7 @@ function lvlStars(t) { ctx.save(); ctx.setTransform(WT); const [sx, sy] = SPOTS[
 function armaUpdate(t, L, dt) { const [sx, sy] = SPOTS[t.spot]; t.cd -= dt*(S.parado > 0 && S.tempoRapido ? 2 : 1); t.recuo = Math.max(0, (t.recuo || 0) - dt);
   if (t.type === 'balista') { let best = null;
     for (const tr of S.trolls) { if (!alive(tr)) continue; const [x, y] = onde(tr); if (Math.hypot(x - sx, (y - sy)*1.15) <= rangeOf(t) && (!best || tr.hp > best.hp)) best = tr; }   // mira no mais forte
-    if (best) { const [x, y] = at(best.d), alvo = Math.atan2(y - hgt(best)*.45 - (sy - 18), x - sx); t.ang = t.ang == null ? alvo : t.ang + Math.atan2(Math.sin(alvo - t.ang), Math.cos(alvo - t.ang))*Math.min(1, dt*6);
+    if (best) { const [x, y] = onde(best), alvo = Math.atan2(y - hgt(best)*.45 - (sy - 18), x - sx); t.ang = t.ang == null ? alvo : t.ang + Math.atan2(Math.sin(alvo - t.ang), Math.cos(alvo - t.ang))*Math.min(1, dt*6);
       if (t.cd <= 0 && !(t.stun > 0) && S.mode !== 'lost' && Math.abs(Math.atan2(Math.sin(alvo - t.ang), Math.cos(alvo - t.ang))) < .15) { t.cd = L.cd; t.recuo = .3;
         S.shots.push({ reto:true, x:sx + Math.cos(t.ang)*30, y:sy - 18 + Math.sin(t.ang)*30, vx:Math.cos(t.ang), vy:Math.sin(t.ang), v:900, dist:0, max:rangeOf(t)*1.25, hit:new Set(), fura:L.fura, dmg:L.dmg, life:0 });
         SFX.play('balista'); S.shake = Math.max(S.shake, .06); } } }
@@ -1198,7 +1205,7 @@ function star(x, y, r, vazia, cor) { if (IM.ui_estrela && !cor) { icUI(vazia ? '
   ctx.fillStyle = vazia ? '#7d7468' : cor || '#ffd23f'; ctx.strokeStyle = vazia ? '#1b1030' : '#5a3a10'; ctx.lineWidth = vazia ? 2.6 : 2.2; ctx.fill(); ctx.stroke(); }   /* vazia: buraco escuro sólido, nunca transparente */
 
 // derrota: cada monstro pula comemorando e some ao passar pela porta
-const festa = tr => S.mode === 'lost' && S.gateFall >= CENA.festa && S.gateFall < CENA.entra + .3 && alive(tr) ? Math.abs(Math.sin(S.time*8 + tr.d*.07))*12*(tr.kind === 'troll' ? 1 : .7) : 0;
+const festa = tr => S.mode === 'lost' && S.gateFall >= CENA.festa && S.gateFall < CENA.entra + .3 && alive(tr) ? Math.abs(Math.sin(S.time*8 + tr.d*.07))*12*(GRANDE(tr.kind) ? 1 : .7) : 0;
 const sumir = tr => S.mode === 'lost' ? cl((TOTAL - tr.d)/26) : 1;
 // ---- ciclo do tempo: o mapa muda de verdade (geada e neve no inverno, escuro com tochas à noite) e os monstros também
 // (geada no inverno, olhos acesos e luar na aranha à noite). Tudo desenhado no código, sem imagem nova.
@@ -1466,11 +1473,14 @@ function drawTroll(tr, ghost) {
 // quem anda aos saltos só avança no ar: o desenho corre um pouco atrás ou à frente do ponto real (d), que segue em velocidade constante
 const VIRA_CHEFE = .3;   // s: espera entre duas vistas do chefão (maior que o giro, GIRO.t em chefoes.js)
 const saciP = tr => ((tr.walk*.55) % 1 + 1) % 1, PASSO = 202*TROLL_K;
-function deslSalto(tr) { if (!(tr.saltoK > 0)) return 0; if (tr.kind === 'saci') { const p = saciP(tr); return tr.saltoK*PASSO/.55*(Inimigos.saciAnda(p) - p); }
+function deslSalto(tr) { if (tr.kind === 'mapinguari') return -Mapinguari.recuo(tr); if (!(tr.saltoK > 0)) return 0; if (tr.kind === 'saci') { const p = saciP(tr); return tr.saltoK*PASSO/.55*(Inimigos.saciAnda(p) - p); }
   const p = Pantano.sapoCiclo(tr.walk); return tr.saltoK*PASSO/.62*(Pantano.sapoAnda(p) - p + .28); }   // .28: centra o vaivém do sapo no ponto real
 const topoDes = tr => hgt(tr)*(KIND[tr.kind].topo || KIND[tr.kind].h)/KIND[tr.kind].h;   // até onde o desenho sobe (a chama da mula passa do corpo): barra de vida e gelo
 const posDes = tr => { const p = tr.fora || at(tr.d + deslSalto(tr)); return tr.tonto > 0 && alive(tr) ? [p[0] + 7*Math.sin(S.time*10), ...p.slice(1)] : p; };   // tonto balança   // onde o corpo aparece (barra, escudo e efeitos presos nele)
-function drawEnemy(tr, ghost) { if (tr.kind === 'troll') return drawTroll(tr, ghost);
+function drawMapinguari(tr, ghost) {
+  const [x, y0] = onde(tr), salto = festa(tr); ghost = (ghost ?? 1)*sumir(tr); if (ghost <= 0) return;
+  Mapinguari.draw(ctx, WT, { tr, x, y:y0 - salto, salto, T:S.time, alpha:ghost, flash:tr.flash > 0 || (tr.choque > 0 && Estados.pisca(S.time)), parado:S.mode === 'lost' && S.gateFall < CENA.entra }); }
+function drawEnemy(tr, ghost) { if (tr.kind === 'troll') return drawTroll(tr, ghost); if (tr.kind === 'mapinguari') return drawMapinguari(tr, ghost);
   ghost = (ghost ?? 1)*sumir(tr); if (ghost <= 0) return;
   const [x, y0] = posDes(tr), salto = festa(tr), y = y0 - salto, o = { x, y, salto, tier: tr.tier, lt: S.mode === 'lost' && tr.state === 'walk' && S.gateFall < CENA.entra ? 0 : tr.walk, flash: tr.flash > 0 || (tr.choque > 0 && Estados.pisca(S.time)) };
   if (tr.state === 'die') o.die = tr.t/(tr.kind === 'saci' ? .85 : KIND[tr.kind].chefe ? 1.8 : 1.2);   // o saci some mais rápido
@@ -1567,7 +1577,7 @@ function drawStun(t) { const [sx, sy] = SPOTS[t.spot], k = cl(t.stun/(t.stunMax 
   ctx.strokeStyle = '#b8ff9a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-6, ry - 6); ctx.lineTo(6, ry + 6); ctx.moveTo(6, ry - 6); ctx.lineTo(-6, ry + 6); ctx.stroke();
   ctx.restore(); }
 function drawBar(tr) { if (S.mode === 'lost') return; const [x, y] = posDes(tr);   // na derrota, sem barras de vida
-  if (alive(tr) && (tr.hp < tr.max || tr.escudo > 0 || tr.kind === 'dragao') && !(tr.invis > .5)) { ctx.save(); ctx.setTransform(WT); const w = tr.kind === 'filhote' ? 20 : tr.kind === 'troll' ? 34 : 28 + 6*((tr.tier || 1) - 1), bx = x - w/2, by = tr.escudo > 0 ? y - topoDes(tr)*1.1 - 14 : y - topoDes(tr) - (tr.kind === 'saci' ? 18 : 7);   // saci: acima do pulo   // com escudo, a barra fica acima da bolha
+  if (alive(tr) && (tr.hp < tr.max || tr.escudo > 0 || tr.kind === 'dragao') && !(tr.invis > .5)) { ctx.save(); ctx.setTransform(WT); const w = tr.kind === 'filhote' ? 20 : GRANDE(tr.kind) ? 34 : 28 + 6*((tr.tier || 1) - 1), bx = x - w/2, by = tr.escudo > 0 ? y - topoDes(tr)*1.1 - 14 : y - topoDes(tr) - (tr.kind === 'saci' ? 18 : 7);   // saci: acima do pulo   // com escudo, a barra fica acima da bolha
     ctx.fillStyle = '#2a1a0e'; ctx.fillRect(bx - 2, by - 2, w + 4, 8); ctx.fillStyle = '#6b1d1d'; ctx.fillRect(bx, by, w, 4); ctx.fillStyle = '#7bd23f'; ctx.fillRect(bx, by, w*cl(tr.hp/tr.max), 4);
     if (tr.escudo > 0) { ctx.fillStyle = '#f0e6c8'; ctx.fillRect(bx, by - 1, w*cl(tr.escudo/tr.max), 2); }   // escudo: faixa de pedra clara em cima da vida (sem azul na interface)
     ctx.restore(); }
@@ -1942,7 +1952,8 @@ function habLivre(xs, y, r, step) { const hs = HUD.s, n = xs.length, bate = (x, 
   for (let x0 = Math.max(VR[0], SEG[0]) + r + 10*hs; x0 <= fim; x0 += 4) { const c = xs.map((_, i) => x0 + i*step); if (!c.some(x => bate(x, yb))) return c.map(x => ({ x, y:yb })); }
   return xs; }
 function drawHab() { if (S.mode === 'won' || S.mode === 'lost') return; const hs = HUD.s, bs = habBtns();
-  for (const b of bs) { const h = S.hab[b.id], livre = HAB_LIBERADAS.includes(b.id), preco = habOuro(b.id), pobre = livre && S.gold < preco, pronta = livre && h.cd <= 0 && !pobre, kp = 1 - h.pronta/PRONTA_T;
+  for (const b of bs) { if (b.fora) continue;   /* no computador, com a gaveta aberta, os botões moram nela; a mira e os avisos continuam aqui */
+    const h = S.hab[b.id], livre = HAB_LIBERADAS.includes(b.id), preco = habOuro(b.id), pobre = livre && S.gold < preco, pronta = livre && h.cd <= 0 && !pobre, kp = 1 - h.pronta/PRONTA_T;
     // ficou pronta: pulo com mola; tocou: afunda e volta; mirando: o botão sobe e os outros apagam
     const pr = (h.pronta > 0 ? 1 + .16*Math.sin(Math.PI*cl(kp/.45)) : 1)*(h.aperto > 0 ? 1 - .12*Math.sin(Math.PI*h.aperto/.18) : 1)*(S.mira === b.id ? 1.08 : 1);
     ctx.save(); ctx.translate(b.x, b.y); ctx.scale(pr, pr);
@@ -2001,7 +2012,7 @@ function drawChaoHab() { ctx.save(); ctx.setTransform(WT);
   for (const f of S.fx) { if (f.t < 0) continue;
     if (f.kind === 'terremoto') { const k = f.t, im = IM.h_b_cobra, v = ease(cl((k - .05)/.55))*(1 - ease(cl((k - 1.7)/.45)));   /* a cobra sai do buraco atrás dos monstros */
       if (im && v > .02) { const w = f.r*(f.buraco ? 1.6 : 1.45), h = w*im.height/im.width; ctx.globalAlpha = 1; ctx.save(); ctx.shadowColor = 'rgba(16,10,24,.95)'; ctx.shadowBlur = 9; ctx.drawImage(im, 0, 0, im.width, im.height*v, f.x - w/2 + 3*Math.sin(k*9), f.y - w*.06 - h*v, w, h*v); ctx.restore(); } }
-    if (f.kind === 'queimado') { const k = f.t/1.6; ctx.globalAlpha = 1 - cl((k - .55)/.45); hSpr('queimado', f.x, f.y + 3, 54); if (f.t > .12 && IM.ic_raio) { const e = easeBack(cl((f.t - .12)/.25)), w = 80*e, im = IM.ic_raio, h = w*im.height/im.width; hSpr('g_rachadura', f.x + 34, f.y + 12, 90*e); desIcone(im, f.x + 34 - w/2, f.y + 14 - h, w, h); } }   // marca queimada e o corisco cravado na pedra
+    if (f.kind === 'queimado') { const k = f.t/1.6; ctx.globalAlpha = 1 - cl((k - .55)/.45); hSpr('queimado', f.x, f.y + 3, 54); if (f.t > .12 && IM.pedra_raio) { const e = easeBack(cl((f.t - .12)/.25)), w = 80*e, im = IM.pedra_raio, h = w*im.height/im.width; hSpr('g_rachadura', f.x + 34, f.y + 12, 90*e); desIcone(im, f.x + 34 - w/2, f.y + 14 - h, w, h); } }   // marca queimada e o corisco cravado na pedra
     if (f.kind === 'cratera') { const k = f.t/2.2; ctx.globalAlpha = 1 - cl((k - .8)/.2); hSpr('cratera', f.x, f.y, f.r*1.35); }
     if (f.kind === 'pedras') { const k = f.t/.7; ctx.globalAlpha = 1;
     // tiras de papel do rojão saem da borda da explosão, sobem, caem e encolhem no fim
@@ -2189,7 +2200,7 @@ function reg(kind, r, o = {}) { const k = Math.hypot(ctx.getTransform().a, ctx.g
   if (REG_JAN) { const c = toCss(r); if (c.y < REG_JAN.y - .6 || c.y + c.h > REG_JAN.y + REG_JAN.h + .6) return; }
   if (FAIXA_CSS) { const c = toCss(r); if (c.x < FAIXA_CSS[0] - .6 || c.x + c.w > FAIXA_CSS[1] + .6) return; if (o.group) o = { ...o, group:o.group + ':' + FAIXA_SEC }; }   // loja rolável: o que está cortado na borda da faixa fica fora da conferência
   AUD.push({ kind, r: toCss(r), box: o.box ? toCss(o.box) : null, group: o.group, label: o.label || kind, font: o.font ? o.font*k : 0, hit: o.hit, parent: o.parent }); }
-function audit() { const out = [], W0 = innerWidth, H0 = innerHeight, S0 = SAFEBOX.getBoundingClientRect();
+function audit() { const out = [], W0 = LARG(), H0 = ALTU(), S0 = SAFEBOX.getBoundingClientRect();
   const ed = R(S0.left + MIN.edge, S0.top + MIN.edge, S0.width - 2*MIN.edge, S0.height - 2*MIN.edge), inside = (r, b) => r.x >= b.x - .6 && r.y >= b.y - .6 && r.x + r.w <= b.x + b.w + .6 && r.y + r.h <= b.y + b.h + .6;
   for (const a of AUD) { const r = a.r;
     if (a.box && !inside(r, a.box)) out.push(`${a.label} sai da área útil`);
@@ -2995,7 +3006,7 @@ function relogio(x, y, r) { ctx.save(); ctx.lineCap = 'round'; ctx.beginPath(); 
 // ---- loja: em loja.js ----
 window.__ROLA = { sec:() => LOJA_SEC, max:() => LOJA_MAX };
 // ---- loja: em loja.js ----
-addEventListener('pointerdown', e => { if (!C || !C.rola || UI.screen !== 'loja' || UI.modal || !LOJA_RECT) return; const py = e.clientY*DPR;
+addEventListener('pointerdown', e => { if (e.target !== cv || !C || !C.rola || UI.screen !== 'loja' || UI.modal || !LOJA_RECT) return; const py = e.clientY*DPR;
   if (py < LOJA_RECT.y0 || py > LOJA_RECT.y1) return; e.stopImmediatePropagation(); SFX.unlock(); Object.assign(ROLA, { on:true, x0:e.clientX*DPR, s0:UI.lojaX || 0, mov:false }); }, true);
 addEventListener('pointermove', e => { if (!ROLA.on) return; const dx = e.clientX*DPR - ROLA.x0; if (Math.abs(dx) > 8*DPR) ROLA.mov = true;
   if (ROLA.mov) { UI.lojaX = ROLA.s0 - dx/LOJA_RECT.k; UI.lojaAlvo = null; UI.lojaFixa = null; } }, true);
@@ -3003,7 +3014,7 @@ addEventListener('pointerup', e => { if (!ROLA.on) return; ROLA.on = false; if (
   const ui = UIB.find(q => Math.abs(px - q.x) <= q.w/2 + 4*DPR && Math.abs(py - q.y) <= q.h/2 + 4*DPR); if (ui) { SFX.play('toque'); ui.fn(); } }, true);
 addEventListener('wheel', e => { if (!C || !C.rola || UI.screen !== 'loja' || UI.modal) return; UI.lojaX = (UI.lojaX || 0) + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY)/(LOJA_RECT ? LOJA_RECT.k : 1); UI.lojaAlvo = null; UI.lojaFixa = null; }, { passive:true });
 // tela de modos: a faixa de lâminas e cartões rola de lado do mesmo jeito (o desenho fica em modos.js)
-addEventListener('pointerdown', e => { if (UI.screen !== 'modos' || !MODOS_RECT) return; const py = e.clientY*DPR; if (py < MODOS_RECT.y0 || py > MODOS_RECT.y1) return;
+addEventListener('pointerdown', e => { if (e.target !== cv || UI.screen !== 'modos' || !MODOS_RECT) return; const py = e.clientY*DPR; if (py < MODOS_RECT.y0 || py > MODOS_RECT.y1) return;
   e.stopImmediatePropagation(); SFX.unlock(); Object.assign(MROLA, { on:true, mov:false, parou:Math.abs(MROLA.v) > .3 || UI.modosAlvo != null, x0:e.clientX*DPR, s0:UI.modosX || 0, xu:e.clientX*DPR, tu:performance.now(), v:0 }); UI.modosAlvo = null; }, true);
 addEventListener('pointermove', e => { if (!MROLA.on) return; const x = e.clientX*DPR, dx = x - MROLA.x0, t = performance.now(); if (Math.abs(dx) > 8*DPR) MROLA.mov = true;
   if (MROLA.mov) { UI.modosX = MROLA.s0 - dx/MODOS_RECT.k; UI.modosAlvo = null; if (t > MROLA.tu) MROLA.v = -(x - MROLA.xu)/MODOS_RECT.k*16/(t - MROLA.tu); } MROLA.xu = x; MROLA.tu = t; }, true);
@@ -3123,7 +3134,7 @@ function drawPause() { if (!S.paused) return;
   vstack(bp, [{ h:62, draw: r => dlabel('Pausado', r, 52, { box:b }) }, Scroll(380, items, SP.md)], SP.md);
   pausaMissoes(b); ctx.restore(); }
 // na pausa, as missões ao lado dos botões (só com tela larga), compactas: sem prêmio; completa = nome riscado e selo verde
-const pausaLista = b => b.w >= 900 && innerWidth >= 700 && PROG.missoes().length;   /* celular pequeno: só os botões */
+const pausaLista = b => b.w >= 900 && LARG() >= 700 && PROG.missoes().length;   /* celular pequeno: só os botões */
 function pausaMissoes(b) { if (!pausaLista(b)) return; const L = PROG.missoes(), w = 340, rh = 95, x = b.x + b.w - w - 8, topo = b.y + (b.h - 454)/2 + 66, y = topo + (404 - L.length*(rh + SP.xs) + SP.xs)/2;   /* quatro missões: mesmo topo e mesma base do painel dos botões */
   L.forEach((m, i) => { const r = R(x, y + i*(rh + SP.xs), w, rh), cy = r.y + rh/2, ok = m.n >= m.max || m.pega, tx = 76, tw = w - tx - (ok ? 60 : 16);
     painel(r); ctx.save(); if (ok) ctx.globalAlpha *= .55; artMissao(m, r.x + 40 + segue(r, cy), cy, 44, true); ctx.restore();
@@ -3205,7 +3216,8 @@ function espelhoLados(im, escuro) { if (!(VR[0] < -.5) && !(VR[2] > W + .5)) ret
   if (L > .5) ctx.drawImage(D.L, (D.LWL - L)*sl, 0, (L + FL)*sl, D.L.height, -L, 0, L + FL, H);
   if (R > .5) ctx.drawImage(D.R, 0, 0, (R + FR)*sr, D.R.height, W - FR, 0, R + FR, H); }
 
-function draw() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 'loja' ? CLOJA : null;
+function draw() { DESENHANDO = true; try { desenha(); } finally { DESENHANDO = false; } }
+function desenha() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 'loja' ? CLOJA : null;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1c2418'; ctx.fillRect(0, 0, cv.width, cv.height);
   if (UI.screen !== 'game') { Cam.quadro(); drawScreen(); drawTour(); return; }
   const sh = S.shake > 0 ? (Math.random() - .5)*10*S.shake/.3 : 0;
@@ -3415,7 +3427,7 @@ const SEM_PRESSA = window.parent !== window;
 function carregarTarde() { for (const k of TARDE) if (!IM[k]) IM[k] = k.startsWith('p_') ? IM[k.slice(2)] : IM[Object.values(TT).find(T => T.img.includes(k) || T.topo?.includes(k)).img[0]];
   return Promise.all([...[...TARDE].map(k => load(k, ASSETS[k]).catch(() => {})), Chefoes.load('assets/chefoes/'), PANT ? null : Pantano.load('assets/pantano/').catch(() => {})]).then(() => { window.__TUDO = true; }); }   /* no campo, o pântano só carrega para o catálogo */
 if (MP.pantano) Acampamento.liga();   // o acampamento troca portão, defensores e mapa (acampamento.js)
-Promise.all([...Object.entries(ASSETS).filter(([k]) => !TARDE.has(k) && k !== 'mapa_ext').map(([k, s]) => load(k, s)),   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */ Troll.load('assets/troll/'), Logo.load('assets/logo/'), Inimigos.load('assets/inimigos/'), Estados.load('assets/fx/estados/'), Ambiente.load(MP.amb.dir), Bichos.load('assets/bichos/', MAPA), PANT ? Pantano.load('assets/pantano/') : null, carregarModos(SEM_PRESSA), document.fonts ? Promise.all([document.fonts.load('600 20px "Signika"'), document.fonts.load('700 20px "Signika"'), document.fonts.load('400 20px "Lilita One"')]).catch(() => {}) : 0])
+Promise.all([...Object.entries(ASSETS).filter(([k]) => !TARDE.has(k) && k !== 'mapa_ext').map(([k, s]) => load(k, s)),   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */ Troll.load('assets/troll/'), MAPA === 'campo' && Mapinguari.load('assets/mapinguari/', 'assets/fx/'), Logo.load('assets/logo/'), Inimigos.load('assets/inimigos/'), Estados.load('assets/fx/estados/'), Ambiente.load(MP.amb.dir), Bichos.load('assets/bichos/', MAPA), PANT ? Pantano.load('assets/pantano/') : null, carregarModos(SEM_PRESSA), document.fonts ? Promise.all([document.fonts.load('600 20px "Signika"'), document.fonts.load('700 20px "Signika"'), document.fonts.load('400 20px "Lilita One"')]).catch(() => {}) : 0])
   .then(() => SEM_PRESSA ? carregarTarde() : 0)
   .then(() => { Ambiente.init({ W, H, PATH, SPOTS, amb: MP.amb, mapa: IM.mapa, obst: Object.keys(FECHADA).map(i => SPOTS[i]), portao: GATE_BOX }); Ambiente.on = AJUSTE.cenario; window.__READY = true; requestAnimationFrame(frame); if (Bichos.ON && !SEM_PRESSA) Bichos.comeca(jogarFase, abrirFases); if (!SEM_PRESSA) { carregarTarde(); carregarModos(true); } })
   .catch(err => { ctx.fillStyle = '#fff'; ctx.font = '20px sans-serif'; ctx.fillText('Não carregou: ' + err, 20, 40); });
@@ -3459,6 +3471,7 @@ function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) =
 // ---- verbetes ----
 // monstro: kind = o mesmo nome do jogo; usa = torres que funcionam contra ele (ícones)
 const BEST_MONSTROS = [
+  { id:'mapinguari', nome:'Mapinguari', frase:'Anda pesado pela mata, com um olho só e uma boca na barriga.', forte:'Muita vida; alguns são maiores e mais duros.', fraco:'Lento: o fogo pega o bando inteiro.', usa:['fogo'] },
   { id:'troll', nome:'Troll', frase:'Desce da serra em bando e bate em tudo.', forte:'Muita vida e, às vezes, armadura.', fraco:'Lento: o fogo pega o bando inteiro.', usa:['fogo'] },
   { id:'aranha', nome:'Aranha', frase:'Tece teias nas trilhas da mata, à noite.', forte:'Rápida, às vezes solta filhotes. Desvia das flechas.', fraco:'Frágil. O fogo queima as teias.', usa:['fogo'] },
   { id:'gnomo', nome:'Gnomo', frase:'Mora nas raízes velhas e não gosta de confusão.', forte:'Vem em bando e trava torres. Resiste ao atirador.', fraco:'Pouca vida: a mira acerta em cheio.', usa:['mira'] },
@@ -3484,7 +3497,7 @@ const BEST_TORRES = [
   { id:'t_bando', tipo:'bando', ic:'ic_bando', frase:'Dois arqueiros no lugar de um, depois três.', forte:'Muitas flechas por vez.', fraco:'Cada flecha é fraca.' } ];
 // poder do jogador (HAB) e arma do castelo (TT com arma:true)
 const BEST_PODERES = [
-  { id:'h_raio', hab:'raio', ic:'ic_raio', nome:'Corisco', frase:'Cai num monstro e pula para outros.', uso:'Toque no botão e depois num monstro.' },
+  { id:'h_raio', hab:'raio', ic:'ic_raio', nome:'Corisco', frase:'Uma nuvem chove e solta um raio que pega em área.', uso:'Toque no botão e depois onde o raio vai cair.' },
   { id:'h_meteoro', hab:'meteoro', ic:'ic_meteoro', nome:'Foguetório', frase:'Três rojões de São João numa área.', uso:'Toque onde os rojões vão cair.' },
   { id:'h_escudo', hab:'escudo', ic:'ic_escudo', nome:'Escudo', frase:'Protege torres e o portão.', uso:'Escolha uma torre ou o portão.' },
   { id:'h_terremoto', hab:'terremoto', ic:'ic_terremoto', nome:'Cobra Grande', frase:'A cobra treme o chão e prende os monstros.', uso:'Toque onde a cobra vai sair.' },
@@ -3497,7 +3510,8 @@ const BEST_ABAS = [['Monstros', 'monstros', BEST_MONSTROS], ['Torres', 'torres',
 const BEST_TODOS = [...BEST_MONSTROS, ...BEST_TORRES, ...BEST_PODERES];
 const bestNome = e => e.nome || TT[e.tipo].nome;
 // apresentação do monstro novo (o aviso grande do começo da onda)
-const BEST_INTRO = { troll:['Trolls!', 'Fortes e teimosos. Construa torres perto da estrada.'],
+const BEST_INTRO = { mapinguari:['Mapinguaris!', 'Um olho só e boca na barriga. Construa torres perto da estrada.'],
+  troll:['Trolls!', 'Fortes e teimosos. Construa torres perto da estrada.'],
   aranha:['Aranhas!', 'Rápidas e frágeis; às vezes soltam filhotes. O fogo queima as teias!'],
   gnomo:['Gnomos!', 'Vêm em bando e travam torres. A mira acerta em cheio; o atirador, não.'],
   cura:['Curandeiro!', 'Cura os monstros em volta. Derrube-o primeiro com a mira.'],
@@ -3550,6 +3564,7 @@ function bestRetrato(kind) { if (BEST_RET[kind]) return BEST_RET[kind]; const mi
   const pinta = M => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, N, N); const o = { x:0, y:0, lt:0, tier:1, view:'qfront_r', ang:.6 };
     if (Bichos.folc(kind)) Bichos.F.draw(g, M, { ...o, kind });
     else if (Bichos.tem(kind)) Bichos.draw(g, M, { ...o, kind });
+    else if (kind === 'mapinguari') Mapinguari.draw(g, M, { x:0, y:0 });
     else if (kind === 'troll') Troll.draw(g, M, { x:0, y:0, k:TROLL_K, view:'qfront_r', anim:'idle', lt:0 });
     else if (kind === 'gnomo' || kind === 'cura') { if (kind === 'cura') o.pref = 'cura'; Inimigos.gnomo(g, M, o); }
     else if (kind === 'saci') Inimigos.saci(g, M, { ...o, lt:.17 });   // .17: de pé
@@ -3748,5 +3763,6 @@ window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < 
 Object.assign(window.__T, { avisar, avisosAudit, fila: () => S.fila, BEST, BEST_TODOS, BEST_ABAS, bestVer, bestAbrir, bestTem, bestNovo, bestNovos, bestSave, bestRetrato, abrirBestiario, bestIntro, bestLoja, bestTorre });
 window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 </script>
+<script src="corisco.js?v=2"></script>
 </body>
 </html>
