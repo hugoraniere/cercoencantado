@@ -26,9 +26,9 @@ nav{display:flex;justify-content:space-between;align-items:center;padding:12px 2
 .metas{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:8px 0 34px;text-align:left}.metas>div{transform:skewX(-6deg);background:#243446;border-radius:6px;border-top:4px solid #3d5166}.metas>.prox{border-color:#ffc94a}.metas article{transform:skewX(6deg);padding:20px 26px}.metas b{font:34px 'Lilita One','Lilita Reserva',sans-serif;color:#ffc94a}.metas h3{margin:6px 0}.metas p{margin:0;font-size:15px}
 .bt.breve{background:none;box-shadow:none;border:2px dashed #8fa3b8;color:#dbe3ec}
 @media(max-width:760px){.metas{grid-template-columns:1fr}}
-.videos h2{margin-bottom:18px}.vg{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:auto auto;gap:18px}.vg figure{background:#1a2633;border-radius:6px;padding:8px}.vg .grande{grid-row:span 2}.vg video,.quadro{width:100%;border-radius:4px;display:block}.vg video{aspect-ratio:768/390;object-fit:cover;background:#000}.quadro{aspect-ratio:16/8;position:relative;overflow:hidden}.quadro span{position:absolute;left:10px;bottom:10px;background:#0f1720e6;color:#fff;padding:4px 14px;transform:skewX(-6deg);border-radius:4px;font-size:14px}.vg figcaption{padding:8px 4px 0;font-size:15px}
+.videos h2{margin-bottom:18px}.vg{display:grid;grid-template-columns:1.9fr 1fr 1fr;gap:18px}.vg .lado{display:flex;flex-direction:column;gap:18px}.vg .lado figure:last-child{flex:1;display:flex;flex-direction:column}.vg .lado .quadro{flex:1;aspect-ratio:auto;min-height:120px}.vg figure{background:#1a2633;border-radius:6px;padding:8px}.vg video,.quadro{width:100%;border-radius:4px;display:block}.vg video{aspect-ratio:768/390;object-fit:cover;background:#000}.vg .pe video{aspect-ratio:9/16}.quadro{aspect-ratio:16/8;position:relative;overflow:hidden}.quadro span{position:absolute;left:10px;bottom:10px;background:#0f1720e6;color:#fff;padding:4px 14px;transform:skewX(-6deg);border-radius:4px;font-size:14px}.vg figcaption{padding:8px 4px 0;font-size:15px}
 .com{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:56px;margin-bottom:56px}.cx{transform:skewX(-4deg);background:#1a2633;border-radius:6px;border-top:4px solid #3d5166}.cx>div{transform:skewX(4deg);padding:28px 30px}.cx p{margin:10px 0 18px}.disc{border-color:#ffc94a}.disc .ic{display:inline-block;vertical-align:-.124em;font-size:40px;color:#ffc94a}.cx .lojas{margin:0 0 22px}.cx .lojas li>div{min-width:118px}
-@media(max-width:760px){.vg,.com{grid-template-columns:1fr}.vg .grande{grid-row:auto}}.ficha{display:grid;grid-template-columns:1fr 1fr;align-items:center;min-height:380px;background:#1a2633;clip-path:polygon(0 36px,100% 0,100% calc(100% - 36px),0 100%);padding:50px max(24px,calc((100% - 1032px)/2))}
+@media(max-width:760px){.com{grid-template-columns:1fr}.vg{grid-template-columns:1fr 1fr;gap:12px}.vg .lado{grid-column:1/-1;gap:12px}.vg .lado .quadro{flex:none;aspect-ratio:16/8}}.ficha{display:grid;grid-template-columns:1fr 1fr;align-items:center;min-height:380px;background:#1a2633;clip-path:polygon(0 36px,100% 0,100% calc(100% - 36px),0 100%);padding:50px max(24px,calc((100% - 1032px)/2))}
 .ficha #gi{height:300px;width:100%;object-fit:contain;filter:drop-shadow(0 14px 0 #0006)}.ficha h2{font-size:clamp(34px,5vw,64px);color:#ffc94a}.ficha p{margin-top:10px;font-size:19px}.ficha small{display:block;margin-top:18px;color:#8fa3b8;text-transform:uppercase;letter-spacing:.08em}
 .ret{display:flex;gap:6px;margin-top:-30px;position:relative;flex-wrap:wrap;justify-content:center}.ret button{width:104px;height:112px;transform:skewX(-8deg);border:0;border-bottom:4px solid #3d5166;border-radius:6px;background:#243446;overflow:hidden;cursor:pointer}.ret img{transform:skewX(8deg);width:100%;height:100%;object-fit:contain;padding:8px}.ret button[aria-pressed=true]{border-color:#ffc94a;background:#35475c}
 @media(max-width:760px){.ficha{grid-template-columns:1fr;text-align:center}.ficha #gi{height:220px}.ret button{width:21%;height:82px}}
@@ -58,3 +58,23 @@ footer a{color:#ffc94a}
 .posteres h3,.posteres p,.posteres small{position:relative;left:-12px}.cartoes h3,.cartoes p{position:relative;left:-6px}
 @media(max-width:760px){.posteres,.cartoes{margin:0 -22px;padding:0 22px 12px;scroll-padding:0 22px}}
 @media(max-width:760px){.capa{min-height:680px;background:#0f1720}.capa::before{background:linear-gradient(#0f172000 260px,#0f1720 360px)}.capa .fundo{inset:0 auto auto 50%;transform:translateX(-50%);width:auto;height:360px;max-width:none}}
+/* Jogue no celular: os dois vídeos à vista */
+.celular{background:#1a2633;clip-path:polygon(0 36px,100% 0,100% calc(100% - 36px),0 100%);padding:78px 0;margin-top:56px}.celular .intro{margin:10px 0 28px;max-width:60ch}
+.cel{display:grid;grid-template-columns:1fr 1fr;gap:40px}.cel h3{font-size:24px;color:#ffc94a;margin-bottom:12px}
+.par{display:grid;grid-template-columns:210px 1fr;gap:24px;align-items:center}.par video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#0f1720;display:block}
+.passos{list-style:none;counter-reset:p;padding:0;margin:0;display:grid;gap:16px;font-size:16px}.passos li{counter-increment:p;position:relative;padding-left:40px;min-height:28px}.passos b{color:#fff}
+.passos li::before{content:counter(p);position:absolute;left:0;top:-2px;width:28px;height:28px;border-radius:50%;background:#ffc94a;color:#2a1c04;font:400 16px/28px 'Lilita One','Lilita Reserva',sans-serif;text-align:center}
+.celular .nota{margin-top:18px;font-size:15px;color:#ffd98a}
+@media(max-width:900px){.cel{grid-template-columns:1fr;gap:44px}}
+@media(max-width:440px){.par{grid-template-columns:150px 1fr;gap:16px}.passos{font-size:15px;gap:14px}.passos li{padding-left:36px}}
+.lojas a{display:flex;align-items:center;gap:inherit;color:inherit;text-decoration:none}.lojas li:has(a){border-color:#ffc94a}.lojas a:focus-visible{outline:3px solid #ffc94a;outline-offset:4px}
+/* torres evoluindo */
+.evolui{margin-bottom:56px}.evolui .intro{margin:10px 0 24px;max-width:60ch}.ev{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.ev figure{margin:0;background:#1a2633;border-radius:6px;padding:8px}.ev video{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;object-position:50% 100%;border-radius:4px;background:#243446}
+.ev figcaption{padding:10px 4px 6px;font-size:15px;line-height:1.3}.ev b{display:block;font:400 20px/1.15 'Lilita One','Lilita Reserva',sans-serif;color:#ffc94a;margin-bottom:3px}
+.ev-pausa{display:block;margin:14px auto 0;min-height:48px;padding:10px 14px;border:0;background:none;color:#a9bacb;font:600 16px Signika,'Signika Reserva',system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.ev-pausa:focus-visible{outline:3px solid #ffc94a}
+@media(max-width:760px){.ev{grid-template-columns:1fr 1fr;gap:12px}}
+@media(max-width:440px){.diario article:nth-child(n+6){display:none}}
+/* o topo com 9 itens só cabe a partir de 940 px */
+@media(max-width:940px){.topo .menu{display:none}}.marca,.menu a{white-space:nowrap}
+@media(max-width:340px){.par{grid-template-columns:110px 1fr;gap:12px}}
