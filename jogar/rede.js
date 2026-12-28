@@ -20,17 +20,24 @@ function Imagem(w, h) {
   return i; }
 Imagem.prototype = Img.prototype; window.Image = Imagem;
 const busca = window.fetch.bind(window);
-window.fetch = async (url, op) => {
-  if (!/^assets\//.test(String(url))) return busca(url, op);
-  conta.pedidos++; let corta = null, acorda = null, mandou = false;
+window.fetch = (url, op) => /^assets\//.test(String(url)) ? pede(url, op) : busca(url, op);
+// prazo: ms sem o arquivo inteiro até largar o pedido e fazer outro (cresce a cada tentativa); 0 espera quanto for
+async function pede(url, op, prazo = 0) { conta.pedidos++;
+  let corta = null, acorda = null, mandou = false;
   const denovo = () => { mandou = true; if (corta) corta.abort(); if (acorda) acorda(); }; noAr.add(denovo);
   try { for (let n = 0; ; n++) {
-    const fim = n >= ESPERA.length; corta = new AbortController();
+    const fim = n >= ESPERA.length; corta = new AbortController(); const c = corta, relogio = prazo && setTimeout(() => c.abort(), prazo*(n + 1));
     try { const r = await busca(url, { ...op, signal:corta.signal });
       if (r.ok) { const corpo = await r.blob(); conta.prontos++; return new Response(corpo, { status:r.status, headers:r.headers }); }   // só conta como pronto com o arquivo inteiro na mão
       if (!mandou && (fim || (r.status < 500 && r.status !== 429))) return r; }
     catch (e) { if (fim && !mandou) throw e; }
+    finally { clearTimeout(relogio); }
     if (!mandou) await new Promise(ok => { acorda = ok; setTimeout(ok, ESPERA[n]); });
     acorda = null; if (mandou) { mandou = false; n = -1; } } }
-  finally { noAr.delete(denovo); } };
+  finally { noAr.delete(denovo); } }
+// um .js pedido com a página já aberta (bichos.js). Vem como texto, e não numa etiqueta <script src>: pedido pendurado de etiqueta não dá para cancelar, e se chegasse depois do novo o código rodaria duas vezes
+const PRAZO_JS = 15000;
+conta.script = async src => { const r = await pede(src, undefined, PRAZO_JS); if (!r.ok) throw new Error(src);
+  const s = document.createElement('script'); s.textContent = await r.text() + '\n//# sourceURL=' + src; document.head.appendChild(s); };
+conta.imagem = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
 })();

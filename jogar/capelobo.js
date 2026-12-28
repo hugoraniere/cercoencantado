@@ -34,7 +34,7 @@ const boca = t => onda(t, [.55, 0], [.95, 1]), fecha = t => 1 - onda(t, [.4, 0],
 // o buraco abre logo à frente dos pés e ele cava parado: o corpo não anda nem desliza enquanto cava (Hugo, 27/12: "ele deveria ficar parado cavando")
 const furo = tr => { const [x, y] = J.at(tr.d); return [x + (tr.mir || 1)*FURA, y]; };
 // um passo do relógio; devolve true quando o monstro está numa ação daqui (o jogo não mexe nele)
-function passo(tr, dt, S) { if (!tem(tr.kind)) return false; const s = tr.state;
+function passo(tr, dt, S) { if (!tem(tr.kind)) return false; const s = tr.state; tr.vel = S.speed;
   if (tr.ras) { tr.ras.t += dt; if (tr.ras.fim && tr.ras.t - tr.ras.fim > 1) tr.ras = null; }
   if (s === 'walk') { if (S.mode === 'lost') return false; if (tr.cavaD == null) tr.cavaD = sorteia(tr, S); if (tr.d < tr.cavaD) return false;
     if (tr.d > tr.cavaD + ESPERA + 40) { tr.cavaD = 1e9; return false; } if (tr.d < tr.cavaD + ESPERA && !plano(tr.d)) return false; tr.cavaD = 1e9; tr.state = 'cava'; tr.ct = -VIRA; tr.mir = lado(tr); return true; }
@@ -49,10 +49,13 @@ const dura = () => 1.75;   // quanto a morte fica na tela
 
 // ---- desenho ----
 
-function quadro(g, folha, n, x, y, mir, claro) { const q = D[folha][n]; if (!q) return; const [sx, sy, w, h, ax, ay] = q, k = 1/(n === 'retrato' ? D.retrato : D.k); g.save(); g.translate(x, y); g.scale(mir*k, k); let im = IM[folha], X = sx, Y = sy;
-  if (claro) { if (!tela) { tela = document.createElement('canvas'); tela.width = tela.height = 240; } const c = tela.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(im, sx, sy, w, h, 0, 0, w, h); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(0, 0, w, h); im = tela; X = Y = 0; }
+function quadro(g, folha, n, x, y, mir, luz) { const q = D[folha][n]; if (!q) return; const [sx, sy, w, h, ax, ay] = q, k = 1/(n === 'retrato' ? D.retrato : D.k); g.save(); g.translate(x, y); g.scale(mir*k, k); let im = IM[folha], X = sx, Y = sy;
+  
+  if (luz > 0) { if (!tela) { tela = [0, 0].map(() => { const c = document.createElement('canvas'); c.width = c.height = 240; return c; }); } const [c, t] = tela.map(x => x.getContext('2d'));
+    for (const q of [c, t]) { q.globalAlpha = 1; q.globalCompositeOperation = 'copy'; q.drawImage(im, sx, sy, w, h, 0, 0, w, h); } t.globalCompositeOperation = 'source-in'; t.fillStyle = CLARAO.cor; t.fillRect(0, 0, w, h);
+    for (const [modo, forca] of CLARAO.modos) { c.globalCompositeOperation = modo; c.globalAlpha = forca*luz; c.drawImage(tela[1], 0, 0, w, h, 0, 0, w, h); } im = tela[0]; X = Y = 0; }
   g.drawImage(im, X, Y, w, h, -ax, -ay, w, h); g.restore(); }
-const ato = (g, n, u, fps, x, y, mir, claro) => { let i = Math.max(0, Math.floor(u*fps)); while (i > 0 && !D.atos[n + i]) i--; quadro(g, 'atos', n + i, x, y, mir, claro); };
+const ato = (g, n, u, fps, x, y, mir, luz) => { let i = Math.max(0, Math.floor(u*fps)); while (i > 0 && !D.atos[n + i]) i--; quadro(g, 'atos', n + i, x, y, mir, luz); };
 // carimbo de terra: o meio em x e a linha 'base' da altura em y
 // terra, buraco e poeira; no vulto por cima da torre (Sombra muda) só o corpo aparece
 function fx(g, n, x, y, larg, al = 1, amassa = 1, base = .5, gir = 0) { if (Sombra.mudo() || !(al > .01) || !(larg > .5) || !(amassa > .01)) return; const [im, sx, sy, w, h] = FX[n], H = larg*h/w*amassa; g.save(); g.globalAlpha *= Math.min(1, al); g.translate(x, y); if (gir) g.rotate(gir); g.drawImage(im, sx, sy, w, h, -larg/2, -H*base, larg, H); g.restore(); }
@@ -62,24 +65,28 @@ function torroes(g, t, ini, fim, cada, x, y, dir, forca, z, base) { for (let n =
   if (u > du + .22) continue; const q = Math.min(u, du), k = u < du ? 1 : 1 - (u - du)/.22; fx(g, 'torrao' + Math.floor(ac(i, 4)*7), x + (c - .5)*18 + vx*q, y - vy*q + 115*q*q, (3 + 4.2*b)*z*k, 1, 1, .5, (a - .5)*14*q); } }   // terra voando: sobe, cai e some
 const angDe = tr => { const a = ((tr.ang/G + 540) % 360) - 180, m = Math.abs(a) > 90 ? -1 : 1, b = m > 0 ? a : a > 0 ? 180 - a : -180 - a; return [b, m]; }, VE = new WeakMap();
 function vista(tr) { const [b, m] = angDe(tr); let v = VE.get(tr); if (!v) VE.set(tr, v = { a:Math.round(b/15)*15, m }); if (m !== v.m && Math.abs(Math.abs(b) - 90) > 4 || Math.abs(b) < 80 && m !== v.m) v.m = m; if (Math.abs(b - v.a) > 9) v.a = Math.round(b/15)*15; return v; }   // folga de 9 graus: não fica trocando de vista na divisa
+// desenhos de verdade da folha: costas, costas de lado, costas 3/4, lado, frente 3/4, frente. MEIO: o ângulo que representa cada um ao passar por ele
+const MEIO = [-75, -60, -30, 0, 45, 75], grupo = a => a < -70 ? 0 : a < -50 ? 1 : a < -10 ? 2 : a < 20 ? 3 : a < 70 ? 4 : 5;
 function draw(g, WT, o) { if (!pronto || o.ref && !IM.anda) return; g.save(); g.setTransform(WT); g.globalAlpha = o.alpha ?? 1; g.imageSmoothingQuality = 'high'; corpo(g, o, o.ref); g.restore(); }
 function corpo(g, o, tr) { const { x, y } = o; if (!tr) { sombra(g, x, y, 17); const h = 78, w = h*RET.width/RET.height; g.drawImage(RET, x - w/2, y - h, w, h); return; }   /* o quadro 'retrato' da folha saiu com furos: usa o desenho em pé */ const s = tr.state, t = tr.ct, m = tr.mir || 1;
   if (s === 'die') return morre(g, tr, x, y);
   if (s === 'cava' && t >= 0 || s === 'tampa') { const [bx, by] = furo(tr), k = onda(t, [.3, 0], [.95, 1]), kb = boca(t), fe = onda(t, [1.95, 0], [2.25, 1]);
     sombra(g, x, y, 17, 0, 1 - onda(t, [.8, 0], [1.4, 1])); if (t < .95) fx(g, 'rastro', bx, by + 1, 46*k, k, .8); if (kb > .02 && fe < 1) fx(g, 'buraco', bx, by - 1, 76*kb, kb*1.6, .92); torroes(g, t, .34, 1.85, .11, bx - 2*m, by - 4, -m, 1.15, 1.25, 200);
-    if (t < SOME) ato(g, 'cava', t, 20, x, y, m, o.flash); if (kb > .02 && fe < 1) fx(g, 'borda', bx, by - 1, 76*kb, kb*1.6, .92); torroes(g, t, .34, 1.85, .1, bx + 12*m, by - 1, -m, .9, 1.25, 0);
+    if (t < SOME) ato(g, 'cava', t, 20, x, y, m); if (kb > .02 && fe < 1) fx(g, 'borda', bx, by - 1, 76*kb, kb*1.6, .92); torroes(g, t, .34, 1.85, .1, bx + 12*m, by - 1, -m, .9, 1.25, 0);
     if (fe > .12) fx(g, 'monte0', bx, by + 6, 60*(.45 + .55*fe), 1, .95*fe*(1 + .16*S(Math.PI*Math.min(1, (t - 1.95)/.4))), .8); return; }
   if (s === 'terra') { const falta = (tr.ras.ate - tr.d)/tr.ras.v, inch = onda(falta, [0, 1], [.32, 0]), tre = S(t*70)*1.1*inch, b = S(2*Math.PI*2.6*t), [x1] = J.at(tr.d + 8); torroes(g, t + 5, 4.6, 99, .1, x + tre, y - 9, x1 > x ? -1 : 1, .62, 1, 50);
     sombra(g, x + tre, y + 2, 25, 0, .7); fx(g, 'monte0', x + tre, y + 6, 60 - 2.2*b + 9*inch, 1, .95 + .09*b + .22*inch, .8, .035*S(2*Math.PI*1.7*t) + .04*tre); return; }
   if (s === 'sai') { const k = fecha(t), alt = pulo(t), X = x + (t < .05 ? S(t*90)*.8 : 0);
     if (k > .03) fx(g, 'buraco', X, y - 1, 76*k, k*1.6, .92); if (t < .12) fx(g, 'monte0', X, y + 6, 70*(1 + t), 1 - t/.12, 1.15*(1 - 3*t), .8); if (t > .4) { const q = onda(t, [.4, 0], [.55, 1]) - onda(t, [2, 0], [2.3, 1]); fx(g, 'rastro', X, y + 1, 58*(.8 + .2*q), q, .8*(.4 + .6*q)); }
     if (t > .2) sombra(g, X, y, 17, alt, onda(t, [.3, 0], [.5, 1])); if (t < .5) { const v = t/.5, c = onda(v, [0, 0], [.3, 1]); fx(g, 'jorro', X, y + 7, 74*(.82 + .18*c), 1 - onda(v, [.55, 0], [1, 1]), (.62 + .48*c)*(1 - .7*onda(v, [.45, 0], [1, 1])), .86); }
-    ato(g, 'sai', t, 20, X, y, m, o.flash); if (t < .3) fx(g, 'borda', X, y - 1, 76, 1, .92); torroes(g, t, 0, .2, .035, X - 12, y - 6, -1.3, 1.35, 1.2, 120); torroes(g, t, 0, .2, .035, X + 12, y - 6, 1.3, 1.35, 1.2, 160); return; }
-  sombra(g, x, y, 17); if (o.atk != null) return ato(g, 'golpe', o.atk*J.golpe.capelobo[1] - (J.golpe.capelobo[1]/2 - .6), 24, x, y, 1, o.flash);   // a garra chega na porta na hora do dano, em .6
-  const v = vista(tr); if (s === 'cava') return quadro(g, 'anda', 'p' + v.a, x, y, v.m, o.flash);
-  const f = ((o.lt*J.PASSO/VOLTA + (v.m < 0 ? .5 : 0)) % 1 + 1) % 1; quadro(g, 'anda', `a${v.a}_${Math.floor(f*D.fases)}`, x, y, v.m, o.flash); }
+    ato(g, 'sai', t, 20, X, y, m); if (t < .3) fx(g, 'borda', X, y - 1, 76, 1, .92); torroes(g, t, 0, .2, .035, X - 12, y - 6, -1.3, 1.35, 1.2, 120); torroes(g, t, 0, .2, .035, X + 12, y - 6, 1.3, 1.35, 1.2, 160); return; }
+  sombra(g, x, y, 17); if (o.atk != null) return ato(g, 'golpe', o.atk*J.golpe.capelobo[1] - (J.golpe.capelobo[1]/2 - .6), 24, x, y, 1);   // a garra chega na porta na hora do dano, em .6
+  const v = vista(tr); if (s === 'cava') return quadro(g, 'anda', 'p' + v.a, x, y, v.m);
+  const f = ((o.lt*J.PASSO/VOLTA + (v.m < 0 ? .5 : 0)) % 1 + 1) % 1, n = grupo(v.a), [q, larg] = Bichos.virada(tr, n); quadro(g, 'anda', `a${q === n ? v.a : MEIO[q]}_${Math.floor(f*D.fases)}`, x, y, v.m*larg); }
+// o golpe final acende como o dos outros (o clarão do jogo, CLARAO no index.html: multiplica a cor, o contorno fica escuro e o corpo não fica transparente), no tempo de relógio, como o dragão
+const clarao = tr => { const u = tr.t/(CLARAO.dura*(tr.vel || 1)); return u < 1 ? Math.min(1, 2 - 2*u) : 0; };
 function morre(g, tr, x, y) { const t = tr.t, m = tr.mir2 || (tr.mir2 = lado(tr)), k = onda(t, [.26, 0], [.54, 1]), b = tr.buraco, q = b ? 1 - sm(t/.4) : 0; if (q > .03) fx(g, 'buraco', b[0], b[1] - 1, 76*b[2]*q, 1, .92); sombra(g, x - 27*k*m, y, 17 + 13*k, 0, 1 - onda(t, [.95, 0], [1.1, 1])); if (t > .5 && t < .9) { const v = (t - .5)/.4; fx(g, 'poeira', x - 30*m, y, 50 + 30*v, 1 - v, .7); }
-  if (t < 1.12) ato(g, 'morte', t, 24, x, y - (b ? b[3]*(1 - sm(t/.18)) : 0), m, t < .1);   // cai de costas; a poeira cobre
+  if (t < 1.12) ato(g, 'morte', t, 24, x, y - (b ? b[3]*(1 - sm(t/.18)) : 0), m, clarao(tr));   // cai de costas; a poeira cobre
   [[-15, 3, 24, .02], [-14, -6, 26, 0], [12, -8, 28, .05], [-2, -20, 30, .03], [-24, -14, 20, .1], [22, -18, 20, .08]].forEach(([dx, dy, r, a], j) => { const v = t - .88 - a; if (v > 0 && v < .75) fx(g, 'tufo' + [0, 2, 4][j % 3], x - 32*m + dx*1.95*(.6 + .7*v), y + 12 + dy*1.95 - 16*v, r*1.95*(.4 + .6*Math.min(1, v/.16) + .25*v), v < .3 ? 1 : Math.max(0, 1 - (v - .3)/.45)); }); }
 // no chão, antes dos monstros: a faixa de terra revirada que nasce atrás do monte e some da ponta para ele
 let PAT = null;

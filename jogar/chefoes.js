@@ -1,14 +1,15 @@
 // Chefões, com arte do Gemini em 3 vistas (3/4 frente, perfil, 3/4 costas; o lado esquerdo é espelho).
-// Uma folha só por chefão com todas as poses. Mula e Boitatá (ferramentas/prep_chefao_folha.py): o fogo é separado do corpo: 8 quadros (chama.png)
-// que ardem no pescoço da mula e na ponta do rabo do boitatá. A mula tem passo A/B, empinada e pisoteio; o boitatá rasteja com uma onda que corre pelo corpo.
+// Uma folha só por chefão com todas as poses. O fogo é separado do corpo: 8 quadros (chama.png) na ponta do rabo do boitatá e no pescoço da mula.
+// Boitatá (ferramentas/prep_chefao_folha.py): rasteja com uma onda que corre pelo corpo.
+// Mula (ferramentas/prep_mula.py): vira a cada 22,5 graus, passo em 8 quadros, galope em 4, e em 3 vistas empina (R), dá coice (C), leva golpe (D) e anda sem fogo (A); a chama tem 3 tamanhos (mulafogo.png). Onda de fogo, brasas, calor do chão e poeira: mulaefeitos.png (ferramentas/prep_mula_efeitos.py).
 // Curupira (ferramentas/prep_curupira.py): corpo sem pernas e as pernas quadro a quadro, por vista; a batida e a derrota são desenhos inteiros.
 // Sem ctx.filter (o Safari do iPhone não tem): a versão branca do acerto é pré-calculada.
 const Chefoes = (() => {
 const cl = k => Math.max(0, Math.min(1, k)), ease = k => k < .5 ? 2*k*k : 1 - ((-2*k + 2) ** 2)/2;
-const FOLHAS = ['mula', 'boitata', 'curupira', 'chama'];
+const FOLHAS = ['mula', 'boitata', 'curupira', 'chama', 'mulafogo', 'mulaefeitos'];
 const VIEW = { right:['right', 1], left:['right', -1], front:['front', 1], back:['back', 1], qfront_r:['qfront', 1], qfront_l:['qfront', -1], qback_r:['qback', 1], qback_l:['qback', -1] };
 const IMG = {}, J = {}; let pronto = false;   // a arte baixa com o jogo já aberto: até chegar, o chefão é só a sombra
-const vista = (n, v) => { const r = VIEW[v] || VIEW.right; return r[0] === 'front' ? ['qfront', 1] : r[0] === 'back' ? ['qback', 1] : r; };   // a mula de frente pura ficava na altura do olho
+const vista = (n, v) => { const r = VIEW[v] || VIEW.right; return r[0] === 'front' ? ['qfront', 1] : r[0] === 'back' ? ['qback', 1] : r; };   // boitatá e curupira não têm frente nem costas puras
 function white(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d');
   g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); c.pad = img.pad; return c; }
 function contorno(img, d, cor) { const c = document.createElement('canvas'); c.width = img.width + 2*d; c.height = img.height + 2*d; const g = c.getContext('2d');
@@ -20,10 +21,14 @@ async function load(base = 'assets/chefoes/') {
   await Promise.all([0, 1, 2, 3, 4, 5, 6].map(async i => { const im = await loadImg(base.replace('chefoes/', 'fx/') + 'tufo' + i + '.png?v=3'), c = contorno(im, 5, '#4a3f38'), sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
     const g = sil.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#4a3f38'; g.fillRect(0, 0, c.width, c.height); sil.pad = 5;
     IMG['tufo' + i] = im; IMG['tufoS' + i] = sil; }));   /* tufos do Gemini: a silhueta escura vai numa camada de baixo para todos, e só a borda de fora da nuvem fica contornada */
-  await Promise.all(FOLHAS.map(async n => { [IMG[n], J[n]] = await Promise.all([loadImg(base + n + '.png?v=14'), fetch(base + n + '.json?v=7').then(r => r.json())]); if (n !== 'chama') IMG[n + '_w'] = white(IMG[n]); }));
+  await Promise.all(FOLHAS.map(async n => { [IMG[n], J[n]] = await Promise.all([loadImg(base + n + '.png?v=18'), fetch(base + n + '.json?v=11').then(r => r.json())]); if (n === 'boitata' || n === 'curupira') IMG[n + '_w'] = white(IMG[n]); }));
   pronto = true; }
 // escala de cada folha: todas as poses no mesmo tamanho, para o chefão não encolher quando vira
-const ESC = { mula:.68, boitata:.66, curupira:.435 };
+const ESC = { mula:.598, boitata:.66, curupira:.435 };
+const NITIDEZ = { mula:.9 };   // a folha da Mula guarda 90% dos pixels do desenho (o que a tela do celular mostra); W, H e âncoras do json seguem no tamanho cheio
+// clarão do golpe final da Mula (só na queda; o de cada golpe é o de todos, em drawEnemy): uma pose só, feita na hora num canvas pequeno, em vez de uma cópia branca da folha inteira
+let veuC = null; function veu(sx, sy, w, h) { const c = veuC || (veuC = document.createElement('canvas')), W = Math.ceil(w), H = Math.ceil(h), g = c.getContext('2d'); if (c.width < W || c.height < H) { c.width = Math.max(c.width, W); c.height = Math.max(c.height, H); }
+  g.globalCompositeOperation = 'copy'; g.drawImage(IMG.mula, sx, sy, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return c; }
 const escala = (n, k) => (k || 1)*ESC[n];
 // troca de vista: o corpo estreita, troca no meio e abre de novo (como o dragão), em vez de trocar num quadro só. Na meia-volta estreita mais.
 // GIRO.t tem que ser menor que a espera entre duas vistas (VIRA_CHEFE no index.html): um giro nunca começa no meio do outro
@@ -34,53 +39,140 @@ function vira(o, nm, mir) { if (!o.ref) return [nm, mir, 1];
   const f = (o.tempo - z.t)/GIRO.t; if (f < 0 || f >= 1) return [nm, mir, 1];
   const g = 1 - (z.mir0 !== mir ? GIRO.volta : o.kind === 'boitata' ? GIRO.vizinhaCobra : GIRO.vizinha)*Math.sin(Math.PI*f); return f < .5 ? [z.nm0, z.mir0, g] : [nm, mir, g]; }
 // uma chama viva: quadro do ciclo, base presa em (x, y), ang = inclinação do corte, vento = para trás (o fogo deita quando corre). Em px da folha do chefão.
-function chama(ctx, x, y, t, k, ang, vento) { const N = 8, I = J.chama[Math.floor(((t*12) % N + N) % N)], rad = Math.PI/180, gira = Math.max(0, ang - 25), incl = Math.min(ang, 25);
-  ctx.save(); ctx.translate(x, y); ctx.rotate(gira*rad); ctx.transform(1, Math.tan(incl*rad), vento, 1, 0, 0); ctx.scale(k*(1 + 1.2*Math.max(0, vento)), k*(1 + .05*Math.sin(t*9))); ctx.drawImage(IMG.chama, I[0], I[1], I[2], I[3], -I[4], -I[5], I[2], I[3]); ctx.restore(); }
+function chama(ctx, x, y, t, k, ang, vento, f = 'chama', pre = '') { const N = 8, I = J[f][pre + Math.floor(((t*12) % N + N) % N)], rad = Math.PI/180, gira = Math.max(0, ang - 25), incl = Math.min(ang, 25);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(gira*rad); ctx.transform(1, Math.tan(incl*rad), vento, 1, 0, 0); ctx.scale(k*(1 + 1.2*Math.max(0, vento)), k*(1 + .05*Math.sin(t*9))); ctx.drawImage(IMG[f], I[0], I[1], I[2], I[3], -I[4], -I[5], I[2], I[3]); ctx.restore(); }
 // ataque (o golpe conta no meio do ciclo, em .5): prepara (E: a mula empina, o boitatá recolhe o pescoço), golpeia (P: pisoteia, dá o bote) e volta
 const GOLPE = { arma:.46, solta:.74 };
-const FOGO = { mula:.9, boitata:.36 };   // tamanho da chama no pescoço e no rabo
-const GALOPE = .62;   // galopes por unidade de caminho: uns 3 por segundo na disparada
+const FOGO = { boitata:.36 };   // tamanho da chama no rabo
 function folha(ctx, WT, o) {
-  const n = o.kind, [nm0, mirV] = vista(n, o.view), nmV = n === 'boitata' && o.atk != null && nm0 === 'qback' ? 'right' : nm0,   // de costas o rabo muda de lado entre o recuo e o bote: ataca de lado
-     [nm, mir, giro] = vira(o, nmV, mirV), s = escala(n, o.k), a = o.atk, corre = o.corre || 0, t = (o.vivo ?? o.lt);
-  const w = o.lt*(n === 'mula' ? 9 : 5), ph = Math.sin(w), hit = o.flash && !(a != null && a < .6);
-  const gal = n === 'mula' && a == null && corre > 0, gf = ((o.lt*GALOPE/(o.k || 1)) % 1 + 1) % 1, voo = gal && gf < .5 ? Math.sin(Math.PI*gf*2) : 0,   // disparada: estica no ar e recolhe no chão
-    pose = gal ? (gf < .5 ? 'G1' : 'G2') : a != null ? (a < GOLPE.arma ? 'E' : a < GOLPE.solta ? 'P' : n === 'mula' ? '0' : 'E') : n === 'mula' ? (nm === 'qback' ? (ph > 0 ? 'A' : 'B') : ph > .35 ? 'A' : ph < -.35 ? 'B' : '0') : Math.floor(t*6) % 2 ? 'A' : 'B';
-  /* mula de costas: só A e B, porque o desenho parado tem o rabo colado e o corpo parecia inchar a cada passo */
-  const I = J[n][nm + '_' + pose], [sx, sy, W, H, ax, ay, F] = I, tras = nm === 'qback';
+  const n = o.kind, [nm0, mirV] = vista(n, o.view), nmV = o.atk != null && nm0 === 'qback' ? 'right' : nm0,   // de costas o rabo muda de lado entre o recuo e o bote: ataca de lado
+     [nm, mir, giro] = vira(o, nmV, mirV), s = escala(n, o.k), a = o.atk, t = (o.vivo ?? o.lt);
+  const w = o.lt*5, hit = o.flash && !(a != null && a < .6), pose = a != null ? (a >= GOLPE.arma && a < GOLPE.solta ? 'P' : 'E') : Math.floor(t*6) % 2 ? 'A' : 'B';
+  const I = J[n][nm + '_' + pose], [sx, sy, W, H, ax, ay, F] = I;
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
-  ctx.save(); ctx.translate(0, (o.salto || 0) - (n === 'boitata' ? 6 : 8)); Sombra.chao(ctx, (n === 'mula' ? (gal ? 56 - 6*voo : 48) : a == null ? 70 : 58)*(o.k || 1)*giro, o.salto || 0, o.alpha ?? 1, n === 'boitata' ? .28 : .4); ctx.restore();
+  ctx.save(); ctx.translate(0, (o.salto || 0) - 6); Sombra.chao(ctx, (a == null ? 70 : 58)*(o.k || 1)*giro, o.salto || 0, o.alpha ?? 1, .28); ctx.restore();
   ctx.globalAlpha = o.alpha ?? 1; ctx.scale(mir*s*giro, s);
-  if (a != null) {   // peso: agacha antes de subir, cresce no alto, bate no chão e assenta
+  if (a != null) {   // peso: recolhe, dá o bote e assenta
     const e = a < GOLPE.arma ? a/GOLPE.arma : a < GOLPE.solta ? (a - GOLPE.arma)/(GOLPE.solta - GOLPE.arma) : (a - GOLPE.solta)/(1 - GOLPE.solta);
     if (pose === 'P') { const b = Math.exp(-6*e); ctx.translate(8*(1 - b) + 10*b*Math.sin(Math.PI*cl(e*4)), 0); ctx.scale(1 + .07*b, 1 - .09*b); }
-    else if (a < GOLPE.arma) { const b = Math.sin(Math.PI*cl(e/.5)); if (n === 'mula') ctx.rotate(.22*(1 - ease(cl(e/.55))) - .05*Math.sin(Math.PI*cl((e - .5)*2))); ctx.translate(-8*ease(e), 0); ctx.scale(1 + .03*b, 1 - .05*b); }
+    else if (a < GOLPE.arma) { const b = Math.sin(Math.PI*cl(e/.5)); ctx.translate(-8*ease(e), 0); ctx.scale(1 + .03*b, 1 - .05*b); }
     else { const b = Math.exp(-5*e); ctx.scale(1 + .04*b, 1 - .05*b); } }
-  else if (gal) { ctx.translate(0, -16*voo); ctx.rotate(gf < .5 ? .1*(gf*4 - 1) : .1*(1 - (gf - .5)*4)); const b = gf < .5 ? 0 : Math.sin(Math.PI*(gf - .5)*2); ctx.scale(1 + .02*b, 1 - .04*b); }   // sobe de peito, pousa de frente, junta as patas
-  else if (n === 'mula') { ctx.translate(0, -5*Math.abs(ph)); ctx.rotate(.025*Math.sin(2*w)); }
-  else ctx.transform(1, 0, -.035*Math.sin(w*.5), 1, 0, 0);   // o boitatá balança o pescoço de leve
+  else ctx.transform(1, 0, -.035*Math.sin(w*.5), 1, 0, 0);   // balança o pescoço de leve
   ctx.translate(-ax, -ay);
   // onda que corre da nuca para o rabo: colunas inclinadas que se encaixam (sem degrau na borda). A cabeça e o pescoço não ondulam.
   const onda = x => { const k = cl((W*.62 - x)/(W*.5)); return 9*k*k*(3 - 2*k)*Math.sin(x*.045 + w); };
-  const corpo = src => { if (n === 'mula' || a != null) { ctx.drawImage(src, sx, sy, W, H, 0, 0, W, H); return; }
+  const corpo = src => { if (a != null) { ctx.drawImage(src, sx, sy, W, H, 0, 0, W, H); return; }
     const T = 8; let x = 0; for (; x < W*.62; x += T) { const y0 = onda(x), y1 = onda(x + T), L = Math.min(T + .6, W - x); ctx.save(); ctx.transform(1, (y1 - y0)/T, 0, 1, 0, y0 - (y1 - y0)/T*x); ctx.drawImage(src, sx + x, sy, L, H, x, 0, L, H); ctx.restore(); }
     ctx.drawImage(src, sx + x, sy, W - x, H, x, 0, W - x, H); };
-  const fogo = () => { const rabo = n === 'boitata', v = a != null ? (pose === 'P' ? .15 : 0) : rabo ? .12 : gal ? .34 : .06; chama(ctx, F[0], F[1] + (rabo && a == null ? onda(F[0]) : 0), t, FOGO[n], F[3], v + .06*Math.sin(t*5)); };
-  if (n === 'boitata' || tras) { fogo(); corpo(IMG[n]); } else { corpo(IMG[n]); fogo(); }
+  chama(ctx, F[0], F[1] + (a == null ? onda(F[0]) : 0), t, FOGO[n], F[3], (a != null ? (pose === 'P' ? .15 : 0) : .12) + .06*Math.sin(t*5)); corpo(IMG[n]);
   if (hit) { ctx.globalAlpha *= .3; corpo(IMG[n + '_w']); }   // acerto: um véu branco leve por cima, sem apagar o desenho
   ctx.restore();
-  if (n === 'mula') fagulhas(ctx, WT, o.x + mir*(F[0] - ax)*s*giro, o.y + (F[1] - ay - 16*voo)*s - 14*(o.k || 1), t, o.k || 1, mir*(1 + corre), o.alpha ?? 1);
+}
+// ---- Mula sem cabeça ----
+// rumo em passos de 22,5 graus: 0 de frente, 4 de lado, 8 de costas; negativo é para a esquerda (espelho). A 7 não tem desenho: fica a 6 e troca no meio do caminho.
+const RUMO = { front:0, qfront_r:2, right:4, qback_r:6, back:8, qback_l:-6, left:-4, qfront_l:-2 };
+const MULA = { vira:.075, viraGalope:.05, arranca:.1, passo:78/30.3, galope:88/30.3, sombra:[30, 34, 40, 43, 44, 43, 40, 34, 30] };   // vira: s por passo do giro, no máximo (a curva da estrada costuma ser mais lenta); arranca: s recolhendo as patas antes do galope; passo e galope: caminho de um ciclo (o relógio lt anda 1 a cada 30,3 px)
+// no portão ela dá as costas para ele: o coice é com as patas de trás
+// o rumo segue o ângulo da estrada (o.ang) aos poucos, não a vista de 45 graus: a curva passa por todos os desenhos
+function rumo(o) { const r = RUMO[o.view] ?? 4, alvo = o.atk != null ? (r > 0 ? r - 8 : r + 8) : o.ang != null ? ((90 - o.ang*180/Math.PI)/22.5 + 40) % 16 - 8 : r; if (!o.ref) return [alvo, false, alvo < 0 ? -1 : 1];
+  const z = o.ref.rumo || (o.ref.rumo = { a:alvo, t:o.tempo, lado:alvo < 0 ? -1 : 1, v:null }), d = (alvo - z.a + 24) % 16 - 8, p = Math.max(0, Math.min(.1, o.tempo - z.t))/(o.corre > 0 ? MULA.viraGalope : MULA.vira);
+  z.t = o.tempo; z.a = Math.abs(d) <= p ? alvo : z.a + Math.sign(d)*p; if (z.a > 8) z.a -= 16; else if (z.a <= -8) z.a += 16; if (Math.abs(z.a) >= 1 && Math.abs(z.a) <= 7) { const l = Math.sign(z.a); z.lado = l; } return [z.a, Math.abs((alvo - z.a + 24) % 16 - 8) > .3, z.lado]; }
+// largura do corpo, avanço do pescoço e altura em cada vista. Entre duas vistas o desenho estica e se inclina até a medida do meio do caminho: a troca não dá salto
+const MEDIDA = [], medida = v => MEDIDA[v] || (MEDIDA[v] = v === 7 ? [medida(6), medida(8)].reduce((a, b) => a.map((n, i) => (n + b[i])/2)) : (I => [I[2], I[6][0] - I[4], I[5] - I[6][1]])(J.mula[v + '_0'])), entre = a => { const i = Math.min(7, Math.floor(a)), k = a - i, A = medida(i), B = medida(i + 1); return A.map((n, j) => n + (B[j] - n)*k); };
+// a chama do pescoço: 3 tamanhos (nivel 0, 1, 2), um pulo quando cresce, e some quando o gelo apaga
+const CHAMA_M = [['chama', '', .9], ['mulafogo', 'M', .88], ['mulafogo', 'G', .97]];
+// (x, y): base no mundo já com a escala s; dir: para que lado ela olha. O fogo é puxado pelo movimento: fica para trás quando ela anda ou vira, passa um pouco do ponto e volta
+function fogoMula(ctx, o, F, t, x, y, s, dir, pesc) { const n = o.nivel || 0, z = o.ref ? o.ref.fogoZ || (o.ref.fogoZ = { n, k:o.apagada ? 0 : 1, t:o.tempo, pulo:-9, c:o.carga || 0, x:o.x + x, y:o.y + y, l:0, vl:0 }) : null; let k = 1, q = n, l = 0;
+  if (z) { const dt = Math.max(0, Math.min(.1, o.tempo - z.t)); z.t = o.tempo; if ((o.carga || 0) > z.c || n > z.n) z.pulo = o.tempo; z.c = o.carga || 0;
+    if (dt > 0) { const vx = (o.x + x - z.x)/dt; z.x = o.x + x; const alvo = Math.abs(vx) > 900 ? z.l : Math.max(-.34, Math.min(.34, -vx*.0021)); for (let i = 0; i < 4; i++) { z.vl += ((alvo - z.l)*120 - z.vl*13)*dt/4; z.l += z.vl*dt/4; } } l = z.l;
+    if (o.apagada) z.k = Math.max(0, z.k - dt*6); else { z.n = n; z.k = Math.min(1, z.k + dt*3); } q = z.n; const e = o.tempo - z.pulo; k = z.k*(1 + .3*Math.exp(-5*e)*Math.cos(9*e)); }
+  if (o.aviso != null) k *= 1 + .45*o.aviso + .05*Math.sin(t*40);
+  if (k > .06 && F) { const [f, pre, tam] = CHAMA_M[q]; if (o.teto != null && q) { const alt = i => { const [f, p, m] = CHAMA_M[i]; return J[f][p + '0'][5]*m; }; k *= Math.min(1, Math.max(alt(0)/alt(q), (o.teto - pesc)/(alt(q)*s))); }   // debaixo dos botões do alto a chama não passa do tamanho da menor
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir*s, s); chamaMula(ctx, t, tam*k, F, -dir*l + .04*Math.sin(t*5), f, pre); ctx.restore(); } }
+// a chama da Mula sobe reta: só a base acompanha a inclinação do corte (em colunas, esticando de baixo para cima), em vez de o fogo inteiro entortar junto. vento: quanto o topo vai para trás
+function chamaMula(ctx, t, k, F, vento, f, pre) { const I = J[f][pre + Math.floor(((t*12) % 8 + 8) % 8)], ang = Math.min(34, F[3]), tan = Math.tan(ang*Math.PI/180), meia = F[2]*.55/k, L = 3;
+  ctx.save(); ctx.rotate(Math.max(0, F[3] - 34)*.55*Math.PI/180); ctx.transform(1, 0, vento, 1, 0, 0); ctx.scale(k*(1 + .5*Math.abs(vento)), k*(1 + .05*Math.sin(t*9)));
+  for (let x = 0; x < I[2]; x += L) { const w = Math.min(L, I[2] - x), dy = tan*Math.max(-meia, Math.min(meia, x + w/2 - I[4])); ctx.drawImage(IMG[f], I[0] + x, I[1], w, I[3], x - I[4], -I[5], w + (x + w < I[2] ? .5 : 0), I[3]*(I[5] + dy)/I[5]); }
+  ctx.restore(); }
+// ---- efeitos soltos da Mula (mulaefeitos.png, N px da folha por unidade do mapa) ----
+const NE = 1.3, solto = (ctx, n, x, y, kx, ky = Math.abs(kx), gira = 0) => { const I = J.mulaefeitos[n]; ctx.save(); ctx.translate(x, y); if (gira) ctx.rotate(gira); ctx.scale(kx/NE, ky/NE); ctx.drawImage(IMG.mulaefeitos, I[0], I[1], I[2], I[3], -I[4], -I[5], I[2], I[3]); ctx.restore(); };
+const calor = (ctx, x, y, rx, ry, a) => { const I = J.mulaefeitos.H; ctx.save(); ctx.globalAlpha *= a; ctx.drawImage(IMG.mulaefeitos, I[0], I[1], I[2], I[3], x - rx, y - ry, 2*rx, 2*ry); ctx.restore(); };
+// a explosão: a onda nasce nas patas e corre rente ao chão até o raio, freando; depois o anel se rompe e cada pedaço encolhe no seu tempo. O fogo é sempre cheio.
+// lado: -1 a metade de trás do anel (vai antes do corpo); 1 a 3, faixas da metade da frente, de cima para baixo: cada uma entra na fila pelo seu chão, e torre ou monstro no meio fica na frente do fogo de trás e atrás do da frente
+const ONDA = { abre:.32, rompe:.34, some:.9 }, FAIXA = [0, .35, .7, 2];
+function explosao(ctx, f, lado) { if (!pronto || f.t >= ONDA.some) return; const E = J.mulaefeitos; ctx.save(); ctx.translate(f.x, f.y - 10);
+  if (f.t < ONDA.rompe) { const R = f.r*(.14 + .86*(1 - (1 - cl(f.t/ONDA.abre)) ** 1.8)); let i = 0; while (i < 3 && R > Math.sqrt(E['O' + i][6]*E['O' + (i + 1)][6])) i++;
+    if (i || lado < 0) { if (i) { const h = R*.87, y0 = lado < 0 ? -400 : h*FAIXA[lado - 1] - 1;   /* 1 de sobra: sem risco entre as faixas */ ctx.beginPath(); ctx.rect(-400, y0, 800, (lado < 0 ? 0 : h*FAIXA[lado]) - y0); ctx.clip(); } solto(ctx, 'O' + i, 0, 0, R/E['O' + i][6]); } }
+  else { const e = f.t - ONDA.rompe; for (let i = 0; E['Q' + i]; i++) { const [,,,,,, x, y] = E['Q' + i], q = e/(.18 + .36*rnd(i + 3)), k = f.r/170*1.5*(1 - q*q); if (q >= .92 || (y < 0 ? -1 : y < 148*.35 ? 1 : y < 148*.7 ? 2 : 3) !== lado) continue; const px = x*f.r/170*(1 + .1*e), py = y*f.r/170*(1 + .1*e); solto(ctx, 'Q' + i, px, py, k);
+      const I = J.mulafogo['M' + Math.floor(f.t*12 + i*3) % 8], h = (.34 - .012*i)*(1 - q*q)*(.75 + .4*rnd(i + 60)); ctx.save(); ctx.translate(px, py); ctx.scale(i % 2 ? h : -h, h); ctx.drawImage(IMG.mulafogo, I[0], I[1], I[2], I[3], -I[4], -I[5], I[2], I[3]); ctx.restore(); } }
+  ctx.restore(); }
+// foco que fica queimando no chão: k tamanho, m espelho, fase; no fim encolhe e solta um fio de fumaça
+const FOCO_FUMO = .9;
+function foco(ctx, f) { if (!pronto || f.t < 0) return; const v = Math.min(1, f.t/.16)*cl((f.dur - f.t)/.55), I = J.mulafogo[(f.fase % 1 < .5 ? 'M' : 'G') + Math.floor((f.t*11 + f.fase*8) % 8)];
+  if (v > .05) { calor(ctx, f.x, f.y, 34*f.k*2.4*v, 17*f.k*2.4*v, .55); const h = f.k*v*(1 + .1*Math.sin(f.t*9 + f.fase*20)); ctx.save(); ctx.translate(f.x, f.y); ctx.transform(1, 0, .1*Math.sin(f.t*4 + f.fase*9), 1, 0, 0); ctx.scale(f.m*f.k*(.5 + .5*v), h); ctx.drawImage(IMG.mulafogo, I[0], I[1], I[2], I[3], -I[4], -I[5], I[2], I[3]); ctx.restore(); }
+  for (let i = 0; i < 3; i++) { const q = (f.t - f.dur + .5 - i*.16)/FOCO_FUMO; if (q > 0 && q < 1) tufo(ctx, FUMO, 5 + i % 3, f.x + f.m*(3 + 9*q) + 3*Math.sin(q*5 + i), f.y - 10 - 46*q, f.m*(.1 + .22*q)*(.7 + f.k), .5*Math.min(1, q*5)*(1 - q)); } }
+// poeira: a arte é branca; cada cor de chão vira uma folha guardada, pintada uma vez
+const FUMO = '#6d625a', TINTA = {}; function tinta(cor) { if (TINTA[cor]) return TINTA[cor]; const c = document.createElement('canvas'), A = [0, 1, 2, 3, 4, 5, 6, 7].map(i => J.mulaefeitos['A' + i]), X = []; c.width = A.reduce((n, a) => { X.push(n); return n + a[2] + 2; }, 0); c.height = Math.max(...A.map(a => a[3])); const g = c.getContext('2d');
+  A.forEach((a, i) => g.drawImage(IMG.mulaefeitos, a[0], a[1], a[2], a[3], X[i], 0, a[2], a[3])); g.globalCompositeOperation = 'source-in'; g.fillStyle = cor; g.fillRect(0, 0, c.width, c.height); return TINTA[cor] = { c, X, A }; }
+function tufo(ctx, cor, i, x, y, k, a) { const { c, X, A } = tinta(cor), I = A[i]; ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y); ctx.scale(k, Math.abs(k)); ctx.drawImage(c, X[i], 0, I[2], I[3], -I[4], -I[5], I[2], I[3]); ctx.restore(); }
+// um tufo: nasce no casco varrido para trás (m), cresce, abre em nuvem e some
+function poeira(ctx, p) { if (!pronto) return; const q = p.t/p.dur, e = 1 - (1 - q) ** 2, k = p.k*(.45 + .75*e), a = Math.min(1, p.t/.04)*(p.a ?? 1), v = cl((q - .22)/.4);
+  if (v < 1) tufo(ctx, p.cor, Math.min(3, Math.floor(q*7)), p.x, p.y, p.m*k, a*(1 - v)); if (v > 0) tufo(ctx, p.cor, Math.min(7, 4 + Math.floor((q - .22)*5.2)), p.x + p.m*8*k, p.y - 20*k, p.m*k*(.75 + .4*e), a*v*(1 - q*q)); }
+// quais cascos tocaram o chão desde a última vez: 1 os da frente, -1 os de trás, 0 um de cada par (passo), null nenhum
+function pisa(o, lt, corre, k) { const gal = corre && o.galope0 != null, f = gal ? (lt - o.galope0)/(MULA.galope*k) : lt/(MULA.passo*k), n = Math.floor(f*2 + (gal ? .5 : 0)), antes = o.pisaG === gal ? o.pisaN : null; o.pisaG = gal; o.pisaN = n; return antes == null || n === antes ? null : gal ? (n % 2 ? 1 : -1) : 0; }
+// o aviso no chão, embaixo de todos: o calor cresce até o alcance de verdade (a mesma conta da explosão, ALCANCE_Y no index.html)
+function aviso(ctx, x, y, r, ry, k, t) { if (!pronto) return; const e = 1 - (1 - cl(k/.2)) ** 3; calor(ctx, x, y, r*e, ry*e, Math.min(1, .55 + .45*k)*(1 - .12*Math.abs(Math.sin(t*(7 + 9*k))))); }
+// torre que a explosão vai pegar: o pé esquenta (frente = false, antes dela) e solta brasas (depois dela)
+function marca(ctx, x, y, k, t, frente) { if (!pronto) return; if (!frente) { calor(ctx, x, y + 6, 74, 47, k); return; }
+  for (let i = 0; i < 6; i++) { const q = (t*1.5 + rnd(i)) % 1; solto(ctx, 'B' + i % 4, x + (rnd(i + 9) - .5)*96 + 5*Math.sin(q*6 + i), y + 18 - 74*q, 1.1*k*Math.sin(Math.PI*Math.min(1, .15 + q*.85)), undefined, q*2 + i); } }
+// no aviso, as brasas saem do chão e são puxadas para a chama, em (hx, hy)
+function puxadas(ctx, r, ry, hx, hy, av, t) { const n = 8 + Math.round(14*av); for (let i = 0; i < n; i++) { const v = t*(1.5 + .7*av) + rnd(i + 40), q = v % 1, s = Math.floor(v)*31 + i, a = 2*Math.PI*rnd(s), d = .35 + .6*rnd(s + 7), e = q*q*(.6 + .4*q), x0 = Math.cos(a)*r*d, y0 = Math.sin(a)*ry*d, sobe = 26*Math.sin(Math.PI*q);
+    solto(ctx, 'B' + i % 4, x0 + (hx - x0)*e - Math.sin(a)*14*Math.sin(Math.PI*q), y0 + (hy - y0)*e - sobe, (.7 + .7*rnd(s + 3))*Math.min(1, q*6)*(1 - .5*e), undefined, a + q*4); } }
+function mula(ctx, WT, o) {
+  const s = escala('mula', o.k), [rm, gira, lado] = rumo(o), t = o.vivo ?? o.lt, a = o.atk, dispara = a == null && o.corre > 0, salta = o.aviso != null || o.baque != null, r = o.ref, ab = Math.abs(rm), z = r && r.rumo;
+  let corre = dispara && (!r || !!(o.pulos ?? 1) && !r.galFim), v = Math.round(ab), mir = rm < 0 ? -1 : 1; if (z) { if (z.v != null && Math.abs(ab - z.v) < .62) v = z.v; else z.v = v; }   // na divisa entre duas vistas fica na de antes: não pisca
+  if (v === 7) { const q = z || {}; v = q.sete = ab < 6.8 ? 6 : ab > 7.2 ? 8 : q.sete || (ab < 7 ? 6 : 8); }   // a 7 não tem desenho: fica a vizinha
+  const ciclo = (p, de = 0) => (((o.lt - de)/(p*(o.k || 1))) % 1 + 1) % 1, gf = (() => { if (!r) return ciclo(MULA.galope); if (!dispara) r.galFim = false; if (corre && r.galope0 != null && (o.lt - r.galope0)/(MULA.galope*(o.k || 1)) >= .75 + (o.pulos ?? 1)) { corre = false; r.galFim = true; } if (!corre) r.galope0 = r.corre0 = null; else { r.corre0 ??= o.tempo; if (o.tempo - r.corre0 < MULA.arranca) r.galope0 = o.lt - MULA.galope*(o.k || 1)*.75; } return ciclo(MULA.galope, r.galope0 || 0); })(), wf = ciclo(MULA.passo), tres = () => { if (v === 0 || v === 8) mir = lado; v = ab < 2.8 ? 2 : ab < 5.2 ? 4 : 6; }; let pose, voo = 0, trote = 0, gal = false;
+  const fria = o.apagada && a == null && !salta && (!r || (r.fogoZ && r.fogoZ.k < .06));
+  if (r && o.tempo - r.golpeT < .12 && a == null && !salta && !gira && !corre && !(o.tempo - r.danoT < 2.5)) r.danoT = o.tempo;   // leva um tranco de vez em quando: a cada tiro, ela nunca andaria
+  if (salta) { tres(); pose = o.baque != null ? (o.baque < .07 ? 'R0' : 'D') : o.aviso < .1 ? 'R0' : 'R1'; }   // empina para explodir e trava as patas ao cair
+  else if (a != null) { if (gira) pose = '0'; else { tres(); pose = a < .2 || a >= .8 ? '0' : a < GOLPE.arma || a >= .72 ? 'C0' : 'C1'; } }   // junta as patas de trás e dá o coice
+  else if (fria) { tres(); pose = 'A' + Math.floor(wf*8); }   // sem fogo: pescoço caído
+  else if (corre && r && o.tempo - r.corre0 < MULA.arranca) { tres(); mir = lado; pose = 'R0'; }   // do passo para o galope: recolhe as patas da frente e arranca
+  else if (corre) { gal = true; tres(); pose = 'G' + Math.floor(gf*4); voo = Math.max(0, Math.cos(2*Math.PI*(gf - .125))); }   // descendo ou subindo reto ela galopa de 3/4
+  else if (r && o.tempo - r.galT < MULA.arranca) { tres(); pose = 'R0'; }   // do galope para o trote: junta as patas antes de pisar
+  else if (r && !gira && !dispara && o.tempo - r.danoT < .16) { tres(); pose = 'D'; }
+  else pose = 'P' + Math.floor(wf*8);   // na disparada, onde não cabe um galope inteiro, é o mesmo passo, no ritmo da velocidade e com o corpo pulando
+  if (r) { if (gal) r.galT = o.tempo; const q = r.trota || (r.trota = { a:0, t:o.tempo }), alvo = dispara && !corre ? 1 : 0; q.a += Math.sign(alvo - q.a)*Math.min(Math.abs(alvo - q.a), Math.max(0, o.tempo - q.t)/.2); q.t = o.tempo; trote = pose[0] === 'P' ? q.a*Math.abs(Math.sin(2*Math.PI*wf)) : 0; }
+  const [sx, sy, W, H, ax, ay, F] = J.mula[v + '_' + pose], tras = v > 4, solta = pose[0] === 'P' || gal || pose[0] === 'A', aq = gal || pose[0] === 'A' ? Math.max(2, Math.min(6, ab)) : ab;
+  let kx = 1, ky = 1, c = 0; if (solta) { const Q = entre(aq), V = medida(v); kx = Q[0]/V[0]; if (pose[0] === 'P') { ky = Q[2]/V[2]; c = (kx*V[1] - Q[1])/V[2]; } }   // a medida do meio do caminho entre duas vistas
+  ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
+  ctx.save(); ctx.translate(0, (o.salto || 0) - 7); const sv = Math.min(7, Math.floor(ab)); Sombra.chao(ctx, (MULA.sombra[sv] + (MULA.sombra[sv + 1] - MULA.sombra[sv])*(ab - sv) + (gal ? 6 - 5*voo : 0))*(o.k || 1), o.salto || 0, (o.alpha ?? 1)*(o.baque != null ? Math.max(0, Math.min(1, (o.baque - .08)/.15)) : 1), v < 2 || v > 6 ? .55 : .4); ctx.restore();
+  ctx.save(); ctx.globalAlpha = o.alpha ?? 1; ctx.scale(mir*s, s);
+  if (salta) { if (o.baque != null) { const b = Math.exp(-7*o.baque); ctx.scale(1 + .07*b, 1 - .09*b); } else ctx.translate(2.5*o.aviso*Math.sin(t*55), 0); }   // treme cada vez mais e bate no chão
+  else if (a != null) { if (pose === 'C1') { const b = Math.exp(-6*(a - GOLPE.arma)/.26); ctx.translate(-9*b, 0); ctx.scale(1 + .06*b, 1 - .04*b); } else if (pose === 'C0' && a < GOLPE.arma) { const b = Math.sin(Math.PI*cl((a - .2)/.2)); ctx.scale(1 + .03*b, 1 - .05*b); } }
+  else if (gal) { ctx.translate(0, -14*voo); ctx.rotate(.05*Math.sin(2*Math.PI*(gf - .125))); }
+  else if (pose === 'D') ctx.translate(-5, 0);
+  else ctx.translate(0, -2*Math.abs(Math.sin(2*Math.PI*wf)) - 9*trote);
+  const Q = NITIDEZ.mula, base = F && ctx.getTransform(), corpo = () => { ctx.save(); ctx.transform(kx, 0, c, ky, 0, 0); ctx.drawImage(IMG.mula, sx, sy, W*Q, H*Q, -ax, -ay, W, H); ctx.restore(); };
+  // onde o corte do pescoço cai no mundo, já com o giro, o pulo e o esticão: a chama é desenhada de pé a partir dali
+  let hx = 0, hy = 0; if (F) { const p = WT.inverse().multiply(base).transformPoint(new DOMPoint(kx*(F[0] - ax) + c*(F[1] - ay), ky*(F[1] - ay))); hx = p.x - o.x; hy = p.y - o.y; }
+  const fogo = () => { if (!F) return; ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); fogoMula(ctx, o, F, t, hx, hy, s, mir, -hy); ctx.restore(); };
+  if (tras) { fogo(); corpo(); } else { corpo(); fogo(); }
+  ctx.restore(); if (o.aviso != null && o.raio) puxadas(ctx, o.raio, o.raioY, hx, hy - 30, o.aviso, t); ctx.restore();
 }
 // fagulhas que se soltam da chama, sobem e apagam (sem guardar nada: a posição sai do tempo)
 function fagulhas(ctx, WT, x, y, t, k, vento, alpha) { ctx.save(); ctx.setTransform(WT); ctx.globalAlpha = alpha;
   for (let i = 0; i < 5; i++) { const f = (t*.9 + i/5) % 1, q = Math.floor(t*.9 + i/5)*7 + i, r = 2.6*k*(1 - f); if (r < .6) continue;
     ctx.fillStyle = f < .5 ? '#ffb02e' : '#ef5a22'; ctx.beginPath(); ctx.arc(x + (rnd(q) - .5)*34*k - vento*16*f + 5*Math.sin(f*8 + i), y - 14*k - f*52*k, r, 0, 7); ctx.fill(); }
   ctx.restore(); }
-// o: { ref (o monstro, guarda o giro), tempo (s, relógio do giro), vivo (s, relógio do fogo: para quando o monstro está congelado), kind, x, y (pés no mundo), view, lt (passos), flash, alpha, die (0..1 ou null), atk (0..1 ou null), corre (0..1), k (tamanho extra) }
+// o: { ref (o monstro, guarda o giro), tempo (s, relógio do giro), vivo (s, relógio do fogo: para quando o monstro está congelado), kind, x, y (pés no mundo), view, lt (passos), alpha, die (0..1 ou null), atk (0..1 ou null), corre (0..1), k (tamanho extra); só a mula: ref.golpeT (hora do último golpe, para o tranco), nivel (0 a 2) e carga da chama, apagada, aviso (0..1 ou null), baque (s ou null), raio e raioY da explosão (0 = não desenha as brasas do aviso), ang (rumo da estrada, em radianos), teto (altura livre acima dos pés até os botões) }
+// lado da queda (1 direita, -1 espelho): a Mula cai para onde estava virada, que no portão é o contrário da vista; os outros seguem a vista
+const ladoMorte = o => o.kind === 'mula' && o.ref && o.ref.rumo ? o.ref.rumo.lado : vista(o.kind, o.view)[1];
 function chefe(ctx, WT, o) {
   if (!pronto) { ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); Sombra.chao(ctx, 40, 0, o.alpha ?? 1, .4); ctx.restore(); return; }
-  if (o.die != null) return morte(ctx, WT, o, vista(o.kind, o.view)[1], o.die);
-  return o.kind === 'curupira' ? curupira(ctx, WT, o) : folha(ctx, WT, o);
+  if (o.die != null) return morte(ctx, WT, o, ladoMorte(o), o.die);
+  return o.kind === 'curupira' ? curupira(ctx, WT, o) : o.kind === 'mula' ? mula(ctx, WT, o) : folha(ctx, WT, o);
 }
 // curupira andando: as pernas já vêm desenhadas quadro a quadro (ferramentas/pernas_curupira.py), com o pé SEMPRE virado para trás, reto no chão e sem patinar. Aqui só se escolhe o quadro de cada uma.
 const QUAL_LONGE = { right:0, qback:0, qfront:1 }, CABELO = 66;   // QUAL_LONGE: perna que fica atrás; CABELO: altura do fogo que balança, em px da folha
@@ -112,23 +204,24 @@ function curupira(ctx, WT, o) {
 // depois a nuvem opaca cobre o corpo caído, ele sai de uma vez por baixo dela e a nuvem se desfaz.
 const MORTE = { m1:.1, m2:.22, nuvem:.34 };
 function morte(ctx, WT, o, mir, die) {
-  const n = o.kind, s = escala(n, o.k), q = die < MORTE.m1 ? 0 : die < MORTE.m2 ? 1 : 2, M = i => { const [x, y, w, h, ax, ay, F] = J[n]['m' + i]; return { x, y, w, h, ax, ay, F }; }, I = M(q);
-  const pinta = b => ctx.drawImage(IMG[n + b], I.x, I.y, I.w, I.h, 0, 0, I.w, I.h);
+  const n = o.kind, s = escala(n, o.k), q = die < MORTE.m1 && !o.apagada ? 0 : die < MORTE.m2 ? 1 : 2, M = i => { const [x, y, w, h, ax, ay, F] = J[n]['m' + i]; return { x, y, w, h, ax, ay, F }; }, I = M(q);
+  const Q = NITIDEZ[n] || 1, pinta = b => { const v = b && n === 'mula'; ctx.drawImage(v ? veu(I.x, I.y, I.w*Q, I.h*Q) : IMG[n + b], v ? 0 : I.x, v ? 0 : I.y, I.w*Q, I.h*Q, 0, 0, I.w, I.h); };
   const kn = (die - MORTE.nuvem)/(1 - MORTE.nuvem), some = kn > .13;   // a nuvem cresce na frente do corpo caído por uns 4 quadros; o corpo sai quando o miolo já o cobre
   if (!some) { ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
     ctx.save(); ctx.translate(q === 2 ? mir*(I.w/2 - I.ax)*s : 0, -7); Sombra.chao(ctx, Math.max(34, s*I.w*.43), 0, o.alpha ?? 1, .3); ctx.restore();
     ctx.globalAlpha = o.alpha ?? 1;
     const tranco = q === 0 ? -10*Math.sin(Math.PI*cl(die/MORTE.m1)) : 0;   // o golpe empurra o chefão para trás
     ctx.scale(mir*s, s); ctx.translate(tranco, q === 1 ? 4*(1 - cl((die - MORTE.m1)/.04)) : 0); ctx.translate(-I.ax, -I.ay);
-    if (I.F) { const k = FOGO[n]*(1 - cl(die/MORTE.m2)*.85), fogo = () => chama(ctx, I.F[0], I.F[1], die*1.8, k, I.F[3], .25); if (n === 'mula') { pinta(''); fogo(); } else { fogo(); pinta(''); } } else pinta('');   // o fogo vai apagando
+    if (I.F) { const some = 1 - cl(die/(n === 'mula' ? MORTE.m1 : MORTE.m2))*.85, [f, pre, tam] = n === 'mula' ? CHAMA_M[o.nivel || 0] : ['chama', '', FOGO[n]], fogo = () => { if (o.apagada) return; if (n !== 'mula') return chama(ctx, I.F[0], I.F[1], die*1.8, tam*some, I.F[3], .25, f, pre); ctx.save(); ctx.translate(I.F[0], I.F[1]); chamaMula(ctx, die*1.8, tam*some, I.F, .2, f, pre); ctx.restore(); }; if (n === 'mula') { pinta(''); fogo(); } else { fogo(); pinta(''); } } else pinta('');   // o fogo vai apagando
     if (die < .05) { ctx.globalAlpha *= .35; pinta('_w'); }   // clarão do golpe final
     ctx.restore(); }
-  if (kn > 0) { const I2 = M(2), alt = Math.max(64, s*I2.h*1.35); fumaca(ctx, WT, o.x + mir*(I2.w/2 - I2.ax)*s, o.y, kn, Math.max(s*I2.w*.7, alt*.55), alt); }
+  if (kn > 0) { const I2 = M(2), alt = Math.max(64, s*I2.h*1.35); fumaca(ctx, WT, o.x + mir*(I2.w/2 - I2.ax)*s, o.y, kn, Math.max(s*I2.w*(n === 'mula' ? .82 : .7), alt*.55), alt); }
 }
 // ponto da cabeça/chama no mundo (de onde sai o olhar de fogo e o assovio)
-const HEAD = { mula:{ qfront:[.84, -.12], right:[.89, -.12], qback:[.81, -.12] }, boitata:{ qfront:[.79, .24], right:[.88, .2], qback:[.78, .2] },
+const HEAD = { boitata:{ qfront:[.79, .24], right:[.88, .2], qback:[.78, .2] },
   curupira:{ qfront:[.42, .1], right:[.4, .1], qback:[.3, .1] } };
-function cabeca(o, nm, mir, giro = 1) { if (!pronto) return [o.x, o.y - 110]; const n = o.kind; if (!nm) [nm, mir] = vista(n, o.view); const s = escala(n, o.k), h = HEAD[n][nm], q = J[n][nm + (n === 'boitata' ? '_A' : '_0')], I = { w:q[2], ax:q[4], ay:q[5], top:0 };
+function cabeca(o, nm, mir, giro = 1) { if (!pronto) return [o.x, o.y - 110]; const n = o.kind; if (n === 'mula') { const r = RUMO[o.view] ?? 4, I = J.mula[Math.abs(r) + '_0'], s = escala(n, o.k); return [o.x + (r < 0 ? -1 : 1)*(I[6][0] - I[4])*s, o.y + (I[6][1] - I[5] - 30)*s]; }
+  if (!nm) [nm, mir] = vista(n, o.view); const s = escala(n, o.k), h = HEAD[n][nm], q = J[n][nm + (n === 'boitata' ? '_A' : '_0')], I = { w:q[2], ax:q[4], ay:q[5], top:0 };
   return [o.x + mir*(h[0]*I.w - I.ax)*s*giro, o.y + (I.top + h[1]*(I.ay - I.top) - I.ay)*s]; }
 // fumaça de morte: partículas com os 7 tufos desenhados no Gemini (opacos, com contorno). Um miolo de tufos grandes nasce junto e cobre o corpo,
 // uma coroa de médios abre para fora logo depois, e no fim tufos pequenos sobem soltos. Cada tufo cresce rápido, se afasta do centro, sobe,
@@ -156,5 +249,5 @@ function fumaca(ctx, WT, x, y, k, larg, alt) { ctx.save(); ctx.setTransform(WT);
     if (r < .8) continue; ctx.fillStyle = '#5a1a08'; ctx.beginPath(); ctx.arc(ex, ey, r + 1.2, 0, 7); ctx.fill();
     ctx.fillStyle = f < .6 ? '#ff9a2a' : '#e8501c'; ctx.beginPath(); ctx.arc(ex, ey, r, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(ex - r*.2, ey - r*.2, r*.45, 0, 7); ctx.fill(); }
   ctx.restore(); }
-return { load, chefe, cabeca, fumaca };
+return { load, chefe, ladoMorte, cabeca, fumaca, explosao, foco, poeira, pisa, aviso, marca, GALOPE:{ arranca:MULA.arranca, ciclo:MULA.galope }, X_DURA:ONDA.some, FOCO_FUMO };
 })();

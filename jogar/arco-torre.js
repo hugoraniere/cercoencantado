@@ -72,7 +72,7 @@ const ArcoTorre = (() => {
     const [vx, vy] = origem(t), [ax, ay] = t.atk ? alvoXY(t.atk.target) : [vx + Math.cos(e.ang), vy + Math.sin(e.ang)], longe = Math.max(1, Math.hypot(ax - vx, ay - vy)); e.u = 0; e.cheio = 0; e.vel = 0;
     if (s) { const reta = Math.hypot(ax - s.x + s.vx*s.dist, ay - s.y + s.vy*s.dist); s.grande = { x:vx, y:vy, vx:(ax - vx)/longe, vy:(ay - vy)/longe, k:reta > 40 && t.atk ? Math.max(.6, Math.min(1.4, longe/reta)) : 1, curta:d.curta || 1 }; VOO.push(s); }
     const [x, y] = mundo(t, d, e.f, d.eixo), c = Math.cos(e.ang), n = Math.sin(e.ang);   // dois sopros de poeira junto às rodas da frente, um de cada lado: a menina fica atrás do carrinho
-    for (const l of [-1, 1]) S.fx.push({ kind:'poeira', x:e.k === 3 ? x + e.f*(9 + l*10) : e.k === 4 ? x + l*41 : x + c*17 - n*l*19, y:e.k === 3 ? y + 2 - l*5 : y + n*4 + c*l*7 + (e.k === 4 ? 0 : 7), t:0, tam:.24 }); }
+    for (const l of [-1, 1]) S.fx.push(noPe({ kind:'poeira', x:e.k === 3 ? x + e.f*(9 + l*10) : e.k === 4 ? x + l*41 : x + c*17 - n*l*19, y:e.k === 3 ? y + 2 - l*5 : y + n*4 + c*l*7 + (e.k === 4 ? 0 : 7), t:0, tam:.24 }, SPOTS[t.spot][1] + 10)); }
 
   // ---- desenho ----
   const fim = (ctx, n, x, y) => { const c = ARCO_PECAS[n]; ctx.drawImage(PC[n], c[0] + (x || 0), c[1] + (y || 0)); };
@@ -141,7 +141,7 @@ const ArcoTorre = (() => {
   // fim do voo: a ponta crava no chão, levanta poeira, a flecha treme e some
   const CRAVA = 1.1;
   function chao(ctx) { for (let i = VOO.length; i--;) { const s = VOO[i]; if (!s.done && S.shots.includes(s)) continue; VOO.splice(i, 1); if (!S.shots.length && S.time < .1) continue; const g = s.grande, p = onde2(s), a = Math.atan2(g.vy, g.vx), x = p[0] + g.vx*12, y = p[1] + g.vy*8 + 15;
-      CRAVADAS.push({ x, y, a, t:S.time }); S.fx.push({ kind:'poeira', x, y, t:0, tam:.7 }, { kind:'lasca', x, y:y - 3, t:0, n:5 }); S.shake = Math.max(S.shake || 0, .06); }
+      CRAVADAS.push({ x, y, a, t:S.time }); S.fx.push(noPe({ kind:'poeira', x, y, t:0, tam:.7 }, y), noPe({ kind:'lasca', x, y:y - 3, t:0, n:5 }, y)); S.shake = Math.max(S.shake || 0, .06); }
     for (let i = CRAVADAS.length; i--;) { const q = CRAVADAS[i], u = S.time - q.t; if (u > CRAVA || u < 0) { CRAVADAS.splice(i, 1); continue; }
       const w = FLECHA.comp*E*1.22, lado = Math.cos(q.a) >= 0 ? 1 : -1, ang = Math.PI/2 - lado*(.55 + .25*Math.abs(Math.cos(q.a))) + lado*.12*Math.sin(u*48)*Math.exp(-u*7), some = cl1((CRAVA - u)/.25), fundo = w*.8;
       ctx.save(); ctx.setTransform(WT); ctx.translate(q.x, q.y); Sombra.chao(ctx, 13*some, 0, 1, .4); ctx.beginPath(); ctx.rect(-90, -110, 180, 111); ctx.clip(); ctx.translate(0, (1 - some)*w*.7); ctx.rotate(ang); flecha(ctx, -fundo, 0, 0, w, 1, 1.1); ctx.restore(); } }

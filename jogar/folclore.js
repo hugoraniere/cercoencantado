@@ -207,7 +207,7 @@ const E1 = .135, E2 = .118;                             // escala do desenho par
 const NV = ['', '_2', '_3'], KN = [1, 655/588*1.25, 655/622*1.6], nivel = tr => ((tr && tr.tier) || 1) - 1;   // Ipupiara maior em cada nível (mesmas medidas do vídeo aprovado)
 let J = null, pronto = false;                           // J: funções do jogo (at, hurt, velK, PASSO, SFX)
 const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(src); i.src = src; });
-async function load(dir, jogo) { J = jogo; if (typeof Reacoes === 'undefined') await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'reacoes.js?v=1'; s.onload = ok; s.onerror = () => no(s.src); document.head.appendChild(s); }); const fx = dir.replace('folclore/', 'fx/'), serie = (n, q) => Promise.all([...Array(q).keys()].map(i => img(`${fx}${n}${i}.png?v=3`)));
+async function load(dir, jogo) { J = jogo; if (typeof Reacoes === 'undefined') await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'reacoes.js?v=2'; s.onload = ok; s.onerror = () => no(s.src); document.head.appendChild(s); }); const fx = dir.replace('folclore/', 'fx/'), serie = (n, q) => Promise.all([...Array(q).keys()].map(i => img(`${fx}${n}${i}.png?v=3`)));
   const [D, a, tufos, chamas] = await Promise.all([fetch(dir + 'folclore.json?v=3').then(r => r.json()), img(dir + 'corposeco.webp?v=2'), serie('tufo', 7), serie('chama', 4)]);
     const q = corta(a, D.corposeco.atlas); CorpoSeco.carrega(D.corposeco, q); CorpoFx.carrega(tufos, chamas, q); IPU = D.ipupiara; BASE = dir; await Reacoes.load(fx + 'estados/'); pronto = true;
   // o Ipupiara só entra a partir da 3ª fase: a folha dele não segura o começo, e a onda que o traz espera por ela (veio). Dentro de iframe (testes, revisor) tudo chega antes, como sempre
@@ -216,7 +216,14 @@ const corta = (im, A) => n => { const [x, y, w, h] = A[n], c = document.createEl
 // folhas do Ipupiara: 1 = nível 1 e o que todos usam (água, respingos); 2 = níveis 2 e 3, pedida só se um deles aparecer (até chegar, ele usa o desenho do nível 1 no tamanho dele)
 const FOLHAS = { 1:'ipupiara.webp?v=3', 2:'ipupiara_23.webp?v=1' }, PEDIDA = {}, QUER = {}, VEIO = new Set(), maior = n => /^(?:[fpc]\d+|pose_.+|fx_(?:crista|cabeca))_[23](?:_|$)/.test(n);
 let IPU = null, BASE = '';
-function pede(f) { return PEDIDA[f] ||= img(BASE + FOLHAS[f]).then(im => { Ipupiara.carrega(IPU, corta(im, IPU.atlas), Object.keys(IPU.atlas).filter(n => maior(n) === (f === 2))); if (f === 1) vulto(0); VEIO.add(f); }).catch(e => { delete PEDIDA[f]; throw e; }); }
+// a folha é cortada aos poucos, poucas peças por quadro: de uma vez travava o jogo por mais de um décimo de segundo. Só entra em VEIO (e a onda só libera) com tudo cortado.
+// Dentro de iframe (testes, revisor) e com a aba escondida não há quadro para travar: corta direto
+const LOTE = 4, FOLGA = 6;   // no máximo tantas peças por quadro, e para antes se passar de tantos ms
+const outroQuadro = () => window.parent !== window || document.hidden ? null : new Promise(ok => { requestAnimationFrame(() => setTimeout(ok)); setTimeout(ok, 100); });
+async function cortaEmLotes(im, f) { const c = corta(im, IPU.atlas), L = Object.keys(IPU.atlas).filter(n => maior(n) === (f === 2)); await im.decode().catch(() => {});
+  for (let i = 0; i < L.length;) { await outroQuadro(); const ini = performance.now(); let q = 0; do Ipupiara.carrega(IPU, c, [L[i++]]); while (i < L.length && ++q < LOTE && performance.now() - ini < FOLGA); }
+  for (const n of f === 1 ? [0] : [1, 2]) { await outroQuadro(); vulto(n); } }
+function pede(f) { return PEDIDA[f] ||= img(BASE + FOLHAS[f]).then(im => cortaEmLotes(im, f)).then(() => { VEIO.add(f); }).catch(e => { delete PEDIDA[f]; throw e; }); }
 const quer = f => { if (!QUER[f]) { QUER[f] = true; Carga.insiste(() => pede(f)); } };
 // a arte deste monstro já chegou? (startWave espera; pedir de novo não baixa duas vezes)
 function veio(kind, tier) { if (kind !== 'ipupiara') return true; quer(1); if (tier > 1) quer(2); return VEIO.has(1) && (!(tier > 1) || VEIO.has(2)); }
@@ -277,15 +284,19 @@ function pega(x, y, r, S) { let m = null, d0 = 1; for (const tr of S.trolls) if 
 // ---- desenho ----
 const VE = new WeakMap(), sombra = (g, x, y, rx, alt, f) => { g.save(); g.translate(x, y); Sombra.chao(g, rx, alt, f); g.restore(); };
 function draw(g, WT, o) { if (!pronto) return; g.save(); g.setTransform(WT); g.globalAlpha = o.alpha ?? 1; const tr = o.ref || { kind:o.kind, state:'walk', ang:o.ang || 0, d:null }, lt = o.lt || 0; (o.kind === 'corposeco' ? seco : ipu)(g, o, tr, lt); g.restore(); }
+const ORDEM = ['c90', 'c67', 'c50', 'c25', 'p0', 'f22', 'f45', 'f67', 'f90'], RUMO = [-90, -67.5, -45, -22.5, 0, 22.5, 45, 67.5, 90], RUMOS = new WeakMap();   // vistas do Corpo-seco, das costas para a frente
 function seco(g, o, tr, lt) { const F = CorpoFx, K = CorpoSeco, a = tr.ang/G, q = { x:o.x, y:o.y + 4, s:E1, ang:a, cor:o.flash ? { w:.45 } : null }, s = tr.state; if (s === 'corpo' || s === 'ergue' || s === 'die') q.ang = tr.angQ ?? a;
   if (s === 'corpo') return tr.ct < K.CAI ? F.caindo(g, q, tr.ct) : F.deitado(g, q, tr.ct - K.CAI, tr.p, cl((tr.esp - ESPERA + .9)/.9));
   if (s === 'ergue') return F.levantando(g, q, Math.min(tr.t, K.LEV));
   if (s === 'die') { const t = tr.t; if (tr.fim === 'cinza') return F.fogo(g, q, Math.min(t, F.FOGO - .01), lt*J.PASSO/(K.veloc*E1*K.CICLO) + Math.min(t, 1)*.6); if (tr.fim === 'enterra') return F.enterrado(g, q, t);
     const u = t - K.CAI; return u < 0 ? F.caindo(g, q, t) : u < .8 ? F.deitado(g, q, u, u/.8) : F.enterrado(g, q, u - .8); }
   let c = a; if (tr.d != null) { const [x0, y0] = J.at(tr.d + 15), [x1, y1] = J.at(tr.d + 33); if (x0 !== x1 || y0 !== y1) c = a + cl(K.norma(Math.atan2(y1 - y0, x1 - x0)/G - a), -14, 14); }   // a cabeça vira um pouco antes do corpo
-  const bate = o.atk != null, P = K.anda({ ang:a, angC:c, fase:lt*(J ? J.PASSO : 30)/(K.veloc*E1*K.CICLO), forca:bate ? 0 : 1 });
+  // a cada troca de vista o corpo afina de leve e troca no ponto mais fino
+  const bate = o.atk != null; let ang = a, larg = 1; if (!bate && tr.d != null) { let h = RUMOS.get(tr); if (h == null || Math.abs(K.norma(a - h)) > 24) RUMOS.set(tr, h = Math.round(a/22.5)*22.5); if (K.vista(h).v !== K.vista(a).v) c = ang = h;   // folga: uma dobra curta da estrada não vira o corpo e desvira
+    const n = ORDEM.indexOf(K.vista(ang).v); if (n >= 0) { const [m, l] = Bichos.virada(tr, n); larg = l; if (m !== n) c = ang = Math.abs(K.norma(ang)) > 90 ? 180 - RUMO[m] : RUMO[m]; } }
+  const P = K.anda({ ang, angC:c, fase:lt*(J ? J.PASSO : 30)/(K.veloc*E1*K.CICLO), forca:bate ? 0 : 1 });
   if (bate) { const k = o.atk, arma = sm(k/.34)*(1 - sm((k - .4)/.09)), desce = sm((k - .4)/.09)*(1 - sm((k - .56)/.3)), t = -.17*arma + .3*desce; P.tronco += t; P.coxas = -.06*desce; q.x += (-1*arma + 3*desce)*Math.sign(Math.cos(a*G) || 1); P.cabeca += -.12*arma + .1*desce; P.bracos.E += -1.75*arma - .8*desce; P.bracos.D += -1.5*arma - .95*desce; P.galho -= .1*(arma - desce); }   // no portão: ergue os dois braços e desce com o corpo
-  F.andando(g, q, P); }
+  if (larg < 1) { g.translate(q.x, 0); g.scale(larg, 1); g.translate(-q.x, 0); } F.andando(g, q, P); }
 
 // Ipupiara: água por baixo dele (ondas, esteira, crista, bolhas e poça), ele, e os respingos por cima
 const I = Ipupiara, T = Rio.T, S = Math.sin, C = Math.cos, sorte = i => { const v = S(i*127.1 + 11.7)*43758.5453; return v - Math.floor(v); }, RESP = [0, .05, .12, .24, .36, .48, .66], ONDA = [82, 116, 142, 168, 194, 194];
@@ -313,6 +324,7 @@ function agua(g, tr) { const t = tr.rio, n = nivel(tr), K = KN[n], KM = 1 + (K -
   const p = t - T.pousa[0]; if (p > 0 && p < 4.5) I.fx(g, 'poca', Rio.POUSA[0], Rio.POUSA[1] + 2, .3*KM*sm(p/.22 + .3), .75*(1 - sm((p - 2.5)/2))); pingando(g, t, true); }
 const frente = (g, t) => { respingo(g, Rio.ENTRA[0] + 9, Rio.ENTRA[1] + 5, t - (T.pula[1] - .09), .5); respingo(g, Rio.SAI[0] + 5, Rio.SAI[1] + 5, t - T.sobe[0], .48); pingando(g, t, false); };
 function ipu(g, o, tr, lt) { if (!VEIO.has(1)) return; I.claro(o.flash); corpoIpu(g, o, tr, lt); I.claro(false); if (tr.rio != null) frente(g, tr.rio); }
+const CHEGA = .16;   // segundos da virada ao chegar no portão
 function corpoIpu(g, o, tr, lt) { const D = I.direcao(tr.ang || 0, VE.get(tr)); VE.set(tr, D); const n = nivel(tr), V = NV[arte(n)], K = KN[n], E = E2*K; g.save(); const s = tr.state, x = o.x, y = o.y, m = D.mir, rig = (v, p, mir = m) => I.desenha(g, v + V, p, E, mir), parado = p => ({ ...I.parado(lt*3), ...p }), noRio = tr.rio != null && (s === 'beira' || s === 'rio'), e = noRio ? Rio.em(tr.rio) : null, t = tr.rio;
   if (s === 'die' && tr.afogou) { const u = tr.t; respingo(g, x, y + 6, u, .5*K, 0); if (u < .3) { g.beginPath(); g.rect(x - 90, y - 200, 180, 201); g.clip(); g.translate(x, y + 70*K*u/.3); g.globalAlpha *= 1 - u/.3; I.pose(g, 'emerge' + V, E, m, 0, 1, 1); } }
   else if (s === 'die') { const u = tr.t; if (u < .42) { const q = sm(u/.42), h = 52*q*(1 - q); sombra(g, x - 26*q*m, y, 18*K, h, 1); g.translate(x - 26*q*m, y - h); I.pose(g, 'tomba' + V, E, m, mix(.05, -.62, q*q)*m); }   // tomba para trás e se desmancha em água
@@ -325,7 +337,8 @@ function corpoIpu(g, o, tr, lt) { const D = I.direcao(tr.ang || 0, VE.get(tr)); 
   else if (noRio && e.ato === 'nada') {}
   else if (noRio && e.ato === 'sobe') { const k = e.k, h = mix(-34, 33, k)*K + 176*k*(1 - k), [sx, sy] = Rio.SAI; if (k > .3) sombra(g, x, mix(sy, Rio.POUSA[1], k), 15*K, h - 20, (k - .3)/.7); if (k < [.85, .62, .68][n]) { g.beginPath(); g.rect(sx - 120, sy - 200, 300, 203); g.rect(sx + 44, sy, 200, 200); g.clip(); } g.translate(x, y - h); I.pose(g, 'emerge' + V, E, 1, mix(.22, -.05, k), mix(.93, 1, k), mix(1.07, 1, k)); }
   else if (noRio) { const u = t - T.pousa[0]; sombra(g, x, y, 18*K, 0, 1); g.translate(x, y); if (u < .2) { const q = u < .07 ? sm(u/.07) : 1 - sm((u - .07)/.13); I.pose(g, 'agacha' + V, E, 1, .03*q, 1 + .1*q, 1 - .14*q); } else { const q = Math.exp(-(u - .2)*7), w = S((u - .2)*48)*q; rig('f45', parado({ corpo:[0, 10*q, .05*w, 1 + .04*q, 1 - .06*q], cabeca:.13*w, cabY:4*q, bracoP:[.25*q - .1*w, -.1], bracoL:[-.2*q - .1*w, .1] }), 1); } }
-  else if (o.atk != null) { const per = J.golpe.ipupiara[1], u = o.atk*per - (per/2 - .33), av = u < .3 || u >= .86 ? 0 : u < .62 ? -5*(u < .35 ? sm((u - .3)/.05) : 1 - .35*sm((u - .35)/.27)) : -3.2*(1 - sm((u - .62)/.24)); sombra(g, x + av, y, 20*K, 0, 1); g.translate(x, y);   // golpe no portão: recua o braço, acerta em .33 e volta
+  else if (o.atk != null) { const per = J.golpe.ipupiara[1], u = o.atk*per - (per/2 - .33), av = u < .3 || u >= .86 ? 0 : u < .62 ? -5*(u < .35 ? sm((u - .3)/.05) : 1 - .35*sm((u - .35)/.27)) : -3.2*(1 - sm((u - .62)/.24)); sombra(g, x + av, y, 20*K, 0, 1); g.translate(x, y); tr.corpo = [av, 0];   // golpe no portão: recua o braço, acerta em .33 e volta
+    if (tr.t < CHEGA && D.v !== 'p0') { const q = tr.t/CHEGA; g.scale(1 - .24*S(Math.PI*q), 1); q < .5 ? rig(D.v, parado({})) : rig('p0', parado({}), 1); } else   // chegou de costas: afina, troca de vista e abre
     if (u < 0 || u >= .86) rig('p0', parado({}), 1); else if (u < .07) { const q = sm(u/.07); rig('f22', parado({ corpo:[-6*q, 0, -.07*q, 1, 1], bracoP:[-.5*q, -.5*q] }), 1); } else if (u < .3) { const q = sm((u - .07)/.16); g.translate(-6*q, 0); I.pose(g, 'arma' + V, E, 1, -.09*q, 1 - .02*q, 1 + .03*q); }
     else if (u < .62) { const q = u - .3, v = Math.exp(-q*16); g.translate(av, 0); I.pose(g, 'bate' + V, E, 1, .1*v, 1 + .06*v, 1 - .06*v); } else { const q = 1 - sm((u - .62)/.24); g.translate(av, 0); rig('f22', parado({ corpo:[0, 6*q, .08*q, 1, 1 - .03*q], bracoP:[-.35*q, -.3*q] }), 1); } }
   else { const a = D.g*G; sombra(g, x, y, 17*K, 0, 1); g.translate(x, y); rig(D.v, I.anda(lt*(J ? J.PASSO : 30)/(I.VOLTA*E), m > 0 ? a : Math.PI - a)); }

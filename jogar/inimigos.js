@@ -18,12 +18,12 @@ function recolor(img, T) { const c = document.createElement('canvas'); c.width =
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 // load: os das primeiras ondas; loadResto: os que só aparecem adiante (RESTO), baixados com a partida já liberada, um tipo por vez: a onda espera só pelos dela (tem)
 const RESTO = new Set(['dragao', 'saci', 'jabuti']), tipoDe = n => (/^(dragao|saci|jabuti)(34)?_/.exec(n) || [])[1], adiante = n => !!tipoDe(n), CHEGOU = new Set(), tem = k => !RESTO.has(k) || CHEGOU.has(k); let NOMES_IMG = [];
-async function load(base = 'assets/inimigos/') {
+async function load(base = 'assets/inimigos/', semAranha = false) {   // semAranha: outro desenho toma o lugar dela (bichos.js)
   [AR, GN, DR, SA, JB] = await Promise.all([fetch(base + 'aranha34.json?v=1').then(r => r.json()), fetch(base + 'gnomo.json?v=4').then(r => r.json()), fetch(base + 'dragao34.json?v=3').then(r => r.json()),
     fetch(base + 'saci.json?v=6').then(r => r.json()), fetch(base + 'jabuti34.json?v=2').then(r => r.json())]);
   await Promise.all(['c', 'a', 'h'].map(k => fetch(base + 'saci_' + k + '.json?v=4').then(r => r.json()).then(j => { SP[k] = j; })));
   const POSES_SACI = ['c', 'a', 'h'].flatMap(k => Object.keys(SP[k]).map(v => 'saci_' + k + '_' + v));
-  const names = ['aranha34', ...Object.keys(GN).map(n => /^(gnomo\d|cura)_/.test(n) ? n : 'gnomo_' + n), 'gnomo_perna_f', 'gnomo_perna_t', ...Object.keys(DR).flatMap(v => [0, 1, 2, 3, 's0', 's1', 's2'].map(k => 'dragao34_' + v + '_' + k)),
+  const names = [...semAranha ? [] : ['aranha34'], ...Object.keys(GN).map(n => /^(gnomo\d|cura)_/.test(n) ? n : 'gnomo_' + n), 'gnomo_perna_f', 'gnomo_perna_t', ...Object.keys(DR).flatMap(v => [0, 1, 2, 3, 's0', 's1', 's2'].map(k => 'dragao34_' + v + '_' + k)),
     ...Object.keys(SA).map(n => 'saci_' + n), ...POSES_SACI, ...Object.keys(JB).map(n => 'jabuti34_' + n)];
   NOMES_IMG = names; await baixa(base, names.filter(n => !adiante(n)));
   for (const t of [2, 3]) for (const n of names.filter(n => n === 'aranha34')) { IMG[n + '_t' + t] = recolor(IMG[n], AR_TIER[t]); IMG[n + '_t' + t + '_w'] = IMG[n + '_w']; }
@@ -53,16 +53,17 @@ function patasAranha(ctx, img, V, perto, w, dx, dy, die, atk) {
     const m = ex*ex + ey*ey, a = (tx*ex + ty*ey)/m, b = (ty*ex - tx*ey)/m, [sx, sy, sw, sh, x0, y0] = L.q;
     ctx.save(); ctx.translate(L.raiz[0], L.raiz[1]); ctx.transform(a, b, -b, a, 0, 0); ctx.drawImage(img, sx, sy, sw, sh, x0 - L.raiz[0], y0 - L.raiz[1], sw, sh); ctx.restore(); }
 }
-function aranha(ctx, WT, o) { corpoAranha(ctx, WT, o); if (o.die > .52) { ctx.save(); ctx.setTransform(WT); poeira(ctx, o.x + 6*(GVIEW[o.view] || GVIEW[drVista(o.ang || 0)])[1], o.y - 2, (o.die - .52)/.48, 2*(o.k || 1)*(o.tier > 1 ? AR_TIER[o.tier].k : 1)); ctx.restore(); } }
+function aranha(ctx, WT, o) { corpoAranha(ctx, WT, o); if (o.die > .52) { ctx.save(); ctx.setTransform(WT); poeira(ctx, o.x + 6*(GVIEW[o.view] || GVIEW[drVista(o.ang || 0)])[1], o.y + 6, (o.die - .52)/.48, 2*(o.k || 1)*(o.tier > 1 ? AR_TIER[o.tier].k : 1)); ctx.restore(); } }
+// bote no portão: [x, y] no mundo
+function aranhaBote(atk, ang = 0, tier = 1, k = 1) { if (atk == null) return [0, 0]; const b = Math.sin(Math.PI*cl(atk*1.6))*26*AR_K*(k || 1)*(tier > 1 ? AR_TIER[tier].k : 1); return [Math.cos(ang)*b, Math.sin(ang)*b]; }
 function corpoAranha(ctx, WT, o) {
   const tier = o.tier || 1, K = (o.k || 1)*(tier > 1 ? AR_TIER[tier].k : 1), s = AR_K*K, die = o.die == null ? -1 : o.die, [nm, mir] = GVIEW[o.view] || GVIEW[drVista(o.ang || 0)], V = AR[nm];
   const ang = o.ang || 0, dx = Math.cos(ang)*mir, dy = Math.sin(ang), w = o.lt*(o.passo || 30)/(4*AR_ABRE*s), img = im('aranha34', o.flash, tier), al = o.alpha ?? 1;
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); ctx.scale(mir*s, s);
   // sombra: pequena, no chão entre as patas (grande e solta fazia a aranha parecer flutuar)
   { const pulo = die < 0 ? 0 : 34*s*Math.sin(Math.PI*cl(die/.4)); ctx.save(); ctx.translate(0, 2 + (o.salto || 0)/s); Sombra.chao(ctx, 64, pulo + (o.salto || 0), al*(die < 0 ? 1 : 1 - cl((die - .55)/.2)), .44); ctx.restore(); }
-  ctx.globalAlpha = al*(die < 0 ? 1 : 1 - cl((die - .68)/.08));   // some de uma vez no pico da nuvem, nunca transparente aos poucos
-  const cai = die < 0 ? 0 : ease(cl(die/.45)), sobe = die < 0 ? Math.abs(Math.sin(w*2*Math.PI))*3 : 0, bote = o.atk == null ? 0 : Math.sin(Math.PI*cl(o.atk*1.6))*26;
-  if (bote) ctx.translate(dx*bote, dy*bote);
+  if (sumiu(die, .52)) return ctx.restore(); ctx.globalAlpha = al;
+  const cai = die < 0 ? 0 : ease(cl(die/.45)), sobe = die < 0 ? Math.abs(Math.sin(w*2*Math.PI))*3 : 0, [bx, by] = aranhaBote(o.atk, ang, tier, o.k); if (bx || by) ctx.translate(bx*mir/s, by/s);
   if (die >= 0) { ctx.translate(0, -34*Math.sin(Math.PI*cl(die/.4)) - 6*cai); ctx.translate(0, -34); ctx.rotate(-Math.PI*.94*cai); ctx.translate(0, 34); }   // morta: dá um salto, cai de costas e encolhe as patas para cima
   ctx.translate(-V.pe[0], -V.pe[1] - sobe);
   patasAranha(ctx, img, V, 0, w, dx, dy, die, o.atk);
@@ -89,8 +90,8 @@ function gnomo(ctx, WT, o) {
   const size = GN_H*(1 + .08*(tier - 1)), s = size/I.h, w = o.lt*8.5, die = o.die == null ? -1 : o.die, L = I.legs, Hh = img.height, Ww = img.width;
   const side = nm === 'right' || nm === 'qfront' || nm === 'qback', walking = die < 0 && o.cast == null;
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); ctx.imageSmoothingQuality = 'high';   // imagem grande reduzida a 19%: sem isso serrilha
-  ctx.save(); ctx.translate(0, o.salto || 0); Sombra.chao(ctx, 14.5*size/GN_H, o.salto || 0, (o.alpha ?? 1)*(die < 0 ? 1 : 1 - die)); ctx.restore();
-  ctx.globalAlpha = (o.alpha ?? 1)*(die < 0 ? 1 : 1 - cl((die - .5)/.5));
+  const cai = die < 0 ? 0 : ease(cl(die/.45));   /* caindo, a sombra vai para baixo do corpo deitado */ ctx.save(); ctx.translate(-mir*size*.42*cai, o.salto || 0); Sombra.chao(ctx, (14.5 + 9*cai)*size/GN_H, o.salto || 0, sumiu(die, .5) ? 0 : o.alpha ?? 1); ctx.restore();
+  ctx.globalAlpha = sumiu(die, .5) ? 0 : o.alpha ?? 1;
   let rot = 0, hop = 0, sx = 1, sy = 1;
   const sw = Math.sin(w), cw = Math.cos(w);
   if (die >= 0) { const k = ease(cl(die/.45)); rot = -mir*80*k*RAD; sy = 1 - .1*k; }
@@ -125,6 +126,7 @@ function gnomo(ctx, WT, o) {
     const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r);   // sem 'lighter': o brilho não estoura em branco sobre o corpo
     g.addColorStop(0, `rgba(${col},${.75*k})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.fill(); }
   ctx.restore();
+  if (die > .5) { ctx.save(); ctx.setTransform(WT); poeira(ctx, o.x - mir*size*.42, o.y + 4, (die - .5)/.5, 1.6*size/GN_H); ctx.restore(); }   // caído (gnomo e curandeiro): some dentro da nuvem
 }
 const GEMCOL = { 1:'170,255,130', 2:'130,200,255', 3:'220,140,255', cura:'255,225,120' };
 // ponta do cajado no mundo (de onde sai o feitiço)
@@ -168,15 +170,15 @@ function dragao(ctx, WT, o) {
   if (o.ref && die < 0) { const z = o.ref.giro || (o.ref.giro = { nm, mir, t:-9 }); if (z.mir !== mir) { z.ant = [z.nm, z.mir]; z.t = o.tempo; } z.nm = nm; z.mir = mir;
     const f = (o.tempo - z.t)/.24; if (f >= 0 && f < 1) { giro = 1 - .35*Math.sin(Math.PI*f); if (f < .5) { [nm, mir] = z.ant; if (typeof fr === 'string') fr = 1; c = DR[nm].c; rot = 0; } } }
   const I = DR[nm], n = 'dragao34_' + nm + '_' + fr, g = IMG[n]; if (!g) return; const p = g.pad || 0;
-  const some = die < 0 ? 0 : cl((die - .78)/.08);   /* some de uma vez no pico da poeira, que passa na frente; nunca vira fantasma */
+  const some = sumiu(die, .56);
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); ctx.imageSmoothingQuality = 'high';
-  ctx.translate(0, o.salto || 0); Sombra.chao(ctx, I.w*s*(die >= 0 ? .2 + .2*cl(die/.55) : fr === 1 ? .23 : .2), alt - 22 + (o.salto || 0), A*(1 - cl((die - .72)/.12)), .36); ctx.translate(0, -(o.salto || 0));   // sob o tronco: larga e borrada no voo; quando cai, escurece e fica do tamanho do corpo deitado (22: altura do corpo já pousado)
-  ctx.save(); ctx.globalAlpha = A*(1 - some); ctx.translate(dx, dy - alt); ctx.scale(giro, 1); if (rot) ctx.rotate(mir*rot*RAD);
-  if (die >= 0) { const tomb = ease(cl(die/.55)), esm = Math.sin(Math.PI*cl((die - .55)/.12)), enc = 1 - .45*some;
+  ctx.translate(0, o.salto || 0); Sombra.chao(ctx, I.w*s*(die >= 0 ? .2 + .2*cl(die/.55) : fr === 1 ? .23 : .2), alt - 22 + (o.salto || 0), A*(1 - cl((die - .72)/.12)), .36); ctx.translate(0, -(o.salto || 0)); if (o.soSombra) { ctx.restore(); return; }   // sob o tronco: larga e borrada no voo; quando cai, escurece e fica do tamanho do corpo deitado (22: altura do corpo já pousado)
+  ctx.save(); ctx.globalAlpha = some ? 0 : A; ctx.translate(dx, dy - alt); ctx.scale(giro, 1); if (rot) ctx.rotate(mir*rot*RAD);
+  if (die >= 0) { const tomb = ease(cl(die/.55)), esm = Math.sin(Math.PI*cl((die - .55)/.12));
     ctx.rotate(mir*(.3*Math.sin(Math.PI*cl(die/.1)) + .5*tomb + (die < .55 ? .22*Math.sin(die*38) : 0)));   /* se debate na queda */   // leva o golpe (cabeça para trás) e tomba de lado
-    ctx.scale(enc*(1 + .12*esm), enc*(1 - .15*esm)); }
+    ctx.scale(1 + .12*esm, 1 - .15*esm); }
   ctx.scale(mir*s, s); ctx.drawImage(g, -c[0] - p, -c[1] - p);
-  ctx.restore(); if (die > .56) poeira(ctx, 0, 16, (die - .56)/.44, 4.4); ctx.restore();
+  ctx.restore(); if (die > .56) poeira(ctx, 0, 22, (die - .56)/.44, 4.3); ctx.restore();
 }
 // boca do dragão no mundo e para onde ela aponta: [x, y, rad]. O fogo sai daqui a cada quadro
 function dragaoBoca(o) { const { nm, mir, alt, rot, dx, dy, dir } = dragaoPose(o), [bx, by] = bocaDe(nm, mir, rot); return [o.x + dx + bx, o.y - alt + dy + by, dir]; }
@@ -211,14 +213,9 @@ function funil(ctx, x, y, t, k, h) {   // morte: tornado de poeira marrom com bo
   ctx.restore(); const tr = r(1, 1), tx = c(1);   // boca redonda no alto
   ctx.globalAlpha = .9*Math.min(1, k*2); ctx.beginPath(); ctx.ellipse(tx, -hh, tr, tr*.32, 0, 0, 7); ctx.fillStyle = '#8f7553'; ctx.fill(); ctx.strokeStyle = '#3a2a18'; ctx.lineWidth = 2; ctx.stroke();
   ctx.restore(); }
-function poeira(ctx, x, y, k, sz = 1) {   // nuvem de poeira: nasce pequena na base, cresce por cima do corpo e se desfaz
-  if (k <= 0 || k >= 1) return; ctx.save(); ctx.translate(x, y); ctx.scale(sz, sz); const g = .35 + .65*ease(Math.min(1, k*1.6)), P = [];
-  for (let i = 0; i < 11; i++) { const a = i*.571 + .3, d = (5 + 11*ease(k))*(i % 2 ? 1 : .6); P.push([Math.cos(a)*d*1.35, -6*g + Math.sin(a)*d*.55 - 4*k*(i % 3), (5 + 2.2*(i % 3))*g*(1 - .3*k)]); }
-  const al = Math.min(1, k*5)*(1 - k*k);
-  ctx.globalAlpha = .55*al; ctx.fillStyle = '#7a6448'; for (const [a, b, r] of P) { ctx.beginPath(); ctx.arc(a, b, r + 1.2, 0, 7); ctx.fill(); }   // contorno fino
-  ctx.globalAlpha = .95*al; ctx.fillStyle = '#d9c7a2'; for (const [a, b, r] of P) { ctx.beginPath(); ctx.arc(a, b, r, 0, 7); ctx.fill(); }
-  ctx.globalAlpha = .6*al; ctx.fillStyle = '#f3e8cf'; for (const [a, b, r] of P.slice(0, 5)) { ctx.beginPath(); ctx.arc(a - r*.25, b - r*.3, r*.45, 0, 7); ctx.fill(); }
-  ctx.restore(); }
+// quem morre some de uma vez, inteiro, no quadro em que a nuvem está mais cheia na frente dele: nunca encolhe nem fica transparente à vista
+const NO_PICO = .22, sumiu = (die, comeca) => die >= comeca + (1 - comeca)*NO_PICO;
+const poeira = (ctx, x, y, k, sz = 1) => Poeira.nuvem(ctx, x, y + 4*sz, k, { larg:46*sz, alto:20*sz, n:sz > 3 ? 7 : 6, forca:1, cobre:true });   // nuvem que cobre o corpo na hora em que ele some (poeira.js)
 const SACI_AR = [.2, .8];   // parte do ciclo em que ele está no ar: é só aí que ele avança (saciAnda)
 const saciAnda = p => cl((p - SACI_AR[0])/(SACI_AR[1] - SACI_AR[0])), saciAlto = p => 20*Math.sin(Math.PI*saciAnda(p));
 // pose de cada momento: [folha ('' = de pé), altura, esticada vertical, inclinação em graus, passo à frente em px do mundo]
@@ -229,6 +226,9 @@ function saciPose(p, atk) {
   if (p >= SACI_AR[0] && p < SACI_AR[1]) { const u = saciAnda(p), alto = saciAlto(p); return u < .16 ? ['', alto, 1.07, 5*u/.16, 0] : u < .82 ? ['a', alto, 1, 5 - 6*(u - .16)/.66, 0] : ['', alto, 1.03, -1 - 2*(u - .82)/.18, 0]; }
   const g = (p < .5 ? p + .2 : p - .8)/.4;   // no chão: amortece, junta força e dispara
   return g < .45 ? ['c', 0, 1 - .13*Math.sin(Math.PI*g/.45), 0, 0] : g < .85 ? ['c', 0, 1 - .12*ease((g - .45)/.4), 0, 0] : ['', 0, .96 + .11*(g - .85)/.15, 3*(g - .85)/.15, 0]; }
+// quanto o corpo sai do lugar no pulo e na cabeçada: [x, 0, altura, quanto a pose encolhe ou estica o corpo, inclinação em radianos]; e o nome da pose com desenho próprio (c = agachado, a = no ar, h0..2 = cabeçada), que tem pontos próprios em corpos.js
+function saciDes(lt, atk, view, queda = 0) { const q = saciPose(((lt || 0) % 1 + 1) % 1, atk), [nm, mir] = GVIEW[view] || GVIEW.right, f = q[0], lado = nm !== 'front' && nm !== 'back'; return [mir*q[4], 0, q[1] + queda, q[2], lado || f[0] === 'h' ? mir*q[3]*RAD : 0]; }
+const saciFolha = (lt, atk) => saciPose(((lt || 0) % 1 + 1) % 1, atk)[0];
 function saci(ctx, WT, o) {
   let [nm, mir] = GVIEW[o.view] || GVIEW.right; const B = SA[nm], s = SACI_H/B.h, die = o.die == null ? -1 : o.die, inv = o.invis || 0, side = nm !== 'front' && nm !== 'back';
   let [folha, hop, sy, lean, dx] = die < 0 ? saciPose(((o.lt || 0) % 1 + 1) % 1, o.atk) : ['', 0, 1, 0, 0]; hop += o.queda || 0;
@@ -241,12 +241,12 @@ function saci(ctx, WT, o) {
   const a0 = (o.alpha ?? 1)*(die < 0 ? 1 - .9*cl((inv - .3)/.5) : 1 - cl((die - .35)/.4));
   // sombra: no chão é do tamanho do pé
   ctx.save(); ctx.translate(folha === 'h1' ? mir*4 : 0, 0); ctx.translate(0, o.salto || 0); Sombra.chao(ctx, folha === 'h1' ? 10 : 7.5, hop + (o.salto || 0), a0); ctx.restore();
-  if (die > .55) poeira(ctx, 0, -8, (die - .55)/.45, 1.6);   // puf final: nuvem de poeira clara
   ctx.globalAlpha = a0;
   if (die >= 0) { const k = ease(cl(die/.55)); ctx.translate(0, -34*k); const c = Math.cos(die*20); ctx.scale((c < 0 ? -1 : 1)*Math.max(.7, Math.abs(c))*(1 - .4*k), 1 - .3*k); }   // gira (espelha de um lado para o outro) e sobe
   ctx.translate(0, -hop); if (lean) ctx.rotate((side || folha[0] === 'h' ? mir*lean : 0)*RAD); ctx.scale(mir*s*(2 - sy), s*sy); ctx.drawImage(img, -ax - P, -ay - P);
   ctx.restore();
-  if (die >= 0 && die < .8) { ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); funil(ctx, 0, 0, die*3, Math.min(1, die*8, (.8 - die)*5), 72); ctx.restore(); }   // morte: o tornado engole o saci (desenhado por cima, meio transparente)
+  if (die >= 0 && !sumiu(die, .5)) { ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); funil(ctx, 0, 0, die*3, Math.min(1, die*8), 72); ctx.restore(); }   // morte: o tornado engole o saci (desenhado por cima, meio transparente)
+  if (die > .5) { ctx.save(); ctx.setTransform(WT); poeira(ctx, o.x + mir*dx, o.y + 2, (die - .5)/.5, 2.5); ctx.restore(); }   // e se desfaz numa nuvem, que passa na frente
   if (inv > 0 && die < 0) { ctx.save(); ctx.setTransform(WT); redemoinho(ctx, o.x, o.y, o.lt*.7 + o.x*.01, Math.min(inv*3, 1 - .85*cl((inv - .45)/.55)), 34); ctx.restore(); }   // forma, cobre o saci e fica fraco
 }
 
@@ -265,21 +265,24 @@ function recolorJB(img, T) { const c = document.createElement('canvas'); c.width
     if (b > 120 && gg > 110 && b - r > 50) { const v = Math.max(gg, b)/255; a[i] = T.rune[0]*v; a[i+1] = T.rune[1]*v; a[i+2] = T.rune[2]*v; }   // runa turquesa -> outra cor
     else { a[i] = Math.min(255, r*T.tint[0]); a[i+1] = Math.min(255, gg*T.tint[1]); a[i+2] = Math.min(255, b*T.tint[2]); } }
   g.putImageData(d, 0, 0); return c; }
+// cabeçada: recua, estoca, volta. [x, y] no mundo; os efeitos presos ao corpo usam o mesmo número (corpoDes, no index.html)
+function jabutiInveste(atk, ang = 0, tier = 1) { if (atk == null) return [0, 0]; const lu = (atk < .15 ? -10*Math.sin(Math.PI*.5*atk/.15) : atk < .25 ? -10 + 30*ease((atk - .15)/.1) : 20*(1 - ease(cl((atk - .3)/.5))))*(tier > 1 ? JB_TIER[tier].k : 1);
+  return [Math.cos(ang)*lu, Math.sin(ang)*lu*.6]; }
+const JB_ABRE = 20;   // quanto a pata vai para cada lado (px da folha); com a escala, diz quanto ele anda por passo
 function jabuti(ctx, WT, o) {
-  const fl = 0, hit = o.atk != null && o.atk < .6 ? 0 : o.flash, tier = o.tier || 1, K = tier > 1 ? JB_TIER[tier].k : 1, die = o.die == null ? -1 : o.die, w = o.lt*7;
-  const [nm, mir] = GVIEW[o.view] || GVIEW.right, I = JB[nm], img = im('jabuti34_' + nm, fl, tier); if (!img) return; const P = img.pad || 0, s = JB_H*K/Math.sqrt(I.shell*I.h), side = nm !== 'front' && nm !== 'back';
+  const fl = 0, hit = o.atk != null && o.atk < .6 ? 0 : o.flash, tier = o.tier || 1, K = tier > 1 ? JB_TIER[tier].k : 1, die = o.die == null ? -1 : o.die;
+  const [nm, mir] = GVIEW[o.view] || GVIEW.right, I = JB[nm], img = im('jabuti34_' + nm, fl, tier); if (!img) return; const P = img.pad || 0, s = JB_H*K/Math.sqrt(I.shell*I.h);
+  const p = o.lt*(o.passo || 30)/(4*JB_ABRE*s), w = p*2*Math.PI, dx = Math.cos(o.ang || 0)*mir, dy = Math.sin(o.ang || 0);   // passo preso à distância: a pata apoiada fica parada no chão enquanto o casco anda
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
-  const lu = o.atk != null ? (o.atk < .15 ? -10*Math.sin(Math.PI*.5*o.atk/.15) : o.atk < .25 ? -10 + 30*ease((o.atk - .15)/.1) : 20*(1 - ease(cl((o.atk - .3)/.5))))*K : 0;   // cabeçada: recua, estoca, volta
-  const lx = Math.cos(o.ang || 0)*lu, ly = Math.sin(o.ang || 0)*lu*.6;
+  const [lx, ly] = jabutiInveste(o.atk, o.ang, tier);
   ctx.save(); ctx.translate(lx - (die < 0 ? 0 : mir*16*ease(cl(die/.28))), ly - 4 + (o.salto || 0)); Sombra.chao(ctx, I.w*s*.4, o.salto || 0, (o.alpha ?? 1)*(die < 0 ? 1 : 1 - cl((die - .42)/.12)), .42); ctx.restore();
-  ctx.globalAlpha = (o.alpha ?? 1)*(die < 0 ? 1 : 1 - cl((die - .5)/.07));   // some de uma vez no pico da poeira
-  ctx.translate(lx, ly);
-  const bob = die < 0 ? Math.abs(Math.sin(w))*12 + 9*Math.sin(Math.PI*cl(o.glow || 0)) : 0, rock = die < 0 ? 4.5*Math.sin(w)*RAD : 0;   // gingado: o casco sobe e balança a cada passo
+  ctx.globalAlpha = sumiu(die, .3) ? 0 : o.alpha ?? 1; ctx.translate(lx, ly);
+  const bob = die < 0 ? Math.abs(Math.sin(w))*8 + 9*Math.sin(Math.PI*cl(o.glow || 0)) : 0, rock = die < 0 ? 4.5*Math.sin(w)*RAD : 0;   // gingado: o casco sobe e balança a cada passo
   ctx.rotate(rock); ctx.scale(mir*s, s); ctx.translate(-I.ax, -I.ay);
   const dk = die < 0 ? 0 : ease(cl(die/.1)), H = I.ay - I.cut;
   for (const [x0, x1, grp] of I.feet) { if (grp === 2 || dk > .7) continue;       // patas: faixas abaixo do casco, em duas turmas alternadas (2: barriga, cabeça ou rabo, que sobem com o casco)
-    const ph = Math.sin(w + grp*Math.PI), up = die < 0 ? 13*Math.max(0, ph) : 0, fw = die < 0 ? (side ? 22 : 6)*ph : 0;   /* a pata sobe pouco: com 30 ela entrava no casco e sumia */
-    ctx.save(); ctx.translate(fw, -up); if (dk) { ctx.translate(0, I.cut); ctx.scale(1, 1 - .85*dk); ctx.translate(0, -I.cut); }   // morre: patas para dentro do casco
+    const f = ((p + grp*.5) % 1 + 1) % 1, ar = f >= .5, vai = die < 0 ? (ar ? ease((f - .5)*2)*2 - 1 : 1 - 4*f)*JB_ABRE : 0, up = die < 0 && ar ? 13*Math.sin(Math.PI*(f - .5)*2) : 0;   /* a pata sobe pouco: com 30 ela entrava no casco e sumia */
+    ctx.save(); ctx.translate(vai*dx, vai*dy*.55 - up); if (dk) { ctx.translate(0, I.cut); ctx.scale(1, 1 - .85*dk); ctx.translate(0, -I.cut); }   // morre: patas para dentro do casco
     ctx.drawImage(img, x0 + P, I.cut - 10 + P, x1 - x0, H + 14, x0, I.cut - 10, x1 - x0, H + 14); ctx.restore(); }
   const tk = die < 0 ? 0 : ease(cl((die - .06)/.22)) - .15*Math.sin(Math.PI*cl((die - .28)/.1)); ctx.translate(0, -bob + 10*dk); if (tk) { ctx.translate(I.ax, I.ay); ctx.rotate(-.75*tk); ctx.translate(-I.ax, -I.ay); }   // morre: recolhe as patas e o casco tomba
   ctx.drawImage(img, P, P, I.w, I.cut + 1, 0, 0, I.w, I.cut + 1);    // casco e cabeça por cima do topo das patas
@@ -290,7 +293,7 @@ function jabuti(ctx, WT, o) {
     ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(rx, ry, 0, rx, ry, R);
     gr.addColorStop(0, `rgba(${JB_RUNE[tier]},${Math.min(.85, .4*gl)})`); gr.addColorStop(1, `rgba(${JB_RUNE[tier]},0)`); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(rx, ry, R, 0, 7); ctx.fill(); }
   ctx.restore();
-  if (die > .3) { ctx.save(); ctx.setTransform(WT); poeira(ctx, o.x + lx - mir*16, o.y - 6*K, (die - .3)/.7, 2.7*K); ctx.restore(); }   // some numa nuvem de poeira
+  if (die > .3) { ctx.save(); ctx.setTransform(WT); poeira(ctx, o.x + lx - mir*28, o.y - 2*K, (die - .3)/.7, 2.7*K); ctx.restore(); }   // some numa nuvem de poeira
 }
 // ponto da runa no mundo (de onde sai a faísca do escudo)
 function jabutiRuna(o) { const [nm, mir] = GVIEW[o.view] || GVIEW.right, I = JB[nm], K = (o.tier || 1) > 1 ? JB_TIER[o.tier].k : 1, s = JB_H*K/Math.sqrt(I.shell*I.h);
@@ -304,6 +307,6 @@ function escudo(ctx, WT, x, y, h, w, k, tier = 1, t = 0) {
   ctx.globalAlpha = .8*k; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, cy, rx*.8, ry*.8, 0, 3.6, 4.4); ctx.stroke();   // reflexo
   ctx.restore(); }
 
-return { load, loadResto, RESTO, tem, aranha, gnomo, gnomoGem, dragao, dragaoBoca, dragaoMira, drVista, DR_T, saci, saciAnda, saciAlto, jabuti, jabutiRuna, escudo, redemoinho, GN_H, DR_ALT, SACI_H };
+return { load, loadResto, RESTO, tem, aranha, gnomo, gnomoGem, dragao, dragaoBoca, dragaoMira, dragaoPose, drVista, aranhaBote, saciDes, saciFolha, jabutiInveste, DR_T, saci, saciAnda, saciAlto, jabuti, jabutiRuna, escudo, redemoinho, GN_H, DR_ALT, SACI_H };
 
 })();

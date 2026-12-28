@@ -60,7 +60,7 @@ function pose(A, lt) {
     P.fall = -84*k + (u > .44 && u < .6 ? 5*Math.sin((u - .44)/.16*Math.PI) : 0); P.drop = k;
     P.uaF = lerp(92,-50,a); P.faF = lerp(60,-75,a); P.club = lerp(-20,-110,a); P.uaB = lerp(92,-40,a); P.faB = lerp(75,-60,a);
     P.thF = lerp(88,62,k); P.knF = 20*k; P.thB = lerp(92,70,k); P.knB = 14*k; P.head = -10*a;
-    P.alpha = u < 1.1 ? 1 : cl(1 - (u - 1.1)/.4); if (u > 1 && u < 2.4) P.smoke = (u - 1)/1.4; }
+    P.smoke = u > 1 ? (u - 1)/1.1 : null; P.alpha = P.smoke > .22 ? 0 : 1; }
   return P;
 }
 
@@ -71,10 +71,8 @@ function impact(tipDev, k, alpha) { // estrela amarela da clava batendo no chão
     ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a)*r1, p.y + Math.sin(a)*r1*.6); ctx.lineTo(p.x + Math.cos(a)*r2, p.y + Math.sin(a)*r2*.6); ctx.stroke(); }
   ctx.restore();
 }
-function smoke(P, sx) { if (P.smoke == null) return; const q = P.smoke, K = BASE.k; ctx.save(); ctx.setTransform(WT);
-  [[-60,-20],[0,-40],[60,-15],[-25,-70],[35,-65]].forEach(([x,y],i) => { ctx.globalAlpha = (1 - q)*.85*ALPHA; ctx.fillStyle = '#ecebf3'; ctx.strokeStyle = '#bdb8cf'; ctx.lineWidth = 4*K*2;
-    ctx.beginPath(); ctx.arc(sx + x*(1 + q*.4)*K, BASE.y - 15*K + (y - q*60)*K, (26 + i%3*10)*(.6 + q)*K, 0, 7); ctx.fill(); ctx.stroke(); });
-  ctx.restore(); }
+// some dentro da nuvem de poeira do jogo (poeira.js): o corpo sai inteiro, de uma vez, quando ela já o cobre
+function smoke(P, sx) { if (P.smoke == null) return; const K = BASE.k; ctx.save(); ctx.setTransform(WT); ctx.globalAlpha = ALPHA; Poeira.nuvem(ctx, sx, BASE.y + 40*K, P.smoke, { larg:640*K, alto:290*K, n:6, forca:1, cobre:true }); ctx.restore(); }
 
 function drawSide(P) {
   FLASH = FLASH || P.flash;
@@ -102,7 +100,7 @@ function drawSide(P) {
   limb('armF_lo', eF, P.faF);
   ctx.restore(); ctx.restore();
   if (P.fx) impact(tip, P.fx.k, P.alpha*ALPHA);
-  smoke(P, MX ? BASE.x + 130*BASE.k : BASE.x - 130*BASE.k);
+  smoke(P, BASE.x + (MX ? 190 : -190)*BASE.k);
 }
 
 // vistas de frente/costas/3/4: qual mão segura a clava, de que lado o braço sobe (sg), o que fica
@@ -133,15 +131,14 @@ function poseFB(A, lt) {
   if (A === 'hit') { const u = lt; P.flash = u < .14; const k = ease(cl(u/.4)); P.kx = 10*Math.sin(u*60)*(1-k); P.head = 8*(1-k); P.sq = 1 - .05*(1-k); P.aL = -15*(1-k); P.aR = 15*(1-k); }
   if (A === 'die') { const u = lt, a = ease(cl(u/.3)), f = cl((u - .08)/.36), k = f*f;
     P.sq = 1 - .5*k + (u > .44 && u < .6 ? .04*Math.sin((u - .44)/.16*Math.PI) : 0); P.aL = lerp(0,135,a); P.aR = lerp(0,-135,a); P.wrist = lerp(0,60,a); P.head = 0; P.up = k; P.fk = k; P.bounce = u > .44 && u < .6 ? Math.sin((u - .44)/.16*Math.PI) : 0;
-    P.alpha = u < 1.1 ? 1 : cl(1 - (u - 1.1)/.4); if (u > 1 && u < 2.4) P.smoke = (u - 1)/1.4; }
+    P.smoke = u > 1 ? (u - 1)/1.1 : null; P.alpha = P.smoke > .22 ? 0 : 1; }
   return P;
 }
 function drawFB(view, P, mir) {
   FLASH = FLASH || P.flash;
   const V = FB[view], C = (mir && VIEWCFG[view + '_l']) || VIEWCFG[view], I = n => getFB(view, n), s = .78*BASE.k*(V.scale || 1), G = V.G || 626, HC = V.HC || [267,440];
-  ctx.save(); ctx.translate(BASE.x, BASE.y + SALTO); Sombra.chao(ctx, 145*(1 + .2*P.up)*BASE.k, SALTO, P.alpha*ALPHA, .32); ctx.restore();
   // 3/4: em vez de achatar, tomba de costas girando sobre os pés e encurta (cai para longe/perto da câmera)
-  const F = C.fall && P.fk != null ? C.fall : null; if (F) { P.sq = 1; P.aL = P.aL/135*172; P.aR = P.aR/135*172; }
+  const F = C.fall && P.fk != null ? C.fall : null; { const c = F ? P.fk : 0; ctx.save(); ctx.translate(BASE.x + 190*Math.sin((F ? F.deg : 0)*RAD)*c*BASE.k, BASE.y + SALTO); Sombra.chao(ctx, 145*(1 + .2*P.up + .3*c)*BASE.k, SALTO, P.alpha*ALPHA, .32); ctx.restore(); }   /* caindo, a sombra vai para baixo do corpo */ if (F) { P.sq = 1; P.aL = P.aL/135*172; P.aR = P.aR/135*172; }
   ctx.save(); ctx.translate(BASE.x + P.kx*BASE.k, BASE.y);
   if (F) { const k = P.fk, b = P.bounce || 0; ctx.rotate((F.deg*k - F.deg*.05*b)*RAD); ctx.scale(1, 1 - (1 - F.sy)*k); }
   ctx.scale(s, s*P.sq); ctx.translate(-HC[0], -G);
@@ -182,7 +179,7 @@ function drawFB(view, P, mir) {
   if (raised) drawCArm();
   ctx.restore(); ctx.restore();
   if (P.fx && tip) impact(tip, P.fx.k, P.alpha*ALPHA);
-  smoke(P, BASE.x);
+  smoke(P, BASE.x + (mir ? -190 : 190)*Math.sin((F ? F.deg : 0)*RAD)*BASE.k);
 }
 
 function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(src); i.src = src; }); }

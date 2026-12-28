@@ -22,19 +22,20 @@ const TIPOS_MORADOR = {
   frigideira: { nome:'Tião',       voo:.42, arco:28, sai:36, lv:[{ cost:60, dmg:26, cd:1.1, range:260 }, { cost:50, dmg:46, cd:1.0, range:280 }, { cost:80, dmg:82, cd:.9, range:300 }] },
   pilao:      { nome:'Seu Quincas', voo:.45, arco:0, sai:36, lv:[{ cost:90, dmg:72, cd:2.6, range:260, area:50 }, { cost:80, dmg:130, cd:2.4, range:275, area:56 }, { cost:120, dmg:225, cd:2.2, range:290, area:64 }] },
   estilingue: { nome:'Rosinha',    voo:.3,  arco:8,  sai:24, lv:[{ cost:60, dmg:18, cd:.9, range:300 }, { cost:50, dmg:32, cd:.8, range:325 }, { cost:80, dmg:56, cd:.7, range:350 }] } };
-const ANCORA = {"zefa0":[32.0,116],"zefa1":[43.0,114],"zefa2":[46.0,119],"zefa3":[28.5,116],"zefa4":[26.5,106],"tiao0":[42.0,124],"tiao1":[61.0,125],"tiao2":[74.5,133],"tiao3":[29.0,122],"tiao4":[29.0,122],"quincas0":[42.0,120],"quincas1":[60.0,122],"quincas2":[52.5,153],"quincas3":[38.5,114],"quincas4":[42.0,120],"rosinha0":[31.0,108],"rosinha1":[28.5,108],"rosinha2":[38.5,107],"rosinha3":[28.5,108],"rosinha4":[31.0,108],"filo0":[35.5,116],"filo1":[35.5,117],"filo2":[28.5,116]};   // meio dos pés de cada quadro (gerado por frentes/padrao-ilustracao/personagens/exporta.py)
+const ANCORA = {"zefa0":[32.2,116],"zefa1":[44.0,114],"zefa2":[47.2,119],"zefa3":[27.8,116],"zefa4":[26.0,106],"tiao0":[42.2,124],"tiao1":[61.8,125],"tiao2":[75.4,133],"tiao3":[28.8,122],"tiao4":[28.8,122],"quincas0":[43.0,120],"quincas1":[61.2,122],"quincas2":[52.8,153],"quincas3":[38.8,114],"quincas4":[43.0,120],"rosinha0":[31.0,108],"rosinha1":[28.6,108],"rosinha2":[38.8,107],"rosinha3":[28.6,108],"rosinha4":[31.0,108],"filo0":[36.2,116],"filo1":[35.2,117],"filo2":[28.6,116]};   // meio dos pés de cada quadro (gerado por frentes/padrao-ilustracao/personagens/exporta.py)
 const ART = { panela:'zefa', frigideira:'tiao', pilao:'quincas', estilingue:'rosinha', oleo:'filo' };
 const IMG = { pote:'pote', frigobj:'frigobj', escudoP:'escudoP' };
 for (const n of [...Object.keys(ANCORA), 'estrela', 'nuvem']) IMG[n] = n;
 for (let i = 0; i < 7; i++) IMG['caco' + i] = 'caco' + i;
 for (let i = 0; i < 4; i++) IMG['vapor' + i] = 'vapor' + i;
 for (let i = 0; i < 4; i++) { IMG['jorro' + i] = 'jorro' + i; IMG['splash' + i] = 'splash' + i; }
+const FOLHA = 7.5;   // os desenhos ficam em 2,5x para não embaçar de perto (exporta.py, R)
 const G = 1.6;   // tamanho do morador (maior, para ler no celular)
 // tudo daqui para baixo desenha no quadro de 948 x 528
 function quadro948(f) { ctx.save(); ctx.setTransform(WT.scale(K)); f(ctx); ctx.restore(); }
 function sombra(x, y, rx, alt = 0, forca = 1) { ctx.save(); ctx.translate(x, y); Sombra.chao(ctx, rx, alt, forca); ctx.restore(); }
 function pose(n, x, y, dir, sx, sy, giro) { const im = IM['s_' + n], [ax, ay] = ANCORA[n];   // o desenho olha para a direita; dir 1 = olhar para a esquerda
-  ctx.save(); ctx.translate(x, y); ctx.rotate(giro*dir); ctx.scale(-sx*dir*G, sy*G); ctx.drawImage(im, -ax/3, -ay/3, im.width/3, im.height/3); ctx.restore(); }
+  ctx.save(); ctx.translate(x, y); ctx.rotate(giro*dir); ctx.scale(-sx*dir*G, sy*G); ctx.drawImage(im, -ax/3, -ay/3, im.width/FOLHA, im.height/FOLHA); ctx.restore(); }
 
 // quem arremessa: escolhe o monstro mais adiantado ao alcance, prepara e solta
 function morador(t, L, dt) {
@@ -69,7 +70,7 @@ function projetil(p) {
   const u = p.t/p.dur, x = lerp(p.x0, p.x1, u)/K, y = (lerp(p.y0, p.y1, u) - Math.sin(Math.PI*u)*p.arco)/K;
   quadro948(() => {
     ctx.translate(x, y);
-    const obj = (n, k) => { const im = IM['s_' + n], w = im.width/3*k, h = im.height/3*k; ctx.drawImage(im, -w/2, -h/2, w, h); };
+    const obj = (n, k) => { const im = IM['s_' + n], w = im.width/FOLHA*k, h = im.height/FOLHA*k; ctx.drawImage(im, -w/2, -h/2, w, h); };
     if (p.q === 'panela') { ctx.rotate(u*7); obj('pote', 1.7); }
     else if (p.q === 'frigideira') { ctx.rotate(-u*13); obj('frigobj', 1.25); }
     else if (p.q === 'pilao') { const n = IM.s_nuvem, lado = p.x1 < p.x0 ? 1 : -1; for (const [atras, w0, a] of [[34,14,.3], [18,20,.55], [0,28,.85]]) { const w = w0 + 12*u, h = w*n.height/n.width; ctx.globalAlpha = a; ctx.drawImage(n, -w/2 + atras*lado*Math.min(1, u*3), -h + 4, w, h); } }
@@ -84,7 +85,7 @@ function vapor(x, y, n) {
 // o que sobra dos golpes: estalo no acerto, cacos do pote, a frigideira e a pedra quicando
 const CACOS = [[-90,-90], [-55,-150], [-18,-110], [22,-170], [58,-80], [88,-130], [-105,-30]];
 function solta(n, x, y, vx, vy, w, vida, chao, vg = 0) { S.cacos.push({ n, x, y, vx, vy, w, vida, chao, vg, t:0, a:vg*.3 }); }
-function estouro(p) { const chao = p.pe + 4, lado = p.x1 < p.x0 ? -1 : 1, larg = n => IM['s_' + n].width/3*K;
+function estouro(p) { const chao = p.pe + 4, lado = p.x1 < p.x0 ? -1 : 1, larg = n => IM['s_' + n].width/FOLHA*K;
   solta('estrela', p.x1, p.y1, 0, 0, p.q === 'estilingue' ? 34 : 52, .2);
   if (p.q === 'panela') CACOS.forEach(([vx, vy], j) => solta('caco' + j, p.x1, p.y1, vx*1.3, vy, larg('caco' + j)*1.9, 1, chao + (j % 3)*5, j % 2 ? 9 : -11));
   else if (p.q === 'frigideira') solta('frigobj', p.x1, p.y1, lado*90, -40, larg('frigobj')*1.25, .32, chao, lado*14);
@@ -212,11 +213,11 @@ function melhoraBtn() { const d = proximo(); if (!d) return null; const hs = HUD
 function melhora() { const d = proximo(); if (!d || S.gold < d.cost) return false;
   S.gold -= d.cost; aplica(S.defesa + 1); S.livesMax += d.vida; S.lives = S.livesMax; S.portaoSel = false; S.sel = null; S.heartBump = .4; S.coinBump = .3; S.shake = Math.max(S.shake, .2);
   SFX.play('construir'); SFX.play('reforco', { delay:.15 });
-  for (const [x, y] of [[800,80], [870,190], [930,300], [GATE_AT[0], GATE_AT[1]], [1050,490], [1130,620]]) S.fx.push({ kind:'poeira', x, y, t:0 });
+  for (const [x, y] of [[800,80], [870,190], [930,300], [GATE_AT[0], GATE_AT[1]], [1050,490], [1130,620]]) S.fx.push(noPe({ kind:'poeira', x, y, t:0 }, y));
   S.fx.push({ kind:'mais', x:GATE_AT[0] - 14, y:GATE_AT[1] - 50, t:0 }); return true; }
 // selo verde sobre o portão quando o ouro já dá para melhorar (o mesmo selo de melhorar torre)
 function selo() { const d = proximo(); if (!d || S.portaoSel || S.sel != null || S.gold < d.cost) return;
-  const k = 1 + .07*Math.sin(S.time*5); ctx.save(); ctx.setTransform(WT); ctx.translate(GATE_AT[0] - 10, GATE_AT[1] - 66); ctx.scale(k, k);
+  const k = 1 + .07*Math.sin(S.time*5); ctx.save(); ctx.setTransform(WT); ctx.translate(GATE_AT[0] - 10, GATE_AT[1] - 100); ctx.scale(k, k);   // acima do focinho de quem bate na porteira (o toque no portão sobe junto)
   ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7); ctx.fillStyle = '#33b324'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#1b1030'; ctx.stroke();
   ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(8, 5); ctx.lineTo(-8, 5); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore(); }
 
@@ -258,7 +259,7 @@ function matoSolto(m) { ctx.save(); ctx.setTransform(WT); mato(m); ctx.restore()
 function ventoDesenha(c, WT) { if (!Ambiente.on || !IM.s_vento) return; ctx.save(); ctx.setTransform(WT);
   for (const f of secos) { const a = Math.min(1, f.t*8, (f.vida - f.t)*4, (MURO(f.y) - f.x)/30); peca(f.n, f.x, f.y - Math.abs(Math.sin(f.t*7))*9, f.w, f.giro, Math.max(0, a)); }
   for (const m of matos) if (m.y !== RAIA_FRENTE) mato(m);
-  for (const p of pos) { const k = p.t/.45; peca(p.n, p.x + p.lado*22*k, p.y - 4*k, p.w*(.65 + .8*k), 0, .72*(1 - k), .55); }
+  for (const p of pos) { Poeira.tufo(ctx, p.x, p.y, p.t/.45, { larg:p.w*1.6, lado:p.lado }); }
   for (const r of rajadas) { const fim = Math.min(1, (r.vida - r.t)*2.2, Math.max(0, (LIMITE(r.y) - r.x - r.w*.5)/60)), a = Math.min(1, r.t*3, fim);   // ao sumir ela afina e continua andando
     if (a > 0) peca(r.n, r.x, r.y + Math.sin(r.t*3 + r.f)*4, r.w, 0, .62*a, .62*(.35 + .65*fim)); }
   ctx.restore();
@@ -279,7 +280,7 @@ function liga() {
   for (const k of QUEM) { const T = TIPOS_MORADOR[k]; TT[k] = { nome:T.nome, arma:true, morador:true, voo:T.voo, arco:T.arco, sai:T.sai, img:['ic_' + k, 'ic_' + k, 'ic_' + k], lv:T.lv };
     LOOK[k] = { cor:'#ffd27a', anel:'255,200,110', luz:'255,220,150' }; ICONE[k] = 'ic_' + k; ASSETS['ic_' + k] = DIR + 'ic_' + k + '.png'; }
   TT.oleo.nome = 'Dona Filó'; ICONE.oleo = 'ic_oleo_vila'; ASSETS.ic_oleo_vila = DIR + 'ic_oleo.png';
-  for (const n in IMG) ASSETS['s_' + n] = DIR + IMG[n] + '.png';
+  for (const n in IMG) ASSETS['s_' + n] = DIR + IMG[n] + (/^(escudoP|jorro|splash)/.test(n) ? '.png' : '.png?v=2');
   const armaDeCastelo = armaUpdate;
   armaUpdate = (t, L, dt) => TT[t.type].morador ? morador(t, L, dt) : armaDeCastelo(t, L, dt);
   drawArma = desenhaMorador; drawGate = portao; drawPocas = pocas;

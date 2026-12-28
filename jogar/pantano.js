@@ -51,14 +51,14 @@ function pecas(im, I) { const W = im.width, H = im.height, P = im.pad, d = im.ge
   bg.putImageData(BD, 0, 0); return { body, legs }; }
 function clareia(im, f) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.filter = f; g.drawImage(im, 0, 0); return c; }
 let pronto = false;
-async function load(base = 'assets/pantano/') {
+async function load(base = 'assets/pantano/', semSapo = false) {   // semSapo: outro desenho toma o lugar dele (bichos.js)
   const um = async (chave, arq) => { let src = await loadImg(base + arq + '.png?v=1'); if (/^sapo/.test(chave)) src = clareia(src, 'brightness(1.22) saturate(1.15)');   /* o sapo verde-oliva sumia na grama */
     const im = contorno(src, 3, '#1c140c'); IMG[chave] = im; IMG[chave + '_w'] = tinge(im, '#fff', 1); return im; };
-  await Promise.all(NOMES.map(async n => { J[n] = await fetch(base + n + '.json?v=1').then(r => r.json());
+  await Promise.all(NOMES.filter(n => !(semSapo && n === 'sapo')).map(async n => { J[n] = await fetch(base + n + '.json?v=1').then(r => r.json());
     await Promise.all(VISTAS.map(async v => { const im = await um(n + '_' + v, n + '_' + v); if (n !== 'sapo') PEC[n + '_' + v] = pecas(im, J[n][v]); }));
     if (POSES[n]) { const [tag, q] = POSES[n]; J[n + '_' + tag] = await fetch(base + n + '_' + tag + '.json?v=1').then(r => r.json());
       await Promise.all([...Array(q).keys()].map(i => um(n + '_' + tag + i, n + '_' + tag + i))); } }));
-  J.sapo_v = await fetch(base + 'sapo_v.json?v=1').then(r => r.json()); await Promise.all(VISTAS.map(v => um('sapo_v_' + v, 'sapo_v_' + v)));
+  if (!semSapo) { J.sapo_v = await fetch(base + 'sapo_v.json?v=1').then(r => r.json()); await Promise.all(VISTAS.map(v => um('sapo_v_' + v, 'sapo_v_' + v))); }
   IMG.cinza = contorno(await loadImg(base + 'corposeco_cinza.png?v=1'), 3, '#1c140c');
   IMG.corposeco_m0_q = tinge(IMG.corposeco_m0, '#3a1d0c', .55); IMG.corposeco_m1_q = tinge(IMG.corposeco_m1, '#3a1d0c', .45);   // carvão: o corpo escurece antes de virar cinza
   pronto = true; }
@@ -89,9 +89,10 @@ function draw(ctx, WT, o) { if (!pronto) return; const T = o.ref || o, z = TROCA
   const f = z.ant != null && anda && t >= z.t0 ? Math.min(1, (t - z.t0)/GIRO) : 1;   // relógio voltou (golpe no portão zera o tempo): giro acaba
   if (f >= 1) { z.ant = null; return pinta(ctx, WT, o, 1); }
   pinta(ctx, WT, f < .5 ? { ...o, view: z.ant } : o, 1 - .3*Math.sin(Math.PI*f)); }
+const investe = atk => atk == null ? 0 : atk < .3 ? -Math.sin(Math.PI*.5*atk/.3) : atk < .42 ? -1 + 2*((atk - .3)/.12) : 1 - cl((atk - .45)/.5);   // golpe no portão: recua e investe
 function pinta(ctx, WT, o, giro) { const n = o.kind, [nm, mir] = VIEW[o.view] || VIEW.right, s = esc(n, o.k);
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); ctx.scale(giro, 1); ctx.globalAlpha = o.alpha ?? 1; SALTO = o.salto || 0; APERTO = giro;
-  const inv = o.atk == null ? 0 : o.atk < .3 ? -Math.sin(Math.PI*.5*o.atk/.3) : o.atk < .42 ? -1 + 2*((o.atk - .3)/.12) : 1 - cl((o.atk - .45)/.5);   // golpe no portão: recua e investe
+  const inv = investe(o.atk);
   if (n === 'corposeco') corpo(ctx, o, nm, mir, s, inv, WT);
   else if (o.die != null) morre(ctx, o, nm, mir, s, WT);
   else if (n === 'sapo') sapo(ctx, o, nm, mir, s, inv);
@@ -129,16 +130,29 @@ function corpo(ctx, o, nm, mir, s, inv, WT) { const M = J.corposeco_m, lado = mi
   anda(ctx, 'corposeco', nm, mir, s, o.lt*7.5, o, (nm === 'right' ? .07 : .04)*Math.sin(o.lt*3.75) + (o.atk != null ? inv*.26*mir : 0)); }
 // sapo: fica sentado, achata, salta esticado (sapo_v: uma vista por direção) e pousa sentado. O corpo só avança no ar (sapoAnda); o pulo longo é o mesmo salto, mais alto
 const SAPO_AR = .44, sapoAnda = p => cl((p - SAPO_AR)/(1 - SAPO_AR)), sapoCiclo = lt => ((lt*.62) % 1 + 1) % 1;
-function sapo(ctx, o, nm, mir, s, inv) { const lado = nm !== 'front' && nm !== 'back', longo = o.pulo != null, p = sapoCiclo(o.lt); let u = -1, sy = 1, dx = 0;   // u: 0..1 no ar
-  if (longo) { if (o.pulo < .1) sy = 1 - .22*Math.sin(Math.PI*.5*o.pulo/.1); else if (o.pulo < .92) u = (o.pulo - .1)/.82; else sy = 1 - .2*Math.sin(Math.PI*(o.pulo - .92)/.08); }
-  else if (o.atk != null) { sy = 1 + .16*Math.min(0, inv) + .08*Math.max(0, inv); dx = inv*(inv > 0 ? 9 : 4); }   // portão: achata e dá o bote de cabeça
+// pose do sapo em cada momento; u: 0..1 no ar (-1 = no chão); sy: achata ou estica; dx: bote; alto: altura do salto; giro: focinho para cima ou para baixo
+function sapoPose(lt, pulo, inv, bate) { const longo = pulo != null, p = sapoCiclo(lt); let u = -1, sy = 1, dx = 0;
+  if (longo) { if (pulo < .1) sy = 1 - .22*Math.sin(Math.PI*.5*pulo/.1); else if (pulo < .92) u = (pulo - .1)/.82; else sy = 1 - .2*Math.sin(Math.PI*(pulo - .92)/.08); }
+  else if (bate) { sy = 1 + .16*Math.min(0, inv) + .08*Math.max(0, inv); dx = inv*(inv > 0 ? 9 : 4); }   // portão: achata e dá o bote de cabeça
   else if (p >= SAPO_AR) u = sapoAnda(p);
   else sy = p < .1 ? 1 - .2*Math.sin(Math.PI*p/.1) : p < .26 ? 1 + .025*Math.sin((p - .1)/.16*Math.PI) : 1 - .22*Math.sin(Math.PI*.5*cl((p - .26)/.15));   // amortece, respira, junta força
-  const alto = u < 0 ? 0 : (longo ? 46 : 17)*Math.sin(Math.PI*u);
+  const salta = u >= .04 && u < .8, q = salta ? (u - .04)/.76 : u >= .8 ? (u - .8)/.2 : 0, giro = salta ? -.06 + .62*q : u >= .8 ? .14*(1 - q) : 0;   // sobe de focinho para cima, desce de focinho para baixo; patas da frente chegam primeiro
+  if (u >= .8) sy = 1.08 - .08*q; return { u, sy, dx, salta, q, giro, alto:u < 0 ? 0 : (longo ? 46 : 17)*Math.sin(Math.PI*u) }; }
+// quanto o corpo sai do lugar no pulo, no golpe e no mergulho: [x, y, altura, encolhe ou estica, giro, em volta de que altura (px), quanto está afundado]. Os efeitos presos ao corpo usam isto (corpoDes, no index.html)
+const SAPO_G = .188;   // giro do sapo no meio do salto, quando os pontos da pose esticada foram medidos
+const noAr = (lt, atk, pulo) => sapoPose(lt, pulo, investe(atk), atk != null).salta;   // esticado no ar: desenho (e pontos) próprios
+function desloca(kind, view, lt, atk, pulo, mg = 0, ang) { const [nm, mir] = VIEW[view] || VIEW.right, inv = investe(atk), lado = nm !== 'front' && nm !== 'back';
+  if (kind === 'sapo') { const P = sapoPose(lt, pulo, inv, atk != null); return [lado ? P.dx*mir : 0, lado ? 0 : P.dx*.6, P.alto, P.sy, lado ? (P.salta ? P.giro - SAPO_G : P.giro)*mir : 0, P.salta ? I0h(nm, esc('sapo')) : 0, 0]; }
+  if (kind === 'cuia') { const [x, y] = cuiaAgua(mg, ang); return [x + (lado ? inv*10*mir : 0), y, 0, 1, 0, 0, cuiaFunda(mg)]; }
+  return [lado ? inv*4*mir : 0, nm === 'right' ? 0 : inv*2, 0]; }
+// cuia mergulhando: sai da passarela para a água da frente (72: livre das tábuas e dos postes nas duas pontes) e afunda depois de chegar
+function cuiaAgua(mg, ang) { if (!(mg > 0) || ang == null) return [0, 0]; let x = -Math.sin(ang), y = Math.cos(ang); if (y < 0) x = -x, y = -y; const k = 72*cl(mg*1.6); return [x*k, y*k]; }
+const cuiaFunda = mg => cl((mg - .45)/.4);
+function sapo(ctx, o, nm, mir, s, inv) { const lado = nm !== 'front' && nm !== 'back', { u, sy, dx, salta, q, giro, alto } = sapoPose(o.lt, o.pulo, inv, o.atk != null);
   sombra(ctx, 20, alto);
-  ctx.translate(lado ? dx*mir : 0, -alto + (lado ? 0 : dx*.6)); const salta = u >= .04 && u < .8, key = (salta ? 'sapo_v_' : 'sapo_') + nm; let I = J.sapo[nm]; ctx.save();
-  if (salta) { const V = J.sapo_v[nm], q = (u - .04)/.76, e = cl(1 - Math.abs(q - .4)/.6); I = { ax:V.w/2, ay:V.h/2 + 2 }; ctx.translate(0, -I0h(nm, s)); if (lado) ctx.rotate(mir*(-.06 + .62*q)); ctx.scale(lado ? 1 : 1.1, (.82 + .18*e)*(lado ? 1 : .84)); }   // sobe de focinho para cima, desce de focinho para baixo
-  else if (u >= .8) { const q = (u - .8)/.2; if (lado) ctx.rotate(mir*.14*(1 - q)); sy = 1.08 - .08*q; }   // patas da frente chegam primeiro
+  ctx.translate(lado ? dx*mir : 0, -alto + (lado ? 0 : dx*.6)); const key = (salta ? 'sapo_v_' : 'sapo_') + nm; let I = J.sapo[nm]; ctx.save();
+  if (salta) { const V = J.sapo_v[nm], e = cl(1 - Math.abs(q - .4)/.6); I = { ax:V.w/2, ay:V.h/2 + 2 }; ctx.translate(0, -I0h(nm, s)); if (lado) ctx.rotate(mir*giro); ctx.scale(lado ? 1 : 1.1, (.82 + .18*e)*(lado ? 1 : .84)); }
+  else if (giro && lado) ctx.rotate(mir*giro);
   if (sy !== 1) ctx.scale(2 - sy, sy);
   poe(ctx, IMG[key], I, s, mir); if (o.flash) { ctx.globalAlpha *= .3; poe(ctx, IMG[key + '_w'], I, s, mir); }
   ctx.restore(); }
@@ -151,8 +165,8 @@ function morre(ctx, o, nm, mir, s, WT) { const n = o.kind, k = o.die, I = J[n][n
   if (k > .2 && typeof Chefoes !== 'undefined' && Chefoes.fumaca) { const alt = n === 'sapo' ? 42 : 52; ctx.save(); Chefoes.fumaca(ctx, WT, o.x, o.y + 4, (k - .2)/.8, alt*1.1, alt); ctx.restore(); } }
 // cabeça-de-cuia: anda como gente; mergulhado, só o topo da cabeça passa na água, com ondinhas em volta
 function cuia(ctx, o, nm, mir, s, inv) { const mg = o.mg || 0, I = J.cuia[nm], Hh = I.h*s;
-  if (mg > 0 && o.ang != null) { let px = -Math.sin(o.ang), py = Math.cos(o.ang); if (py < 0) px = -px, py = -py; ctx.translate(px*72*cl(mg*1.6), py*72*cl(mg*1.6)); }   // sai da passarela para a água da frente (72: livre das tábuas e dos postes nas duas pontes)
-  const af = cl((mg - .45)/.4);   // quanto já afundou (a ida para o lado vem antes)
+  ctx.translate(...cuiaAgua(mg, o.ang));
+  const af = cuiaFunda(mg);   // quanto já afundou (a ida para o lado vem antes)
   if (af > .02) { const t = (o.lt || 0)*3; ctx.save(); ctx.scale(1, .36); for (let i = 0; i < 3; i++) { const f = ((t + i/3) % 1), r = 14 + f*34*af; ctx.globalAlpha = (o.alpha ?? 1)*.55*(1 - f)*af; ctx.lineWidth = 3; ctx.strokeStyle = '#d8efe6'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.stroke(); } ctx.restore(); }
   else sombra(ctx, 19);
   ctx.save(); if (af > 0) { ctx.beginPath(); ctx.rect(-200, -400, 400, 400); ctx.clip(); ctx.translate(0, af*Hh*.86); }   // só afunda depois de chegar na água (sem corte reto na margem); fica só o alto da cabeça
@@ -160,5 +174,43 @@ function cuia(ctx, o, nm, mir, s, inv) { const mg = o.mg || 0, I = J.cuia[nm], H
   anda(ctx, 'cuia', nm, mir, s, o.lt*8, o, 0); ctx.restore();
   if (af > .02) { ctx.save(); ctx.scale(1, .32); ctx.globalAlpha = (o.alpha ?? 1)*.8*af; ctx.lineWidth = 3; ctx.strokeStyle = '#e8f6ee'; ctx.beginPath(); ctx.arc(0, -2, 20, 0, 7); ctx.stroke(); ctx.restore(); } }   // a linha da água em volta da cabeça
 // ponto do topo da cabeça (anel do tempo do corpo caído, números)
-return { MAPA, KINDS, ALT, load, draw, sapoAnda, sapoCiclo, preparaAgua, naAgua, get AGUA() { return AGUA; } };
+// corrimão da frente das duas pontes: cada poste e cada corda entra na fila de desenho pelo próprio pé, e cobre quem anda atrás dele.
+// Não há imagem nova: antes da fila, copia da própria tela o pedaço com a ponte (já com água, noite e neve) e, na vez do poste, devolve só o contorno dele.
+const Ponte = (() => {
+  // y do pé (na corda, o meio dos dois postes) e o contorno, em pontos do mapa: x, y, x, y...
+  const PECAS = [
+    [359, 418.3,321.4,419.3,318.1,422.9,316.6,426.7,317.4,428.7,320,429.3,327.9,428.7,332.1,429.3,343.6,429.9,357.9,426.4,359.4,421.9,358.3,420.4,352.1,419.3,340.7,418.7,330.7,417.7,326.4],
+    [336, 454.7,298.6,455.3,295.3,458.6,293.4,462.1,294,464.3,296.4,465,302.1,464.4,306.1,463.9,315,463.6,334.3,461.9,336.1,457.9,336.1,456,334.7,455.7,306.4,454.6,302.9],
+    [312, 486.7,270,487.4,266.4,490.7,264.4,494.7,265,496.7,267.9,497.1,272.9,496.4,277.1,496,289.3,495.6,310,493.6,311.9,490,311.6,488.6,310,488.6,292.1,488.1,277.9,486.7,275],
+    [277, 516.4,236.4,517.1,233,520,231.3,524.3,231.4,526.4,233.6,527,240,526.4,245.7,526.4,262.1,525.9,275.7,523.6,277.4,519.3,276.9,517.9,275.3,518,245.7,516.4,242.9],
+    [330, 714.1,280.7,715.3,276.4,719,274.7,723.3,275.3,725.3,278.6,725.3,285,724.7,291.4,723.3,299.3,722.9,312.1,716.4,312.1,715.6,296.4,714.7,289.3],
+    [368, 712.7,317.9,713.9,313.6,717.1,311.7,721,312.1,723.6,315,724,321.4,722.9,324.7,720.4,326.4,722.4,339.3,723.6,350.7,724.3,367.9,720.7,368.9,717.1,367.6,716.3,350.7,715.4,336.4,714.3,326.4,713,322.9],
+    [405, 729.9,369.3,730.7,365.4,734.3,363.6,738.1,364.4,740.1,367.9,740.6,375,739.3,379.3,738.6,383.6,739.3,402.1,737.1,405.3,732.9,404.7,731.6,402.1,731.3,386.4,730.4,377.9],
+    [447, 754,416.4,755.3,412.6,759,411,763.3,412.1,765.3,415.7,765.6,423.6,764.7,427.9,764.6,447.6,760,447.4,755.7,445.3,755.3,427.9,754.1,422.9],
+    [341, 775.9,284.3,776.6,280.3,780.1,278.3,784.4,278.9,786.1,281.4,786.1,288.6,785.1,295.7,784,305.7,783.4,312.3,781.1,314.3,781.6,321.4,782.3,326.4,785.4,326.4,784,338.6,782.9,341.9,781.1,338.6,778.7,327.1,776.6,311.4,775.7,295.7],
+    [342, 780.9,315.7,781.9,312.9,785.4,312,789.1,312.9,790.1,316.4,789.1,321.4,787.7,326,784.4,326.6,782,323.6],
+    [383, 794.3,356.4,795.1,353.3,798.7,351.9,803,352.6,804.7,355.7,804.4,362.9,803.1,365.7,802,374.3,801.1,382.9,799.1,383.6,797.3,380,794.1,378.9,793.4,375.7,794.1,365.7],
+    [427, 818.7,397.9,819.7,394.3,823.7,392.6,828,393.4,829.9,397.1,830,403.6,829,407.9,827.6,414.3,826.1,426.4,823,426.4,818.7,417.1,819,407.9,818.6,402.1],
+    [347, 429.1,324.7,441.2,321.1,448.6,316.2,456.2,308.4,454.4,306.7,447.1,314.4,440.2,318.9,428.4,322.4],
+    [324, 465.1,301.4,472.9,295.9,481.6,288,488.8,279,486.9,277.5,479.8,286.3,471.4,294.1,463.7,299.4],
+    [294, 497.5,271.3,505.9,264,512.4,255.7,518.5,244.9,516.4,243.7,510.4,254.3,504.1,262.3,495.9,269.5],
+    [386, 718.8,326.6,721,341,725.3,354,730.6,366.2,732.8,365.2,727.6,353.1,723.3,340.4,721.2,326.2],
+    [426, 738.1,380.1,742.5,392.6,748.2,404.2,754.6,413.1,756.6,411.7,750.3,403,744.7,391.7,740.4,379.3],
+    [362, 785.4,326.8,788.3,341.8,794.3,356.5,796.6,355.5,790.6,341.1,787.8,326.3],
+    [405, 800.2,366.2,806.2,380.5,811.3,391.4,818.4,398.4,820.1,396.7,813.3,390,808.4,379.5,802.4,365.2]].map(([y, ...p]) => { let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; const c = new Path2D(); for (let i = 0; i < p.length; i += 2) { c.lineTo(p[i], p[i + 1]); x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); } c.closePath(); return { y, c, x0, y0, x1, y1, usa:false }; });
+  const X0 = 400, X1 = 850, Y0 = 200, Y1 = 470;   // onde ficam as duas pontes
+  let tela = null, tx = 0, ty = 0, alguma = false;
+  const comeca = () => { for (const q of PECAS) q.usa = false; alguma = false; };
+  // alguém com o pé em (x, y), meia largura m e altura h: marca o que está na frente dele
+  function passa(x, y, m, h) { if (x + m < X0 || x - m > X1 || y < Y0 || y - h > Y1) return; for (const q of PECAS) if (!q.usa && q.y > y && x + m > q.x0 && x - m < q.x1 && y + 12 > q.y0 && y - h < q.y1) q.usa = alguma = true; }
+  function naFila(ctx, WT, poe) { if (!alguma) return; let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0;
+    for (const q of PECAS) if (q.usa) { poe(q.y, 23, q); x0 = Math.min(x0, q.x0); y0 = Math.min(y0, q.y0); x1 = Math.max(x1, q.x1); y1 = Math.max(y1, q.y1); }
+    const cv = ctx.canvas; tx = Math.max(0, Math.floor(WT.a*x0 + WT.e) - 2); ty = Math.max(0, Math.floor(WT.d*y0 + WT.f) - 2); const w = Math.min(cv.width, Math.ceil(WT.a*x1 + WT.e) + 2) - tx, h = Math.min(cv.height, Math.ceil(WT.d*y1 + WT.f) + 2) - ty;
+    if (w < 1 || h < 1) return comeca();   // ponte fora da tela
+    try { if (!tela) tela = document.createElement('canvas'); if (tela.width < w || tela.height < h) { tela.width = Math.max(tela.width, w); tela.height = Math.max(tela.height, h); }
+      const g = tela.getContext('2d'); if (!g) return comeca(); g.globalCompositeOperation = 'copy'; g.drawImage(cv, tx, ty, w, h, 0, 0, w, h); } catch (e) { comeca(); } }   // celular sem memória para mais uma tela: a partida segue sem o corrimão na frente e tenta de novo no próximo quadro
+  function peca(ctx, WT, q) { if (!q.usa) return; ctx.save(); ctx.setTransform(WT); ctx.clip(q.c); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(tela, tx, ty); ctx.restore(); }
+  const cobre = (x, y, m, h) => { for (const q of PECAS) if (q.usa && q.y > y && x + m > q.x0 && x - m < q.x1 && y > q.y0 && y - h < q.y1) return true; return false; };
+  return { PECAS, comeca, passa, naFila, peca, cobre, zera: () => { tela = null; } }; })();   // zera: só o teste usa
+return { MAPA, Ponte, KINDS, ALT, load, draw, desloca, noAr, sapoAnda, sapoCiclo, preparaAgua, naAgua, get AGUA() { return AGUA; } };
 })();

@@ -106,7 +106,7 @@ function sobre() {   // o que está embaixo do mouse
   if (S.mira) return { mira:true };
   const p = noMundo(); if (S.sel != null) { const m = Cam.naMundo(() => menuBtns(S.sel)).find(b => perto(p, b)); if (m) return { clica:true, menu:m }; }
   const i = lugar(p.x, p.y); if (i != null) return { clica:true, lugar:i };
-  return { clica:Math.abs(p.x - GATE_AT[0]) < 34 && p.y > GATE_AT[1] - 80 && p.y < GATE_AT[1] + 16 }; }
+  return { clica:Math.abs(p.x - GATE_AT[0]) < 34 && p.y > GATE_AT[1] - (MP.sertao ? 120 : 80) && p.y < GATE_AT[1] + 16 }; }
 let ALVO = {}, armS = null;   // ALVO: o que está sob o mouse, visto ao mexer e a cada 200 ms; o desenho só lê (dentro dele a câmera já trocou as medidas, e o zoom contaria duas vezes)
 function solta() { if (armada && (armS !== S || S.mira || UI.screen !== 'game' || S.end)) armada = null; }   // torre na mão não passa para a mira de um poder nem para a próxima partida
 function cursor() { solta(); const s = ALVO = sobre(); cv.style.cursor = s.mira || (armada && !s.clica) ? 'crosshair' : s.clica ? 'pointer' : Cam.ativa() && jogando() ? 'grab' : 'default'; }
@@ -161,11 +161,14 @@ addEventListener('keydown', tecla, true); addEventListener('keyup', e => { shift
 // ---- retrato da partida para a gaveta ----
 const VAZIO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';   // enquanto a imagem não chega
 const RET = {}, retrato = kind => { if (RET[kind]) return RET[kind]; const r = bestRetrato(kind); if (!r) return VAZIO; const q = document.createElement('canvas'), n = 144, e = Math.min(n/r.c.width, n/r.c.height); q.width = Math.round(r.c.width*e); q.height = Math.round(r.c.height*e);
-  const g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(r.c, 0, 0, q.width, q.height); return RET[kind] = q.toDataURL(); };
+  const g = q.getContext('2d'); g.imageSmoothingQuality = 'high';
+  if ((Bichos.CAMPANHA || Bichos.livre(kind)) && r.c.height > r.c.width*1.15) { const h = r.c.height*.55, w = Math.min(r.c.width, h*1.3); q.width = n; q.height = Math.round(n*h/w); g.imageSmoothingQuality = 'high'; g.drawImage(r.c, (r.c.width - w)/2, 0, w, h, 0, 0, q.width, q.height); }   // bicho de pé: só cabeça e ombros, senão some no quadradinho (teste dos bichos)
+  else g.drawImage(r.c, 0, 0, q.width, q.height); return RET[kind] = q.toDataURL(); };
 const ICONES = {}, icone = k => ICONES[k] || (IM[k] ? ICONES[k] = IM[k].src : VAZIO);
 function monstros() { const n = {}; const soma = (k, q = 1) => { n[k] = (n[k] || 0) + q; };
   if (PROG.regra('neblina')) return [];
   if (S.mode === 'wave') { S.list.slice(S.list.length - S.queue).forEach(x => soma(x.kind)); S.trolls.forEach(t => t.state !== 'die' && soma(t.kind)); }
+  else if (Bichos.listaMuda(PROG.faseD())) { if (S.pcOnda?.w !== S.wave) S.pcOnda = { w:S.wave, L:waveList(S.wave).map(x => x.kind) }; S.pcOnda.L.forEach(k => soma(k)); }   // bichos novos: quem vem mesmo na onda (nas fases e no Sertão não são os trolls e aranhas da contagem)
   else { const c = waveCounts(S.wave), N = { nt:'troll', ns:'aranha', ng:'gnomo', nc:'cura', nd:'dragao', nsa:'saci', nj:'jabuti', nz:'corposeco', nsp:'sapo', ncu:'cuia' }; for (const q in N) if (c[q]) soma(N[q], c[q]); const ch = chefeDe(S.wave); if (ch) soma(ch); }
   const chefe = k => CHEFE.includes(k) ? 1 : 0, L = Object.entries(n).sort((a, b) => chefe(b[0]) - chefe(a[0]) || b[1] - a[1]), cabem = L.length > 4 ? 3 : 4;   // o chefão primeiro, depois os mais numerosos; o que não cabe vira "+N"
   const vistos = L.slice(0, cabem).map(([k, q]) => ({ n:q, nome:NOMES[k] || k, img:retrato(k) })), resto = L.slice(cabem);
