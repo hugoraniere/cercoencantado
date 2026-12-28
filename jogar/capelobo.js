@@ -9,8 +9,15 @@ const FUNDO = [200, 280], RAPIDO = 1.8, CHANCE = .5, DOBRO = 2;                 
 const VOLTA = 23, RASTRO = 1.35, SECA = .95;                                           // quanto anda numa volta do passo; quanto o rastro dura inteiro e em quanto tempo some
 let J = null, D = null, IM = {}, FX = {}, solo = null, pronto = false, tela = null, RET = null;
 async function load(dir, jogo) { J = jogo; const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(src); i.src = src; }), fx = dir.replace('capelobo/', 'fx/');
-  const [d, ret, anda, atos, terra, chao, poeira, ...tufos] = await Promise.all([fetch(dir + 'capelobo.json?v=3').then(r => r.json()), img(dir + 'retrato.webp?v=1'), ...['anda', 'atos', 'terra', 'solo'].map(n => img(`${dir}${n}.webp?v=3`)), img(fx + 'hab2/poeira.webp'), ...[0, 2, 4].map(i => img(`${fx}tufo${i}.png?v=3`))]);
-  D = d; RET = ret; IM = { anda, atos }; const inteira = im => [im, 0, 0, im.width, im.height]; for (const n in d.terra) FX[n] = [terra, ...d.terra[n]]; Object.assign(FX, { poeira:inteira(poeira), tufo0:inteira(tufos[0]), tufo2:inteira(tufos[1]), tufo4:inteira(tufos[2]) }); solo = chao; pronto = true; }
+  const [d, ret, terra, chao, poeira, ...tufos] = await Promise.all([fetch(dir + 'capelobo.json?v=3').then(r => r.json()), img(dir + 'retrato.webp?v=1'), ...['terra', 'solo'].map(n => img(`${dir}${n}.webp?v=3`)), img(fx + 'hab2/poeira.webp'), ...[0, 2, 4].map(i => img(`${fx}tufo${i}.png?v=3`))]);
+  D = d; RET = ret; const inteira = im => [im, 0, 0, im.width, im.height]; for (const n in d.terra) FX[n] = [terra, ...d.terra[n]]; Object.assign(FX, { poeira:inteira(poeira), tufo0:inteira(tufos[0]), tufo2:inteira(tufos[1]), tufo4:inteira(tufos[2]) }); solo = chao; pronto = true;
+  // as duas folhas dele (2 MB) não seguram o começo: ele só entra na Floresta (fases 21 a 30). Vêm com a partida já liberada, e a onda que o traz espera por elas (veio). Dentro de iframe (testes, revisor) tudo chega antes, como sempre
+  pede = () => pedido ||= Promise.all(['anda', 'atos'].map(n => img(`${dir}${n}.webp?v=3`))).then(([anda, atos]) => { IM = { anda, atos }; }).catch(e => { pedido = null; throw e; });
+  if (window.parent !== window) await pede(); else { const depois = () => window.__PARTIDA ? quer() : setTimeout(depois, 500); depois(); } }
+let pede = null, pedido = null, querida = false;
+const quer = () => { if (!querida && pede) { querida = true; Carga.insiste(pede); } };
+// a arte dele já chegou? (startWave espera; pedir de novo não baixa duas vezes)
+const veio = kind => { if (kind !== 'capelobo') return true; quer(); return !!IM.anda; };
 
 // ---- regras ----
 const tem = kind => pronto && kind === 'capelobo';
@@ -55,7 +62,7 @@ function torroes(g, t, ini, fim, cada, x, y, dir, forca, z, base) { for (let n =
   if (u > du + .22) continue; const q = Math.min(u, du), k = u < du ? 1 : 1 - (u - du)/.22; fx(g, 'torrao' + Math.floor(ac(i, 4)*7), x + (c - .5)*18 + vx*q, y - vy*q + 115*q*q, (3 + 4.2*b)*z*k, 1, 1, .5, (a - .5)*14*q); } }   // terra voando: sobe, cai e some
 const angDe = tr => { const a = ((tr.ang/G + 540) % 360) - 180, m = Math.abs(a) > 90 ? -1 : 1, b = m > 0 ? a : a > 0 ? 180 - a : -180 - a; return [b, m]; }, VE = new WeakMap();
 function vista(tr) { const [b, m] = angDe(tr); let v = VE.get(tr); if (!v) VE.set(tr, v = { a:Math.round(b/15)*15, m }); if (m !== v.m && Math.abs(Math.abs(b) - 90) > 4 || Math.abs(b) < 80 && m !== v.m) v.m = m; if (Math.abs(b - v.a) > 9) v.a = Math.round(b/15)*15; return v; }   // folga de 9 graus: não fica trocando de vista na divisa
-function draw(g, WT, o) { if (!pronto) return; g.save(); g.setTransform(WT); g.globalAlpha = o.alpha ?? 1; g.imageSmoothingQuality = 'high'; corpo(g, o, o.ref); g.restore(); }
+function draw(g, WT, o) { if (!pronto || o.ref && !IM.anda) return; g.save(); g.setTransform(WT); g.globalAlpha = o.alpha ?? 1; g.imageSmoothingQuality = 'high'; corpo(g, o, o.ref); g.restore(); }
 function corpo(g, o, tr) { const { x, y } = o; if (!tr) { sombra(g, x, y, 17); const h = 78, w = h*RET.width/RET.height; g.drawImage(RET, x - w/2, y - h, w, h); return; }   /* o quadro 'retrato' da folha saiu com furos: usa o desenho em pé */ const s = tr.state, t = tr.ct, m = tr.mir || 1;
   if (s === 'die') return morre(g, tr, x, y);
   if (s === 'cava' && t >= 0 || s === 'tampa') { const [bx, by] = furo(tr), k = onda(t, [.3, 0], [.95, 1]), kb = boca(t), fe = onda(t, [1.95, 0], [2.25, 1]);
@@ -82,5 +89,5 @@ function chao(g, WT, trolls) { if (!pronto) return; for (const tr of trolls) if 
   g.save(); g.setTransform(WT); g.beginPath(); for (let i = 0; i < E.length; i += 2) g.lineTo(E[i], E[i + 1]); for (let i = F.length - 2; i >= 0; i -= 2) g.lineTo(F[i], F[i + 1]); g.closePath(); if (!PAT) { PAT = g.createPattern(solo, 'repeat'); PAT.setTransform(new DOMMatrix().scale(1/2.2)); } g.fillStyle = PAT; g.fill(); g.lineJoin = 'round'; g.lineWidth = 1.5; g.strokeStyle = 'rgb(92,55,34)'; g.stroke();
   for (let d = Math.ceil((R.de + 5)/9)*9; d < b - 4; d += 9) { const u = t - (d - R.de)/R.v - .12, p = ac(d, 5), z = 1 - onda(u, [1.4 + .8*p, 0], [1.8 + .8*p, 1]); if (u <= 0 || z < .05) continue; const [, x, y, nx, ny] = R.P[Math.min(R.P.length - 1, Math.round((d - R.de)/PX))], q = (ac(d, 6) > .5 ? 13 : -13)*(.8 + .35*ac(d, 7)); fx(g, 'torrao' + Math.floor(ac(d, 8)*7), x + nx*q, y + ny*q, (3 + 3.4*p)*z*Math.min(1, u/.1), 1, 1, .5, p*3); }
   g.restore(); } }
-return { load, tem, fora, exposto, firme:tr => tr.state === 'sai' || tr.state === 'cava' && tr.ct >= .25, DOBRO, cai, passo, desenterra, dura, pega, draw, chao, aneis, T:{ CAVA, SOME, SAI, EXPOE } };
+return { load, veio, tem, fora, exposto, firme:tr => tr.state === 'sai' || tr.state === 'cava' && tr.ct >= .25, DOBRO, cai, passo, desenterra, dura, pega, draw, chao, aneis, T:{ CAVA, SOME, SAI, EXPOE } };
 })();

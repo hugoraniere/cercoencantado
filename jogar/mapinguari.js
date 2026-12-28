@@ -12,8 +12,8 @@ const cl = k => Math.max(0, Math.min(1, k)), sm = k => { k = cl(k); return k*k*(
 let J = null; const IMG = {}, BRANCO = {}, PO = [];
 const imagem = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
 function pinta(im, cor) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = cor; g.fillRect(0, 0, c.width, c.height); return c; }
-async function load(dir, fx) { J = await (await fetch(dir + 'mapinguari.json?v=2')).json();
-  await Promise.all(['anda', 'atos'].map(async n => { IMG[n] = await imagem(`${dir}${n}.webp?v=2`); BRANCO[n] = pinta(IMG[n], '#fff'); }));
+async function load(dir, fx) { J = await (await fetch(dir + 'mapinguari.json?v=3')).json();
+  await Promise.all(['anda', 'atos'].map(async n => { IMG[n] = await imagem(`${dir}${n}.webp?v=${n === 'atos' ? 3 : 2}`); BRANCO[n] = pinta(IMG[n], '#fff'); }));
   for (let i = 0; i < 7; i++) PO[i] = pinta(await imagem(`${fx}tufo${i}.png`), 'rgba(205,170,112,.6)');   // poeira na cor da estrada de terra
 }
 // direção em passos de 22,5°; a esquerda é o espelho. h: folga para não ficar trocando na beirada
