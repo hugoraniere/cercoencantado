@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icones/icone-192.png">
 <meta name="claude:search" content="Cerco Encantado: protótipo jogável de tower defense para celular, com tela de abertura, menu, pontuação, estrelas e placar. Trolls andam por uma estrada sinuosa até o portão de uma vila do sertão, e o jogador constrói torres de atirador (raio num alvo) e de fogo (bola de fogo com dano em área) nas plataformas de pedra. As torres evoluem de madeira a pedra em três níveis, e os trolls das últimas ondas vêm de capacete e armadura. Ondas sem fim, ouro e HUD. Cristais ganhos em cada partida ficam guardados e compram, numa loja do menu, novas torres, armas da muralha, bônus e uma habilidade. Ondas sem fim com ciclo do tempo: noite escura com tochas e monstros de olhos acesos, e inverno com o mapa coberto de neve.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Signika:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Signika:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet" id="letras" media="print" onload="this.media='all';this.chegou=1" onerror="this.chegou=1">
 <style>
 html,body{margin:0;height:100%;background:#1c2418;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{display:block;width:100vw;height:100vh;height:100dvh}
@@ -27,14 +27,39 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #safe{position:fixed;visibility:hidden;pointer-events:none;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px)}
 #rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;color:#f4ead2;font:600 22px/1.3 "Signika",system-ui,sans-serif;background:rgba(20,26,16,.92);padding:24px}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:grid}}
+/* tela de carregando (carga.js): capa e logo que já existem, barra e texto. O #rot (gire o celular) fica por cima */
+#carga{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#17143a;color:#fff;font:600 clamp(16px,2vw,24px)/1.3 "Signika",system-ui,sans-serif;text-align:center}
+#carga.fora{transition:opacity .25s,visibility .25s;opacity:0;visibility:hidden;pointer-events:none}
+#carga .capa{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#carga .meio{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px}
+#carga .nome{width:min(64vw,640px);aspect-ratio:907/206;font:400 32px "Lilita One",system-ui,sans-serif}
+#carga .trilho{box-sizing:border-box;width:min(52vw,440px);height:20px;border:4px solid #1b1030;border-radius:10px;background:#2c2748;overflow:hidden}
+#carga .trilho i{display:block;width:0;height:100%;border-radius:6px;background:#ffc93c;transition:width .2s}
+#carga p{margin:0;min-height:24px;text-shadow:0 1px 3px #0e0a1e}
+#carga button{min-height:48px;padding:0 24px;border:0;border-radius:6px;background:linear-gradient(#ffdc4c,#ffc02e);color:#5b3a0c;font:400 20px "Lilita One",system-ui,sans-serif;box-shadow:inset 0 -4px 0 #e6911a,0 3px 0 rgba(30,18,24,.3);cursor:pointer}
+#carga button[hidden]{display:none}
+#rot{z-index:21}
 </style>
 </head>
 <body>
+<div id="carga"><img class="capa" fetchpriority="high" src="assets/titulo.webp" alt="" onerror="this.onerror=null;this.src='assets/titulo.jpg'">
+<div class="meio"><img class="nome" fetchpriority="high" src="assets/logo_curto.webp" alt="Cerco Encantado" onerror="this.onerror=null;this.src='assets/logo_curto.png'"><div class="trilho" role="progressbar" aria-label="Carregando" aria-valuemin="0" aria-valuemax="100"><i></i></div><p>Carregando…</p><button type="button" hidden>Tentar de novo</button></div></div>
 <canvas id="c" aria-label="Jogo: defenda o portão da vila contra os monstros"></canvas>
 <div id="nome"><form><label for="nomeIn">Seu nome no placar</label><input id="nomeIn" maxlength="12" autocomplete="off" enterkeyhint="done"><button>Salvar</button></form></div>
 <div id="safe"></div>
 <div id="rot"><div>Gire o celular<br>para jogar deitado ↻</div></div>
-<script src="rede.js?v=1"></script>
+<script>/* vigia do código: roda antes de tudo e não depende de nenhum .js. Um .js que não chegou não pode ser pedido de novo no lugar dele (a ordem importa), então a página recarrega: sozinha (2, 4, 8, até 30 s) ou na hora pelo botão. O carga.js não deixa o jogo abrir enquanto __FALTOU */
+(() => { const K = 'spellguard-codigo', V = 'spellguard-saguao', $ = q => document.querySelector('#carga ' + q);
+  let vez = 0, volta = null; try { vez = +sessionStorage.getItem(K) || 0; volta = sessionStorage.getItem(V); } catch (e) { vez = 4; }
+  const recarrega = () => { try { sessionStorage.setItem(K, vez + 1); if (volta || window.__READY) sessionStorage.setItem(V, '1'); } catch (e) {} location.reload(); };   /* quem já estava no saguão volta para ele */
+  const avisa = t => { document.getElementById('carga').classList.remove('fora'); $('p').textContent = t; $('.trilho').hidden = true; const b = $('button'); b.hidden = false; b.onclick = recarrega; };
+  addEventListener('error', e => { if (e.target.tagName !== 'SCRIPT' || !e.target.src.startsWith(new URL('.', document.baseURI).href) || document.readyState !== 'loading' || window.__FALTOU) return;   /* só os .js do jogo: o de uma extensão ou antivírus que falha não prende ninguém. Os pedidos depois, pelo próprio jogo, têm a repetição deles */
+    window.__FALTOU = true; avisa('Um pedaço do jogo não chegou. ' + (window.parent === window ? 'Tentando de novo…' : 'Toque para tentar de novo.')); }, true);
+  addEventListener('DOMContentLoaded', () => { if (window.__FALTOU) { if (window.parent === window) setTimeout(recarrega, Math.min(30000, 2000*2**vez)); } else try { sessionStorage.removeItem(K); } catch (e) {} });
+  setTimeout(() => { if (typeof Carga === 'undefined' && !window.__FALTOU) avisa('Internet lenta…'); }, 30000);   /* rede.js ou carga.js pendurados: ainda não há quem mostre o botão */
+})();</script>
+<script src="rede.js?v=3"></script>
+<script src="carga.js?v=6"></script>
 <script>/* computador (mouse, janela larga, aba do navegador): só ele pede o computador.js e o .css. Celular, tablet, app instalado e testes em iframe não baixam nada a mais. ?pc=0 desliga */
 if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMedia('(hover:hover) and (pointer:fine)').matches && (matchMedia('(display-mode:browser)').matches || innerHeight >= screen.height /* F11 */) && !/Android|iP(hone|od|ad)/.test(navigator.userAgent)
   && !(/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) && !/[?&]pc=0/.test(location.search)) document.write('<link rel="stylesheet" href="computador.css?v=1"><script src="computador.js?v=3"></scr' + 'ipt>');</script>
@@ -44,24 +69,24 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="sombra.js?v=2"></script>
 <script src="mapinguari.js?v=1"></script>
 <script src="troll.js?v=12"></script>
-<script src="inimigos.js?v=46"></script>
+<script src="inimigos.js?v=48"></script>
 <script src="estados.js?v=1"></script>
 <script src="chefoes.js?v=36"></script>
 <script src="fogo.js?v=4"></script>
 <script src="ambiente.js?v=11"></script>
-<script src="som.js?v=6"></script>
+<script src="som.js?v=7"></script>
 <script src="progresso.js?v=19"></script>
 <script src="pantano.js?v=9"></script>
 <script src="bichos.js?v=13"></script>
-<script src="mapas.js?v=29"></script>
+<script src="mapas.js?v=30"></script>
 <script src="loja.js?v=8"></script>
-<script src="modos.js?v=9"></script>
-<script src="tour.js?v=8"></script>
+<script src="modos.js?v=10"></script>
+<script src="tour.js?v=9"></script>
 <script src="campanha.js?v=4"></script>
-<script src="caixas.js?v=7"></script>
+<script src="caixas.js?v=8"></script>
 <script src="torres_dados.js?v=36"></script>
 <script src="camera.js?v=4"></script>
-<script src="torres.js?v=33"></script>
+<script src="torres.js?v=35"></script>
 <script src="arqueira_dados.js?v=14"></script>
 <script src="arqueira.js?v=31"></script>
 <script src="torres_obra.js?v=14"></script>
@@ -352,7 +377,7 @@ function at(d) { d = Math.max(0, Math.min(TOTAL, d)); let i = 1; while (i < CUM.
 const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
 const ASSETS = { torre:'assets/torres/mtorre2.png?v=4', titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png?v=2', portao2:'assets/mapa/portao2.png?v=2', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=12', mapa_ext:'assets/mapa_ext.jpg?v=5', abertura:'assets/fundo_vila.jpg', 
-  bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', arco_gigante:'assets/torre/arco_gigante.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
+  bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
   ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_mira_arqueiro:'assets/hud/ic_mira_arqueiro.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png?v=2', pedra_raio:'assets/fx/corisco/pedra_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
   
   virote:'assets/torre/virote.png',
@@ -367,8 +392,7 @@ const ASSETS = { torre:'assets/torres/mtorre2.png?v=4', titulo:'assets/titulo.jp
   ui_presente_vermelho:'assets/ui/ui_presente_vermelho.png', ui_relogio:'assets/ui/ui_relogio.png', ui_diamante:'assets/loja/diamante.png', essencia:'assets/loja/essencia.png', ui_missoes:'assets/ui/ui_missoes.png', ui_trofeu:'assets/ui/ui_trofeu.png', ui_ajuda:'assets/ui/ui_ajuda.png', ui_presente:'assets/ui/ui_presente.png', ui_lua:'assets/missoes/noite.png', ui_estrela:'assets/ui/ui_estrela.png', ui_estrela_vazia:'assets/ui/ui_estrela_vazia.png', ui_engrenagem:'assets/ui/ui_engrenagem.png', ui_som:'assets/ui/ui_som.png', ui_som_off:'assets/ui/ui_som_off.png', ui_tela_cheia:'assets/ui/ui_tela_cheia.png', ui_voltar:'assets/ui/ui_voltar.png', ui_tela_sair:'assets/ui/ui_tela_sair.png', ui_missoes_vazia:'assets/ui/ui_missoes_vazia.png', ui_som_0:'assets/ui/ui_som_0.png', ui_som_1:'assets/ui/ui_som_1.png', ui_diamante_brilho:'assets/ui/ui_diamante_brilho.png', ui_trofeu_brilho:'assets/ui/ui_trofeu_brilho.png',
   guia:'assets/tour/guia.png',   // o cangaceiro contador de histórias, guia do tour (tour.js)
   ui_neve:'assets/ui/ui_neve.png', ui_lua_hud:'assets/missoes/noite.png',   // floco (Gemini) e lua do HUD, no estilo e no contorno do coração e da moeda
-  m_fase:'assets/missoes/fase.png', m_onda:'assets/missoes/onda.png', m_noite:'assets/missoes/noite.png', coracao:'assets/hud/coracao.png', moeda:'assets/hud/moeda.png', bandeira:'assets/hud/bandeira.png', placa:'assets/hud/placa.png', botao:'assets/hud/botao.png', espadas:'assets/hud/espadas.png', barra:'assets/hud/barra.png', pergaminho:'assets/hud/pergaminho.png',
-  m_drag0:'assets/inimigos/dragao34_right_0.png', m_drag1:'assets/inimigos/dragao34_right_1.png', m_drag2:'assets/inimigos/dragao34_right_2.png', m_drag3:'assets/inimigos/dragao34_right_3.png' };   // dragão que voa no céu do saguão
+  m_fase:'assets/missoes/fase.png', m_onda:'assets/missoes/onda.png', m_noite:'assets/missoes/noite.png', coracao:'assets/hud/coracao.png', moeda:'assets/hud/moeda.png', bandeira:'assets/hud/bandeira.png', placa:'assets/hud/placa.png', botao:'assets/hud/botao.png', espadas:'assets/hud/espadas.png', barra:'assets/hud/barra.png', pergaminho:'assets/hud/pergaminho.png' };
 // quadros de fogo (bola voando, explosão, chama, jato do dragão), estragos da torre queimada e tufos de fumaça (fogo.js)
 for (const id of MAPA_ORDEM) ASSETS['mini_' + id] = MAPAS[id].mini;   // cartão do mapa no saguão e aviso de mapa novo
 ASSETS.estrada_inv = PANT ? 'assets/pantano/estrada_inverno.png?v=1' : 'assets/mapa/estrada_inverno.png?v=2';   // a terra do mapa em tom de inverno (ferramentas/estrada_inverno.py)
@@ -571,7 +595,12 @@ let UIB = [];                                   // botões desenhados neste quad
 // pontuação do modo sem fim: a onda alcançada (a onda em que o portão caiu), ao lado do recorde
 const KM = (k, id = MAPA) => id === 'campo' ? k : k + ':' + id;   // recorde, placar e marco: um de cada por mapa (o campo fica nas chaves antigas)
 const recorde = () => SAVE.get(KM('melhor'), {}).onda || 0;
-function go(s) { UI.screen = s; UI.t = 0; UI.pego = UI.xpVoo = null; }
+const SEM_PARTIDA = new Set(['title', 'menu', 'ajustes', 'scores']);   // telas que abrem antes de a partida terminar de carregar (carga.js); as outras esperam com o progresso
+// a partida só precisa das folhas das torres que a pessoa leva; as outras telas (loja, catálogo...) mostram de tudo e esperam o resto
+const folhasOk = () => { const T = tiposOk(); return TorreArte.folhas(T).every(k => IM[k]) && (!ArqueiraNova.ON || !T.includes('mira') || !!IM.aq_folha); };
+const telaPronta = s => window.__RESTO || SEM_PARTIDA.has(s) || s === 'game' && window.__PARTIDA && folhasOk();
+function go(s) { if (!telaPronta(s)) { Carga.quando(() => go(s), () => telaPronta(s)); return; }
+  UI.screen = s; UI.t = 0; UI.pego = UI.xpVoo = null; }
 // configurações do jogador (ficam salvas no aparelho): som fica no SFX; o cenário animado pode ser desligado para deixar o jogo mais leve
 const AJUSTE = { cenario: SAVE.get('cenario', true), volta: 'menu' };
 function ajustes(de) { AJUSTE.volta = de; DEBUG.aberto = false; go('ajustes'); }
@@ -589,15 +618,17 @@ function abrirPrivacidade() { if (window.Capacitor?.isNativePlatform?.()) { loca
   const w = window.open('privacidade.html', '_blank'); if (w) w.opener = null; else location.href = 'privacidade.html'; }   /* sem 'noopener': com ele o open devolve null mesmo quando abre */
 function newGame() { UI.largou = false; lojaSync(); reset(); S.missIni = Object.fromEntries(PROG.missoes().map(x => [x.id, x.n]));   /* quanto cada missão tinha no começo (o placar do fim mostra o que andou) */
   go('game'); if (UI.played) S.banner = { text:'', t:0 }; UI.played = true; }
+// a regra do desafio pode trazer torre que a pessoa não leva (emprestada, só uma): só depois de ela valer dá para saber que folhas a partida pede
+function folhasDaRegra() { if (UI.screen === 'game' && !telaPronta('game')) { UI.screen = 'menu'; go('game'); } }
 // desafio do dia: partida nova com a regra do dia (aviso grande no começo)
-function jogarDesafio() { newGame(); const d = PROG.aplicar(); if (d.id === 'magia') { HAB_LIBERADAS.length = 0; HAB_LIBERADAS.push(...HAB_ORDEM); }
+function jogarDesafio() { newGame(); const d = PROG.aplicar(); folhasDaRegra(); if (d.id === 'magia') { HAB_LIBERADAS.length = 0; HAB_LIBERADAS.push(...HAB_ORDEM); }
   avisar({ tipo:'desafio', text:`${d.nome}: ${PROG.ONDAS_DESAFIO} ondas`, sub:`${d.regra}.`, meta:`Meta: ${d.meta.txt.toLowerCase()}` }); }
 // fase: partida curta com o traço da fase (o aviso grande diz o número, a regra e a meta)
 const ondasDes = () => S.desafioD.ondas || PROG.ONDAS_DESAFIO;   /* fase: 5, 6 ou 8 ondas; desafio do dia: 8 */
-function jogarFase(n) { if (!PROG.faseAberta(n)) { abrirFases(n); return; } if (Bichos.troca(n)) return; newGame(); const f = PROG.aplicarFase(n);
+function jogarFase(n) { if (!PROG.faseAberta(n)) { abrirFases(n); return; } if (Bichos.troca(n)) return; newGame(); const f = PROG.aplicarFase(n); folhasDaRegra();
   avisar({ tipo:'desafio', text:`Fase ${n}: ${f.nome}`, sub:`${f.ondas} ondas${f.chefe ? ' e chefão no fim' : ''}. ${f.regra}`, meta:`Meta: ${f.meta.txt.toLowerCase()}` }); }
 // fim de semana: torneio (2 regras juntas) ou cerco do chefão; o aviso grande diz a partida (ou o nível) e as vidas
-function jogarFds() { const e = PROG.fds(); if (!e.aberto || e.acabou) { abrirFds(); return; } newGame(); const d = PROG.aplicarFds();
+function jogarFds() { const e = PROG.fds(); if (!e.aberto || e.acabou) { abrirFds(); return; } newGame(); const d = PROG.aplicarFds(); folhasDaRegra();
   const vidas = `${e.vidas} ${e.vidas > 1 ? 'vidas' : 'vida'}`;
   const rg = x => `${x.nome}: ${x.regra[0].toLowerCase()}${x.regra.slice(1)}`;   /* torneio: uma linha por regra, com o nome, como no painel do evento */
   avisar({ tipo:'desafio', text: d.cerco ? `${d.nome}: ${d.nomeNivel}` : `Torneio, valendo a vitória ${e.vit + 1}`, sub: d.cerco ? `${d.ondas} ondas, o chefão vem nas ondas 4 e 6` : rg(d.partes[0]), sub2: !d.cerco && d.partes[1] && rg(d.partes[1]), meta: d.cerco ? `${vidas}, cada derrota tira uma` : `${d.ondas} ondas, ${vidas}, cada derrota tira uma` }); }
@@ -665,8 +696,10 @@ function wizardArm(t) { if (!t.atk) return { arm: 3*Math.sin(S.time*2 + t.spot),
   const k = ease(cl((u - .36)/.3)); return { arm: lerp(30, 0, k), glow: .7*(1 - k), lift: .4*(1 - k) }; }
 
 // ---- ondas ----
-function startWave() { if (S.mode !== 'build') return; if (Math.random() < .7) Ambiente.revoada();   // por sorteio: pássaros fogem da mata de onde vêm os monstros
-  S.list = waveList(S.wave); S.queue = S.list.length; S.spawnT = 0; S.mode = 'wave'; S.waveHurt = false; S.ondaT = 0;
+function startWave() { if (S.mode !== 'build') return; const chegou = () => S.list.every(x => Inimigos.tem(x.kind));
+  S.list = waveList(S.wave); if (!chegou()) { Carga.quando(startWave, chegou); return; }   // internet muito lenta: falta o desenho de um monstro desta onda (só dele; o resto não segura)
+  if (Math.random() < .7) Ambiente.revoada();   // por sorteio: pássaros fogem da mata de onde vêm os monstros
+  S.queue = S.list.length; S.spawnT = 0; S.mode = 'wave'; S.waveHurt = false; S.ondaT = 0;
   S.snap = { gold:S.gold, towers:S.towers.map(t => t && { ...t, atk:null }) };   /* para continuar (fim.js): torres e ouro de quando a onda começou */
   const ch = chefeDe(S.wave); SFX.play(ch ? 'chefe_onda' : 'onda');
   const nv = ch ? null : bestIntro(S.list), fixo0 = { 2:'aranha', 4:'gnomo', 5:'cura', 7:'dragao', [ESTREIA.saci]:'saci', [ESTREIA.jabuti]:'jabuti', ...MP.estreias }[S.wave], fixo = Bichos.ON && PROG.faseD() ? Bichos.estreia(S.list, SAVE) : (PANT && !S.list.some(x => x.kind === fixo0) ? null : fixo0) || nv;   // monstro novo: apresentação com o retrato
@@ -1197,8 +1230,7 @@ function drawTorreCorpo(t) {
   if (t.obra > 0 && !TorreObra.emPe(t)) { if (t.ruina && obraK(t) < TorreObra.meio(t)) { if (TorreObra.temRuina(t)) TorreObra.ruina(ctx, t); else drawRuina(t); } drawObra(t); return; }   // obra: só o estágio desenhado, ainda sem o defensor
   // torre, defensor no centro do piso com a sombra e a borda da frente por cima dele
   ctx.save(); ctx.setTransform(WT); const im = towerImg(t); (ArqueiraNova.usa(t) ? ArqueiraNova : TorreArte).bonecos(ctx, t); TorreArte.frente(ctx, t, im); if (t.type === 'fogo') TorreArte.chamas(ctx, t); VidaTorre.desenha(ctx, t); ctx.restore();
-  if (LK.maquina) { const [mx, my] = maquinaPos(t), b = IM.arco_gigante, bw = 56 + 3*t.lvl, bh = bw*b.height/b.width, a = t.ang ?? Math.PI*.85, flip = Math.cos(a) > 0, rc = 7*Math.sin(Math.PI*cl((t.recuo || 0)/.3));
-    ctx.save(); ctx.setTransform(WT); ctx.translate(mx, my); ctx.rotate(flip ? a : a - Math.PI); if (flip) ctx.scale(-1, 1); ctx.drawImage(b, -bw/2 + rc, -bh/2, bw, bh); ctx.restore(); }   /* a arte aponta para a esquerda */
+  // a Flecha grande só passa por aqui enquanto o arco-torre.js não ligou: vale a arqueira na torre baixa, com o arco dela
   // brilho do cristal (a besta não brilha)
   if (!LK.glow) { lvlFlash(t); if (t.obra > 0) drawObra(t); return; }
   const [x, y] = tipOf(t), g = .25 + t.glow*.6 + .06*Math.sin(S.time*5 + t.spot);
@@ -2389,7 +2421,7 @@ function quadBtn(r, icon, nome, fn, b, aviso, grupo = 'atalho') { torto(r, () =>
 function relogio(x, y, r) { if (IM.ui_relogio) return icUI('relogio', x, y - 1, r*2.9);
   ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = VIO.lil; ctx.fill(); ctx.strokeStyle = '#2a1660'; ctx.lineWidth = Math.max(1.5, r*.2); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x, y - r*.6); ctx.lineTo(x, y); ctx.lineTo(x + r*.45, y + r*.2); ctx.stroke(); ctx.restore(); }
-const ARTE_DESAFIO = {}; ['inverno', 'noite', 'pressa', 'pobre', 'fragil', 'magia'].forEach(k => { const im = new Image(); im.src = 'assets/desafio/' + k + '.jpg'; ARTE_DESAFIO[k] = im; });
+const ARTE_DESAFIO = {}, carregarDesafio = () => Promise.all(['inverno', 'noite', 'pressa', 'pobre', 'fragil', 'magia'].map(k => ARTE_DESAFIO[k] || new Promise((ok, no) => { const im = new Image(); im.onload = () => { ARTE_DESAFIO[k] = im; ok(); }; im.onerror = no; im.src = 'assets/desafio/' + k + '.jpg'; })));
 // fundo do cartão do mapa no saguão: cor lisa à esquerda, a miniatura entra à direita; devolve onde vai o texto
 function fundoCartao(r, nome, folga = 40) {
   const tx = r.x + SP.md + 4, my = r.y + r.h/2, l1 = my - 20, l2 = my + 13, VEU = '24,22,28';
@@ -2456,7 +2488,7 @@ function drawFds(b) { const e = PROG.fds(), cerco = e.tipo === 'cerco', d = PROG
 const FUNDOS = { patio:{}, muralha:{}, pantano:{}, campanha:{}, cerco:{}, sala:{} };   // uma arte só para todos os modos: a vila do sertão com o cangaceiro, sem brilho desenhado por cima
 // meta da próxima estrela (as estrelas saem de 4, 8 e 12 ondas)
 const temAfford = () => LOJA.filter(it => lojaLv(it.id) < it.preco.length && !faltaPartidas(it) && essencia() >= it.preco[lojaLv(it.id)]).length;   // itens que dá para comprar agora
-const jogarAgora = () => { emPartida() ? go('game') : jogarModo(); };
+const jogarAgora = () => Carga.quando(() => { emPartida() ? go('game') : jogarModo(); });
 const icPlacar = s => { icUI(quadro('trofeu', 'trofeu_brilho', 4.2, .45, 2.1), 0, 0, s*1.05, 'trofeu'); faisca(s*.3, -s*.3, s*.28, ((UI.t + 2.1) % 4.2)/.45); },
   icAjuda = s => icUI('ajuda', 0, 0, s*1.05, 'ajuda'),   /* o livro fica parado: a troca seca para o aberto parecia defeito */
   icMissoes = s => icUI(PROG.missProntas() ? 'missoes' : 'missoes_vazia', 0, 0, s*1.05, 'missoes'),   /* o ✓ só aparece com missão pronta para pegar */
@@ -2502,7 +2534,7 @@ function mapaCard(r, b) { const lib = mapasLiberados(); if (lib.length < 2 || em
 const horasFim = () => Math.max(1, Math.ceil(PROG.msVirada()/36e5));   /* missões e desafio viram juntos, à meia-noite de Brasília */
 // presente esperando: o caixote fica no chão, à esquerda do Jogar, pulando; toque abre
 const caixaSaguao = b => ({ x:b.x + b.w - 300 - 88, base:b.y + b.h - 40, tam:126 });
-function presenteBtn(b) { const n = PROG.presentes(); if (!n) return; const c = caixaSaguao(b), r = R(c.x - 70, c.base - 130, 140, 164);
+function presenteBtn(b) { const n = PROG.presentes(); if (!n || !Caixas.tem()) return; const c = caixaSaguao(b), r = R(c.x - 70, c.base - 130, 140, 164);
   Caixas.parada(ctx, 'secreta', c.x, c.base, c.tam, UI.t);   /* no saguão é surpresa: uma caixa só, sem mostrar a raridade */ if (n > 1) marca(c.x + 56, c.base - 116, String(n), b, 1.3);
   dlabel('Abrir', R(c.x - 60, c.base + 2, 120, 36), 28, { box:b, parent:true });
   reg('btn', r, { box:b, group:'presente', hit:true, label:'botão presente' }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, abrirPresente); }
@@ -3433,7 +3465,7 @@ const FPS = /fps/.test(location.search + location.hash), FPSD = { n: 0, t0: 0, f
 function fpsMeter(ts) { FPSD.n++; if (ts - FPSD.t0 > 1000) { FPSD.fps = FPSD.n*1000/(ts - FPSD.t0); FPSD.amb = Ambiente.stat.n ? Ambiente.stat.ms/Ambiente.stat.n : 0; Ambiente.stat.ms = Ambiente.stat.n = 0; FPSD.n = 0; FPSD.t0 = ts; }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.font = `${12*DPR}px monospace`; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, 190*DPR, 18*DPR); ctx.fillStyle = '#9f9'; ctx.fillText(`${FPSD.fps.toFixed(0)} fps · cenário ${FPSD.amb.toFixed(2)} ms`, 4*DPR, 13*DPR); ctx.restore(); }
 
-// carregamento por partes: a primeira tela e o começo da partida esperam só o essencial. As torres de nível 2 e 3,
+// carregamento por partes: a abertura e o saguão esperam só o que mostram (SAGUAO); a partida carrega atrás deles (carga.js). As torres de nível 2 e 3,
 // as variações com proteção das torres (p_*) e os chefões chegam logo depois, em segundo plano (window.__TUDO quando acabar).
 // Enquanto não chegam, a torre usa a imagem do nível 1, a proteção usa a torre comum e o chefão espera para entrar na onda.
 // Dentro de iframe (testes, revisor) tudo carrega antes, como sempre.
@@ -3441,12 +3473,25 @@ const TARDE = new Set([...Object.values(TT).flatMap(T => [...T.img.slice(1), ...
   ...Object.keys(ASSETS).filter(k => k.startsWith('p_') && ASSETS[k.slice(2)])]);   /* 'torre' (mago nível 3) também é ícone da loja: fica no essencial */
 const SEM_PRESSA = window.parent !== window;
 function carregarTarde() { for (const k of TARDE) if (!IM[k]) IM[k] = k.startsWith('p_') ? IM[k.slice(2)] : IM[Object.values(TT).find(T => T.img.includes(k) || T.topo?.includes(k)).img[0]];
-  return Promise.all([...[...TARDE].map(k => load(k, ASSETS[k]).catch(() => {})), ArcoTorre.liga('assets/torres/arco/').catch(() => {}), Chefoes.load('assets/chefoes/'), PANT ? null : Pantano.load('assets/pantano/').catch(() => {})]).then(() => { window.__TUDO = true; }); }   /* no campo, o pântano só carrega para o catálogo */
+  // o que não chegou nem com o rede.js continua sendo pedido atrás do jogo, sem segurar o __TUDO (os chefões esperam por ele)
+  const pede = f => f().catch(() => { Carga.insiste(f); });
+  return Promise.all([...[...TARDE].map(k => pede(() => load(k, ASSETS[k]))), pede(() => ArcoTorre.liga('assets/torres/arco/')), Carga.insiste(() => Chefoes.load('assets/chefoes/')), PANT ? null : pede(() => Pantano.load('assets/pantano/'))]).then(() => { window.__TUDO = true; }); }   /* no campo, o pântano só carrega para o catálogo */
 if (MP.pantano) Acampamento.liga();   // o acampamento troca portão, defensores e mapa (acampamento.js)
-Promise.all([...Object.entries(ASSETS).filter(([k]) => !TARDE.has(k) && k !== 'mapa_ext').map(([k, s]) => load(k, s)),   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */ Troll.load('assets/troll/'), MAPA === 'campo' && Mapinguari.load('assets/mapinguari/', 'assets/fx/'), Logo.load('assets/logo/'), Inimigos.load('assets/inimigos/'), Estados.load('assets/fx/estados/'), Ambiente.load(MP.amb.dir), Bichos.load('assets/bichos/', MAPA), PANT ? Pantano.load('assets/pantano/') : null, carregarModos(SEM_PRESSA), document.fonts ? Promise.all([document.fonts.load('600 20px "Signika"'), document.fonts.load('700 20px "Signika"'), document.fonts.load('400 20px "Lilita One"')]).catch(() => {}) : 0])
-  .then(() => SEM_PRESSA ? carregarTarde() : 0)
-  .then(() => { Ambiente.init({ W, H, PATH, SPOTS, amb: MP.amb, mapa: IM.mapa, obst: Object.keys(FECHADA).map(i => SPOTS[i]), portao: GATE_BOX }); Ambiente.on = AJUSTE.cenario; window.__READY = true; requestAnimationFrame(frame); if (Bichos.ON && !SEM_PRESSA) Bichos.comeca(jogarFase, abrirFases); if (!SEM_PRESSA) { carregarTarde(); carregarModos(true); } })
-  .catch(err => { ctx.fillStyle = '#fff'; ctx.font = '20px sans-serif'; ctx.fillText('Não carregou: ' + err, 20, 40); });
+const SAGUAO = new Set(['titulo', 'abertura', 'fundo_patio', 'essencia', 'diamante', ...Object.keys(ASSETS).filter(k => /^(ui|mini)_/.test(k)), ...SAVE.get('tour', {}).saguao ? [] : ['guia']]);
+// o que a 1ª partida não usa logo: folha de torre que a pessoa não leva (0,6 a 0,9 MB cada) e pacotes da loja. Vem depois da partida liberada (marco __RESTO); go() e startWave() seguram quem chegar antes
+const adiavel = k => { const T = tiposOk(); return k === 'aq_folha' ? !T.includes('mira') : k.startsWith('tn_folha_') ? !TorreArte.folhas(T).includes(k) : /^pac\d/.test(k); };
+const daCarga = () => Object.keys(ASSETS).filter(k => !IM[k] && !SAGUAO.has(k) && !TARDE.has(k) && k !== 'mapa_ext');
+const doResto = () => [...[...Inimigos.RESTO].map(k => () => Inimigos.loadResto('assets/inimigos/', [k])), ...daCarga().map(k => () => load(k, ASSETS[k])), () => Caixas.load()];   // os monstros primeiro: são os que seguram uma onda
+const daPartida = () => [...daCarga().filter(k => !adiavel(k)).map(k => () => load(k, ASSETS[k])),   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */
+  () => Troll.load('assets/troll/'), () => MAPA === 'campo' && Mapinguari.load('assets/mapinguari/', 'assets/fx/'), () => Inimigos.load('assets/inimigos/'), () => Estados.load('assets/fx/estados/'), () => Ambiente.load(MP.amb.dir), () => Bichos.load('assets/bichos/', MAPA), () => PANT && Pantano.load('assets/pantano/'), carregarDesafio];
+const abre = () => { window.__READY = true; requestAnimationFrame(frame); Carga.some(); };
+Carga.grupo([...[...SAGUAO].map(k => () => load(k, ASSETS[k])), () => Logo.load('assets/logo/'), () => carregarModos(SEM_PRESSA), () => { const d = modoAtual().des; return d && !arteDoDia(d) && carregarDesafio(); }, Carga.letras])
+  .then(() => { if (!SEM_PRESSA) { if (Bichos.ON) { Carga.some(); Carga.quando(abre); } else abre(); } return Carga.codigoPronto; })   /* no teste dos bichos entra direto numa fase: a tela de carregando fica até lá */
+  .then(() => Carga.grupo(daPartida()))
+  .then(() => SEM_PRESSA ? Carga.grupo([carregarTarde, ...doResto()]) : 0)
+  .then(() => { Ambiente.init({ W, H, PATH, SPOTS, amb: MP.amb, mapa: IM.mapa, obst: Object.keys(FECHADA).map(i => SPOTS[i]), portao: GATE_BOX }); Ambiente.on = AJUSTE.cenario; if (!SEM_PRESSA) { Carga.grupo(doResto()).then(() => Carga.libera('__RESTO')); carregarTarde(); carregarModos(true); }
+    Carga.libera(); if (SEM_PRESSA) { Carga.libera('__RESTO'); abre(); } else if (Bichos.ON) Bichos.comeca(jogarFase, abrirFases); })
+  .catch(err => { Carga.quebrou(); throw err; });
 // confere no jogo o mesmo mínimo das telas: toque >= 40 px e letra >= 12 px, tudo dentro da tela
 function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) => x - r >= VR[0] - 1 && x + r <= VR[2] + 1 && y - r >= VR[1] - 1 && y + r <= VR[3] + 1;
   const touch = (nome, d) => { if (d*k + 8 < MIN.touch) out.push(`${nome}: toque de ${(d*k + 8).toFixed(0)}px`); };
@@ -3575,7 +3620,7 @@ for (const k of BEST_MINIS) { const im = new Image(); im.onload = () => { BEST_M
 function bestRetrato(kind) { if (BEST_RET[kind]) return BEST_RET[kind]; const mini = !Bichos.tem(kind) && BEST_MINI[kind];
   if (mini) { const c = document.createElement('canvas'); c.width = mini.naturalWidth; c.height = mini.naturalHeight; c.getContext('2d').drawImage(mini, 0, 0);
     return BEST_RET[kind] = { c, sil:bestChapa(c) }; }
-  if (!window.__READY) return null;
+  if (!window.__PARTIDA || !Inimigos.tem(kind)) return null;
   const N = 720, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently:true });
   const pinta = M => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, N, N); const o = { x:0, y:0, lt:0, tier:1, view:'qfront_r', ang:.6 };
     if (Bichos.folc(kind)) Bichos.F.draw(g, M, { ...o, kind });
@@ -3779,6 +3824,6 @@ window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < 
 Object.assign(window.__T, { avisar, avisosAudit, fila: () => S.fila, BEST, BEST_TODOS, BEST_ABAS, bestVer, bestAbrir, bestTem, bestNovo, bestNovos, bestSave, bestRetrato, abrirBestiario, bestIntro, bestLoja, bestTorre });
 window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 </script>
-<script src="corisco.js?v=2"></script>
+<script src="corisco.js?v=3"></script>
 </body>
 </html>

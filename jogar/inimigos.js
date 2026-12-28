@@ -16,6 +16,8 @@ function recolor(img, T) { const c = document.createElement('canvas'); c.width =
     else { a[i] = Math.min(255, r*T.tint[0]); a[i+1] = Math.min(255, gg*T.tint[1]); a[i+2] = Math.min(255, b*T.tint[2]); } }
   g.putImageData(d, 0, 0); return c; }
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+// load: os das primeiras ondas; loadResto: os que só aparecem adiante (RESTO), baixados com a partida já liberada, um tipo por vez: a onda espera só pelos dela (tem)
+const RESTO = new Set(['dragao', 'saci', 'jabuti']), tipoDe = n => (/^(dragao|saci|jabuti)(34)?_/.exec(n) || [])[1], adiante = n => !!tipoDe(n), CHEGOU = new Set(), tem = k => !RESTO.has(k) || CHEGOU.has(k); let NOMES_IMG = [];
 async function load(base = 'assets/inimigos/') {
   [AR, GN, DR, SA, JB] = await Promise.all([fetch(base + 'aranha34.json?v=1').then(r => r.json()), fetch(base + 'gnomo.json?v=4').then(r => r.json()), fetch(base + 'dragao34.json?v=3').then(r => r.json()),
     fetch(base + 'saci.json?v=6').then(r => r.json()), fetch(base + 'jabuti34.json?v=2').then(r => r.json())]);
@@ -23,11 +25,15 @@ async function load(base = 'assets/inimigos/') {
   const POSES_SACI = ['c', 'a', 'h'].flatMap(k => Object.keys(SP[k]).map(v => 'saci_' + k + '_' + v));
   const names = ['aranha34', ...Object.keys(GN).map(n => /^(gnomo\d|cura)_/.test(n) ? n : 'gnomo_' + n), 'gnomo_perna_f', 'gnomo_perna_t', ...Object.keys(DR).flatMap(v => [0, 1, 2, 3, 's0', 's1', 's2'].map(k => 'dragao34_' + v + '_' + k)),
     ...Object.keys(SA).map(n => 'saci_' + n), ...POSES_SACI, ...Object.keys(JB).map(n => 'jabuti34_' + n)];
-  await Promise.all(names.map(async n => { IMG[n] = await loadImg(base + n + '.png?v=12'); IMG[n + '_w'] = white(IMG[n]); }));
+  NOMES_IMG = names; await baixa(base, names.filter(n => !adiante(n)));
   for (const t of [2, 3]) for (const n of names.filter(n => n === 'aranha34')) { IMG[n + '_t' + t] = recolor(IMG[n], AR_TIER[t]); IMG[n + '_t' + t + '_w'] = IMG[n + '_w']; }
+}
+const baixa = (base, names) => Promise.all(names.map(async n => { IMG[n] = await loadImg(base + n + '.png?v=12'); IMG[n + '_w'] = white(IMG[n]); }));
+async function loadResto(base = 'assets/inimigos/', tipos = [...RESTO]) { const names = NOMES_IMG.filter(n => tipos.includes(tipoDe(n))); await baixa(base, names);
   for (const n of names.filter(n => n.startsWith('dragao34'))) { IMG[n] = contorno(IMG[n], 4, '#2a0d06'); IMG[n + '_w'] = white(IMG[n]); IMG[n].pad = IMG[n + '_w'].pad = 4; }   // contorno grosso: lê no celular
   for (const n of names.filter(n => n.startsWith('jabuti'))) { IMG[n] = contorno(IMG[n], 6, '#24180e'); IMG[n + '_w'] = white(IMG[n]); IMG[n + '_w'].pad = 6; }   // contorno grosso, como o do gnomo
   for (const t of [2, 3]) for (const n of names.filter(n => n.startsWith('jabuti'))) { IMG[n + '_t' + t] = recolorJB(IMG[n], JB_TIER[t]); IMG[n + '_t' + t].pad = 6; IMG[n + '_t' + t + '_w'] = IMG[n + '_w']; }
+  for (const k of tipos) CHEGOU.add(k);
 }
 const im = (n, flash, tier) => IMG[(tier > 1 ? n + '_t' + tier : n) + (flash ? '_w' : '')];
 
@@ -231,7 +237,7 @@ function saci(ctx, WT, o) {
   if (folha[0] === 'h') { const I = SP.h[folha[1]]; nome = 'saci_h_' + folha[1]; ax = (I.pe[0] + I.pe[1])/2; ay = I.h; }
   else if (folha === 'c') { const I = SP.c[nm]; nome = 'saci_c_' + nm; ax = (I.pe[0] + I.pe[1])/2; ay = I.h; }
   else if (folha === 'a') { const I = SP.a[nm]; nome = 'saci_a_' + nm; ax = I.t[0] - B.t[0] + B.ax; ay = I.t[1] - B.t[1] + B.ay; }   // no ar quem alinha é a tanga: o corpo não pula de lugar quando a perna recolhe
-  const img = im(nome, (o.atk != null && o.atk < .8) || inv > 0 ? 0 : o.flash), P = img.pad || 0;
+  const img = im(nome, (o.atk != null && o.atk < .8) || inv > 0 ? 0 : o.flash); if (!img) return; const P = img.pad || 0;
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x + mir*dx, o.y);
   const a0 = (o.alpha ?? 1)*(die < 0 ? 1 - .9*cl((inv - .3)/.5) : 1 - cl((die - .35)/.4));
   // sombra: no chão é do tamanho do pé
@@ -262,7 +268,7 @@ function recolorJB(img, T) { const c = document.createElement('canvas'); c.width
   g.putImageData(d, 0, 0); return c; }
 function jabuti(ctx, WT, o) {
   const fl = 0, hit = o.atk != null && o.atk < .6 ? 0 : o.flash, tier = o.tier || 1, K = tier > 1 ? JB_TIER[tier].k : 1, die = o.die == null ? -1 : o.die, w = o.lt*7;
-  const [nm, mir] = GVIEW[o.view] || GVIEW.right, I = JB[nm], img = im('jabuti34_' + nm, fl, tier), P = img.pad || 0, s = JB_H*K/Math.sqrt(I.shell*I.h), side = nm !== 'front' && nm !== 'back';
+  const [nm, mir] = GVIEW[o.view] || GVIEW.right, I = JB[nm], img = im('jabuti34_' + nm, fl, tier); if (!img) return; const P = img.pad || 0, s = JB_H*K/Math.sqrt(I.shell*I.h), side = nm !== 'front' && nm !== 'back';
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
   const lu = o.atk != null ? (o.atk < .15 ? -10*Math.sin(Math.PI*.5*o.atk/.15) : o.atk < .25 ? -10 + 30*ease((o.atk - .15)/.1) : 20*(1 - ease(cl((o.atk - .3)/.5))))*K : 0;   // cabeçada: recua, estoca, volta
   const lx = Math.cos(o.ang || 0)*lu, ly = Math.sin(o.ang || 0)*lu*.6;
@@ -299,6 +305,6 @@ function escudo(ctx, WT, x, y, h, w, k, tier = 1, t = 0) {
   ctx.globalAlpha = .8*k; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, cy, rx*.8, ry*.8, 0, 3.6, 4.4); ctx.stroke();   // reflexo
   ctx.restore(); }
 
-return { load, aranha, gnomo, gnomoGem, dragao, dragaoBoca, dragaoMira, drVista, DR_T, saci, saciAnda, saciAlto, jabuti, jabutiRuna, escudo, redemoinho, GN_H, DR_ALT, SACI_H };
+return { load, loadResto, RESTO, tem, aranha, gnomo, gnomoGem, dragao, dragaoBoca, dragaoMira, drVista, DR_T, saci, saciAnda, saciAlto, jabuti, jabutiRuna, escudo, redemoinho, GN_H, DR_ALT, SACI_H };
 
 })();

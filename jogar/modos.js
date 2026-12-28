@@ -22,14 +22,15 @@ let MODOS_RECT = null, MODOS_MAX = 0;
 
 const fundoSrc = () => 'assets/fundo_vila.jpg';   // todos os modos usam a vila (as artes antigas, com o mago, seguem em assets/ sem uso)
 // na abertura, só o que o saguão mostra (o fundo e a arte do modo da vez); logo depois, com tudo = true, o resto. Dos chefões, só o deste evento e o do próximo. Imagem que falhar não trava o jogo
-function carregarModos(tudo) { const m = modoAtual(), e = PROG.fds(), L = [];
+function carregarModos(tudo) { const m = modoAtual(), e = PROG.fds(), L = [], arte = m.arte || arteDoDia(m.des);
   const quer = (k, src, ja) => { if (!IM[k] && (tudo || ja)) L.push(load(k, src).catch(() => {})); };
-  for (const k in MODO_ARTE) if (!k.startsWith('cerco_') || k === chefeArte(e.chefe) || k === chefeArte(e.proxChefe)) quer('modo_' + k, `assets/modos/${k}.jpg`, k === m.arte);
+  for (const k in MODO_ARTE) if (!k.startsWith('cerco_') || k === chefeArte(e.chefe) || k === chefeArte(e.proxChefe)) quer('modo_' + k, `assets/modos/${k}.jpg`, k === arte);
   for (const f of MODO_FUNDOS) quer('fundo_' + f, fundoSrc(f), f === m.fundo || new URLSearchParams(location.search).get('fundo') === f);
   return Promise.all(L).then(fundoDoModo); }
 
 // arte de um desafio: o Enxame mostra os monstros deste mapa, o chefão relâmpago um chefão, os outros as artes de assets/desafio
-function arteDesafio(id) { const k = id === 'enxame' ? (PANT ? 'pantano' : 'sacis') : id === 'relampago' ? chefeArte(PROG.fds().chefe) : null; if (k) return { im:IM['modo_' + k], ...MODO_ARTE[k] };
+const arteDoDia = id => id === 'enxame' ? (PANT ? 'pantano' : 'sacis') : id === 'relampago' ? chefeArte(PROG.fds().chefe) : null;   // desafios que usam a arte de um modo
+function arteDesafio(id) { const k = arteDoDia(id); if (k) return { im:IM['modo_' + k], ...MODO_ARTE[k] };
   return { im:ARTE_DESAFIO[DESAFIO_ARTE[id] || id] || ARTE_DESAFIO.magia, foco:[.78, .5, 1], rosto:[.75, .5, 150], c:'30,20,64' }; }
 
 // ---- o modo da vez ----

@@ -6,7 +6,7 @@ const TorreArte = (() => {
   const cinco = g => [0, 1, 2, 4, 5].map(i => g + i);
   // por tipo: níveis 1 a 3 e os dois caminhos (A, B)
   const ARTE = { mago:cinco('mtorre'), fogo:cinco('fogot'), gelo:cinco('gelot'), alqui:cinco('alquimiat'), druida:cinco('druidat'),
-    mira:['torre0', 'arqmira1', 'arqmira2', 'arqmiraA', 'arqmiraB'], lanca:['torre0', 'torre1', 'torre2', 'torre2', 'torre2'], bando:['torre0', 'arqbando1', 'arqbando2', 'arqbandoA', 'arqbandoB'] };
+    mira:['torre0', 'arqmira1', 'arqmira2', 'arqmiraA', 'arqmiraB'], lanca:Array(5).fill('torre0')   /* reserva até o arco-torre.js ligar a dele: a baixa, da altura da arte final */, bando:['torre0', 'arqbando1', 'arqbando2', 'arqbandoA', 'arqbandoB'] };
   const BONECO = { mago:'mago', fogo:'fogob', gelo:'gelob', alqui:'alquimiab', druida:'druidab', mira:'arq', lanca:'arq', bando:'arq' };
   const bon = t => t.type === 'mago' && t.runa === 'B' ? 'artil' : BONECO[t.type];   // caminho B do atirador: quem opera o canhão é o artilheiro
   // altura do defensor, por [nível 1, 2, 3, caminho]: igual em todos os níveis (27/12); só os três atiradores do caminho A são um pouco menores
@@ -15,7 +15,10 @@ const TorreArte = (() => {
   const FOGOS = { fogot0:[[171,32,30]], fogot1:[[194,95,24]], fogot2:[[190,170,32]], fogot4:[[203,179,38],[38,135,14],[62,129,14]], fogot5:[[144,170,30]], arqbandoA:[[23,199,28],[207,199,28]] };
   const chave = n => 'tn_' + n, ASSETS = {};
   const FOLHAS = [...new Set(Object.values(TORRES_DADOS.pecas).map(p => p[0]))];
-  for (const n of [...Object.keys(TORRES_DADOS.torres), ...FOLHAS]) ASSETS[chave(n)] = `assets/torres/${n}.png?v=5`;
+  const USADAS = new Set(Object.values(ARTE).flat());   // torre1 e torre2 (altas, antigas) seguem na pasta, sem uso
+  for (const n of [...Object.keys(TORRES_DADOS.torres).filter(n => USADAS.has(n)), ...FOLHAS]) ASSETS[chave(n)] = `assets/torres/${n}.png?v=5`;
+  // folha de desenhos (defensor, obra, tiro) que cada tipo de torre usa; arqueiros da muralha e obra são de todos
+  const FOLHA = { mago:'mago', fogo:'fogo', gelo:'gelo', alqui:'alquimia', druida:'druida' }, folhas = tipos => ['arq', 'ferro', ...tipos.map(k => FOLHA[k]).filter(Boolean)].map(n => chave('folha_' + n));
   const PECAS = {};
   // uma peça (pose, efeito, obra) recortada da folha do elemento, uma vez só
   function peca(n) { if (PECAS[n]) return PECAS[n]; const d = TORRES_DADOS.pecas[n], f = d && IM[chave(d[0])]; if (!f || !f.width) return null;
@@ -130,5 +133,5 @@ const TorreArte = (() => {
     const im = peca(bon(t) + 0);
     return [px + (t.face || 1)*(im?.width || 200)*s*.3, py - (im?.height || 300)*s*.5]; }
   const piso = t => geo(t).p(geo(t).d.centro);
-  return { ASSETS, BONECO, bon, gira, teto, ARTE, chave, peca, ELEM, ESC, vaga, geo, altura, bonecos, figura, lugares, tamanho, frente, chamas, mao, piso };
+  return { ASSETS, BONECO, bon, gira, teto, ARTE, chave, folhas, peca, ELEM, ESC, vaga, geo, altura, bonecos, figura, lugares, tamanho, frente, chamas, mao, piso };
 })();

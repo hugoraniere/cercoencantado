@@ -20,7 +20,7 @@
   const SUPERFICIE = 1.15;
 
   const PECAS = ['nuvem', 'nuvem_carregada', 'raio_grosso', 'raio_ramos', 'impacto', 'elo', 'chuva', 'respingo'];
-  for (const n of PECAS) { const i = new Image(); i.src = PASTA + n + '.webp'; i.onload = () => { IM['cor_' + n] = i; }; }
+  for (const n of PECAS) ASSETS['cor_' + n] = PASTA + n + '.png';   // entram na carga da partida (index.html), que só começa depois deste arquivo
   // a faísca da corrente com a própria silhueta, escura, por trás: o contorno lê sobre a estrada clara
   let eloF = null; function eloForte() { const im = IM.cor_elo; if (eloF || !im) return eloF; const G = 7, c = document.createElement('canvas'), t = document.createElement('canvas'); c.width = t.width = im.width + 2*G; c.height = t.height = im.height + 2*G;
     const h = t.getContext('2d'); h.drawImage(im, G, G); h.globalCompositeOperation = 'source-in'; h.fillStyle = '#4a2408'; h.fillRect(0, 0, t.width, t.height);

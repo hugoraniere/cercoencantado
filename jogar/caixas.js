@@ -11,7 +11,8 @@ const Caixas = (() => {
   const LUZ = { comum:'150,225,255', raro:'255,150,130', lenda:'255,214,110', secreta:'190,150,255' };
   const TIPOS = ['comum', 'raro', 'lenda'];   // a ordem em que o caixote sobe de raridade
   const IMG = {};
-  for (const tipo in M) for (const p in M[tipo]) { const i = new Image(); i.src = `assets/caixas/${tipo}_${p}.png`; IMG[tipo + p] = i; }
+  let pronto = false;   // as peças vêm com a parte da partida (carga.js); até lá o caixote não aparece no saguão
+  const load = () => Promise.all(Object.keys(M).flatMap(tipo => Object.keys(M[tipo]).map(p => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[tipo + p] = i; ok(); }; i.onerror = no; i.src = `assets/caixas/${tipo}_${p}.png`; })))).then(() => { pronto = true; });
   const cl = v => Math.max(0, Math.min(1, v)), sai = k => 1 - (1 - cl(k))**3, volta = k => { k = cl(k) - 1; return 1 + 2.7*k*k*k + 1.7*k*k; };
 
   // a caixa secreta é feita na hora, das peças do comum: escurecidas e com o "?" na frente (guardada depois que a fonte chega)
@@ -81,5 +82,5 @@ const Caixas = (() => {
     c.fillStyle = `rgba(${LUZ[tipo] || tipo},${.5*(1 - k)})`; for (let i = 0; i < 14; i++) { c.rotate(Math.PI/7); c.beginPath(); c.moveTo(0, 0); c.lineTo(-tam*.11, -tam*2.3); c.lineTo(tam*.11, -tam*2.3); c.fill(); }
     c.lineWidth = tam*.055*(1 - k); c.strokeStyle = `rgba(255,255,255,${.7*(1 - k)})`; c.beginPath(); c.arc(0, 0, tam*(.4 + 1.7*k), 0, 7); c.stroke(); c.restore(); }
 
-  return { parada, chegando, abrindo, clarao, TIPOS, ESTOURO, volta, sai };
+  return { load, tem:() => pronto, parada, chegando, abrindo, clarao, TIPOS, ESTOURO, volta, sai };
 })();

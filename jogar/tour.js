@@ -69,7 +69,7 @@ function tourProximo() { if (TOUR.i >= TOUR.L.length - 1) { tourFim(); return; }
   TOUR.de = TOUR.L[TOUR.i].alvo ? TOUR.luz : null; TOUR.i++; TOUR.t0 = UI.t; const p = TOUR.L[TOUR.i]; if (p.entra) p.entra(); }
 const tourCedo = () => UI.t - TOUR.t0 < TOUR_ENTRA;   // toque duplo não pula um passo
 const tourAvanca = () => { if (!tourCedo()) tourProximo(); };
-function tourRever() { SAVE.set('tour', {}); Object.assign(TOUR, { parte:null, visto:{}, meio:null }); S.paused = false; go('menu'); }   // aberto pela pausa: o Continuar não pode cair na tela Pausado
+function tourRever() { Carga.quando(() => { SAVE.set('tour', {}); Object.assign(TOUR, { parte:null, visto:{}, meio:null }); S.paused = false; go('menu'); }); }   // aberto pela pausa: o Continuar não pode cair na tela Pausado. Espera a carga (carga.js): sem ela o guia não aparece
 // quem já jogava antes de o tour existir não o recebe
 function tourVeterano() { if (SAVE.get('tour', null) == null && ['cristais', 'melhor', 'melhor:pantano', 'trilha', 'fases'].some(k => SAVE.get(k, null) != null)) SAVE.set('tour', { saguao:1, partida:1 }); }
 // o jogo fica parado durante o tour, mas a obra da primeira torre anda até assentar na plataforma: sem isso ela congelava no ar, no meio da queda
