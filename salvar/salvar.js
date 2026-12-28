@@ -4,8 +4,10 @@ const Salvar = (() => {
   const JOGAR = 'https://cercoencantado.com.br/jogar/', AQUI = document.currentScript ? new URL('.', document.currentScript.src).href : '';
 
   // so: iphone | android | pc · navegador: safari | chrome | outro | app (dentro do Instagram, TikTok, Facebook) · instalado: aberto pelo ícone
-  function aparelho(ua = navigator.userAgent, toques = navigator.maxTouchPoints || 0, instalado = !!navigator.standalone || ['fullscreen', 'standalone'].some(m => matchMedia(`(display-mode: ${m})`).matches && !document.fullscreenElement)) {
+  function aparelho(ua = navigator.userAgent, toques = navigator.maxTouchPoints || 0, instalado) {
     const so = /iP(hone|od|ad)/.test(ua) || (/Macintosh/.test(ua) && toques > 1) ? 'iphone' : /Android/.test(ua) ? 'android' : 'pc';
+    // no computador, janela em tela cheia (Mac, F11) é o navegador comum, não o jogo instalado
+    instalado ??= !!navigator.standalone || (so === 'pc' ? ['standalone'] : ['fullscreen', 'standalone']).some(m => matchMedia(`(display-mode: ${m})`).matches && !document.fullscreenElement);
     const app = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|BytedanceWebview|TikTok|trill_/i.test(ua) || (so === 'android' && /; wv\)/.test(ua));
     const nav = app ? 'app' : so === 'iphone' ? (/CriOS|FxiOS|EdgiOS|OPT\/|GSA\//.test(ua) ? 'outro' : 'safari') : /SamsungBrowser|Firefox|OPR\/|EdgA/.test(ua) ? 'outro' : 'chrome';
     return { so, navegador: nav, instalado };
