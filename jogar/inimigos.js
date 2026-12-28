@@ -30,7 +30,7 @@ async function load(base = 'assets/inimigos/') {
 }
 const baixa = (base, names) => Promise.all(names.map(async n => { IMG[n] = await loadImg(base + n + '.png?v=12'); IMG[n + '_w'] = white(IMG[n]); }));
 async function loadResto(base = 'assets/inimigos/', tipos = [...RESTO]) { const names = NOMES_IMG.filter(n => tipos.includes(tipoDe(n))); await baixa(base, names);
-  for (const n of names.filter(n => n.startsWith('dragao34'))) { IMG[n] = contorno(IMG[n], 4, '#2a0d06'); IMG[n + '_w'] = white(IMG[n]); IMG[n].pad = IMG[n + '_w'].pad = 4; }   // contorno grosso: lê no celular
+  for (const n of names.filter(n => n.startsWith('dragao34'))) { IMG[n] = contorno(IMG[n], 4, '#2a0d06'); IMG[n].pad = 4; delete IMG[n + '_w']; }   // contorno grosso: lê no celular
   for (const n of names.filter(n => n.startsWith('jabuti'))) { IMG[n] = contorno(IMG[n], 6, '#24180e'); IMG[n + '_w'] = white(IMG[n]); IMG[n + '_w'].pad = 6; }   // contorno grosso, como o do gnomo
   for (const t of [2, 3]) for (const n of names.filter(n => n.startsWith('jabuti'))) { IMG[n + '_t' + t] = recolorJB(IMG[n], JB_TIER[t]); IMG[n + '_t' + t].pad = 6; IMG[n + '_t' + t + '_w'] = IMG[n + '_w']; }
   for (const k of tipos) CHEGOU.add(k);
@@ -176,7 +176,6 @@ function dragao(ctx, WT, o) {
     ctx.rotate(mir*(.3*Math.sin(Math.PI*cl(die/.1)) + .5*tomb + (die < .55 ? .22*Math.sin(die*38) : 0)));   /* se debate na queda */   // leva o golpe (cabeça para trás) e tomba de lado
     ctx.scale(enc*(1 + .12*esm), enc*(1 - .15*esm)); }
   ctx.scale(mir*s, s); ctx.drawImage(g, -c[0] - p, -c[1] - p);
-  if (o.flash || (die >= 0 && die < .08)) { ctx.globalAlpha = A; ctx.drawImage(IMG[n + '_w'], -c[0] - p, -c[1] - p); }   // clarão opaco: nada translúcido
   ctx.restore(); if (die > .56) poeira(ctx, 0, 16, (die - .56)/.44, 4.4); ctx.restore();
 }
 // boca do dragão no mundo e para onde ela aponta: [x, y, rad]. O fogo sai daqui a cada quadro

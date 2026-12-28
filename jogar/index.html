@@ -69,7 +69,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="sombra.js?v=2"></script>
 <script src="mapinguari.js?v=1"></script>
 <script src="troll.js?v=12"></script>
-<script src="inimigos.js?v=48"></script>
+<script src="inimigos.js?v=49"></script>
 <script src="estados.js?v=1"></script>
 <script src="chefoes.js?v=36"></script>
 <script src="fogo.js?v=4"></script>
@@ -796,7 +796,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
   if (S.mode === 'wave' && S.queue > 0) { S.spawnT -= dt; if (S.spawnT <= 0) { if (chefeChegando()) S.spawnT = .25; else { S.spawnT = spawn(); S.queue--; } } }
   if (S.mode === 'build' && !S.end) { S.next -= dt; if (S.next <= 0) startWave(); }   // a próxima onda vem sozinha
   for (const tr of S.trolls) {
-    tr.flash = Math.max(0, tr.flash - dt); tr.choque = Math.max(0, (tr.choque || 0) - dt); tr.burn = Math.max(0, (tr.burn || 0) - dt); tr.vf = Math.max(0, (tr.vf || 0) - dt); tr.lentoT = Math.max(0, (tr.lentoT || 0) - dt); tr.brilho = Math.max(0, (tr.brilho || 0) - dt*.8); tr.escudoHit = Math.max(0, (tr.escudoHit || 0) - dt);
+    if (tr.flash > 0 || tr.choque > 0) acende(tr); tr.flash = Math.max(0, tr.flash - dt); tr.choque = Math.max(0, (tr.choque || 0) - dt); tr.burn = Math.max(0, (tr.burn || 0) - dt); tr.vf = Math.max(0, (tr.vf || 0) - dt); tr.lentoT = Math.max(0, (tr.lentoT || 0) - dt); tr.brilho = Math.max(0, (tr.brilho || 0) - dt*.8); tr.escudoHit = Math.max(0, (tr.escudoHit || 0) - dt);
     if (tr.escudoT > 0 && (tr.escudoT -= dt) <= 0) tr.escudo = 0;
     tr.eletro = Math.max(0, (tr.eletro || 0) - dt); tr.areia = Math.max(0, (tr.areia || 0) - dt); tr.preso = Math.max(0, (tr.preso || 0) - dt); tr.corroi = Math.max(0, (tr.corroi || 0) - dt);
     if (tr.kind === 'cuia') tr.mg = tr.invis > 0 ? Math.min(1, (tr.mg || 0) + dt*3) : Math.max(0, (tr.mg || 0) - dt*3);   // mergulho: afunda e sobe aos poucos
@@ -1403,7 +1403,7 @@ function desenhaOrdem() {
   for (let i = 0; i < ordN; i++) { const { tipo, o } = ORDEM[i]; ORDEM[i].o = null;
     if (tipo === 0) drawObst(o); else if (tipo === 3) Ambiente.planta(ctx, WT, o); else if (tipo === 4) Sertao.matoSolto(o);
     else if (tipo === 2) { drawAtras(o.spot); drawTower(o); if (o.stun > 0) drawStun(o); }
-    else { luar(o); drawEscudo(o); estadoAtras(o); inimigoNeve(o); drawFrio(o); estadoFrente(o); } } }
+    else { luar(o); drawEscudo(o); estadoAtras(o); drawEnemy(o); drawFrio(o); estadoFrente(o); } } }
 // monstros e torres também mudam: geada leve e um pouco de escuro (continuam bem visíveis), depois olhos acesos e luar
 // monstro com torre ou pedra na frente: a segunda passada (depois do véu da noite) não pode pintá-lo por cima dela
 function atrasTorre(tr) { const [x, y] = onde(tr), h = hgt(tr), w = wid(tr), area = .03*w*h;
@@ -1415,7 +1415,7 @@ function drawCeuSeres() { if (!TEMPO_ON || CEU.n + CEU.neve < .01) return; ctx.s
   for (const t of S.towers) if (t && !t.ruina && !TT[t.type].arma) { const [x, y] = SPOTS[t.spot]; if (CEU.n > .01) tocha(x + 34, y + 2, CEU.n); }
   Sombra.muda(true);   // segunda passada: a sombra já está no chão, embaixo do véu
   for (const tr of S.trolls) if (alive(tr) && S.mode !== 'lost' && !KIND[tr.kind].voa) { const atras = atrasTorre(tr);   // o véu não pode apagar o clarão do golpe: quem pisca é desenhado de novo por cima
-    if (tr.flash > 0) { if (!atras) inimigoNeve(tr); continue; }   // o clarão é curto: sempre inteiro e opaco
+    if (claro(tr) > 0) { if (!atras) drawEnemy(tr); continue; }   // o clarão é curto: sempre inteiro e opaco
     tr.vulto = tr.vulto == null ? +atras : cl(tr.vulto + (atras ? 5 : -5)*(S.time - tr.vultoT)); tr.vultoT = S.time;   // entra e sai em 0,2 s: ligar de uma vez dava um salto de cor
     const livre = 1 - tr.vulto; if (livre < .02) continue;
     if (CEU.n > .05 && !(tr.gelo > 0)) olhos(tr, CEU.n*livre);   // olhos depois do véu: acesos de verdade
@@ -1436,20 +1436,36 @@ function olhos(tr, a) { const c = cabeca(tr); if (!c) return; const pisca = (S.t
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, c.y, R, 0, 7); ctx.fill();
     ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = c.miolo; ctx.beginPath(); ctx.arc(ex, c.y, c.olho*.6, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'lighter'; }   // miolo sem somar com a pele verde (não vira verde-limão)
   ctx.restore(); }
-// branco na neve (clarão do golpe e espírito de quem morre pelo mago): contorno azul-escuro rente à silhueta, para não sumir no chão branco.
-// O monstro é desenhado numa tela à parte, pintado de azul-escuro e carimbado em volta (2 px para cada lado). Só nesses instantes curtos.
-const SIL_FOLGA = 3;   // lado da tela do clarão, em alturas do monstro: cabe arma, pata e fogo para fora do corpo
-const SIL_N = {};   // lado em pixels -> tela pequena, só do tamanho do monstro (uma do tamanho da tela inteira pesava muito no iPhone)
-function inimigoNeve(tr, ghost) { if (!(TEMPO_ON && CEU.neve > .05 && tr.flash > 0 && alive(tr))) return drawEnemy(tr, ghost);   // só o clarão do golpe (quem morre some sem contorno)
-  const [x, y] = onde(tr), h = hgt(tr), base = WT, n = 2**Math.ceil(Math.log2(SIL_FOLGA*Math.max(h, wid(tr))*base.a));   // potência de 2: poucas telas, reaproveitadas
-  const bx = Math.round(base.a*x + base.e - n/2), by = Math.round(base.d*(y - h*.5) + base.f - n/2);   // canto em pixel inteiro: mesmo desenho, sem borrar
-  let c = SIL_N[n]; if (!c) { c = SIL_N[n] = document.createElement('canvas'); c.width = c.height = n; }
-  const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, n, n);
-  const keep = ctx; ctx = g; WT = new DOMMatrix([1, 0, 0, 1, -bx, -by]).multiply(base); const muda0 = Sombra.muda(true); drawEnemy(tr, ghost); Sombra.muda(muda0); ctx = keep; WT = base;   // só o corpo: a sombra não entra no contorno
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(28,44,88)'; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'source-over';
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; const d = Math.max(1.5, 1.6*WT.a), e = d*.7;
-  for (const [dx, dy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-e, -e], [e, -e], [-e, e], [e, e]]) ctx.drawImage(c, bx + Math.round(dx), by + Math.round(dy));
-  ctx.restore(); drawEnemy(tr, ghost); }
+// Clarão do golpe, igual para todos (esqueleto, folha de quadros e chefão): o corpo é desenhado como sempre, opaco, e a silhueta dele acende o que já está pintado.
+// Quem desenha o monstro não recebe mais "flash". Acender multiplica a cor (color-dodge) em vez de cobrir de branco: o contorno continua escuro e o corpo não parece transparente. Bicho quase preto (aranha) não tem cor para acender: acende puxando para o vermelho de brasa, com o contorno ainda escuro, que não se confunde com a areia, a neve nem a noite.
+// As silhuetas do quadro vão todas numa tela só, criada uma vez, antes da fila de desenho: a placa de vídeo troca de tela uma vez, e não uma por monstro.
+const CLARAO = { dura:.1, cada:.4, modos:[['color-dodge', 1], ['lighter', .2]], cor:'rgb(108,108,104)', modosPreto:[['color-dodge', 1], ['lighter', .15]], corPreto:'rgb(188,120,92)', folga:3, lado:1024, menor:.2 };   // dura e cada: em segundos de relógio, também no 2x e no 3x; folga: lado da célula em alturas do monstro (cabe arma, pata e fogo)
+const CELULAS = []; let celN = 0, telaClaro = null;
+const quasePreto = tr => tr.kind === 'aranha' || tr.kind === 'filhote';
+function acende(tr) { if (!(S.time - tr.claroT < CLARAO.cada*S.speed)) tr.claroT = S.time; }   // tiro atrás de tiro não reacende: no máximo um clarão a cada 0,4 s
+function claro(tr) { const u = (tr.kind === 'dragao' && tr.state === 'die' ? tr.t : S.time - tr.claroT)/(CLARAO.dura*S.speed); return u >= 0 && u < 1 && (alive(tr) || tr.state === 'die' && tr.kind === 'dragao') ? Math.min(1, 2 - 2*u) : 0; }   // 0 a 1: cheio e depois apaga
+function preparaClaros() { celN = 0; const L = CLARAO.lado, base = WT; let q = 1, fundo = 0;
+  for (const tr of S.trolls) if (claro(tr) > 0) { const [x, y] = onde(tr), m = CLARAO.folga*Math.max(hgt(tr), wid(tr))*base.a, cx = base.a*x + base.e, cy = base.d*(y - hgt(tr)*.5) + base.f;
+    if (cx + m/2 < 0 || cy + m/2 < 0 || cx - m/2 > cv.width || cy - m/2 > cv.height) continue;   // fora da tela: não gasta lugar
+    const c = CELULAS[celN] || (CELULAS[celN] = { tr:null, m:0, cx:0, cy:0, x:0, y:0, n:0, q:1, bx:0, by:0, e:0, f:0 }); c.tr = tr; c.m = m; c.cx = cx; c.cy = cy; c.e = base.e; c.f = base.f; celN++; }
+  if (!celN) return;
+  for (;; q = Math.max(CLARAO.menor, q*.75)) { let x = 0, y = 0, alto = 0, cabe = 0;   // em fileiras; se não couber, todas um pouco menores (30 monstros juntos: luz menos nítida, mesmo peso)
+    for (let i = 0; i < celN; i++) { const c = CELULAS[i], n = Math.ceil(c.m*q); let px = x, py = y, pa = alto; if (px + n > L) { px = 0; py += pa; pa = 0; }
+      if (n > L || py + n > L) { if (q > CLARAO.menor) break; continue; }   // no menor tamanho, quem não cabe fica sem clarão e os outros acendem
+      x = px + n; y = py; alto = Math.max(pa, n); CELULAS[i] = CELULAS[cabe]; CELULAS[cabe++] = c; c.n = n; c.x = px; c.y = py; }
+    fundo = y + alto; if (cabe === celN || q <= CLARAO.menor) { celN = cabe; break; } }
+  if (!celN) return;
+  if (!telaClaro) { telaClaro = document.createElement('canvas'); telaClaro.width = telaClaro.height = L; }
+  const g = telaClaro.getContext('2d'), tela = ctx, muda0 = Sombra.muda(true); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L, L); ctx = g;   // só o corpo: a sombra não acende
+  for (let i = 0; i < celN; i++) { const c = CELULAS[i]; c.q = q; c.bx = Math.round(c.cx - c.n/q/2); c.by = Math.round(c.cy - c.n/q/2);
+    g.save(); g.beginPath(); g.rect(c.x, c.y, c.n, c.n); g.clip(); WT = new DOMMatrix([q, 0, 0, q, c.x - c.bx*q, c.y - c.by*q]).multiply(base); corpoMonstro(c.tr); g.restore(); }
+  ctx = tela; WT = base; Sombra.muda(muda0);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = CLARAO.cor; g.fillRect(0, 0, L, fundo);
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = CLARAO.corPreto; for (let i = 0; i < celN; i++) { const c = CELULAS[i]; if (quasePreto(c.tr)) g.fillRect(c.x, c.y, c.n, c.n); } g.globalCompositeOperation = 'source-over'; }
+function drawEnemy(tr, ghost) { corpoMonstro(tr, ghost); const k = celN && claro(tr); if (!k) return;
+  for (let i = 0; i < celN; i++) { const c = CELULAS[i]; if (c.tr !== tr) continue;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const a = k*(ghost ?? 1), lado = c.n/c.q, bx = c.bx + WT.e - c.e, by = c.by + WT.f - c.f;   // quem é desenhado fora do lugar (o pulinho do raio move o WT) leva a luz junto
+    for (const [modo, forca] of quasePreto(tr) ? CLARAO.modosPreto : CLARAO.modos) { ctx.globalCompositeOperation = modo; ctx.globalAlpha = forca*a; ctx.drawImage(telaClaro, c.x, c.y, c.n, c.n, bx, by, lado, lado); } ctx.restore(); return; } }
 // calota de neve de um desenho: a borda de cima da silhueta (a silhueta menos ela mesma descida alguns pixels). Feita uma vez por imagem.
 // sombra da noite de um desenho (a silhueta pintada de azul-escuro), para o que é desenhado depois do escuro do mapa
 const NOITE_IM = new Map();
@@ -1513,7 +1529,7 @@ function icone(tipo, x, y, r) { const im = { neve:'ui_neve', lua:'ui_lua_hud' }[
   ctx.restore(); }
 function drawTroll(tr, ghost) {
   const [x, y0] = onde(tr), salto = festa(tr), y = y0 - salto; ghost = (ghost ?? 1)*sumir(tr); if (ghost <= 0) return;
-  const o = { x, y, salto, k:TROLL_K, view:tr.view, anim:'walk', lt:tr.walk, flash:tr.flash > 0 || (tr.choque > 0 && Estados.pisca(S.time)), arm:tr.arm };
+  const o = { x, y, salto, k:TROLL_K, view:tr.view, anim:'walk', lt:tr.walk, arm:tr.arm };
   if (tr.state === 'atk') { o.anim = 'attack'; o.lt = tr.t % GATE.golpe.troll[1]; }
   if (tr.state === 'die') { o.anim = 'die'; o.lt = tr.t; }
   if (S.mode === 'lost' && tr.state === 'walk' && S.gateFall < CENA.entra) { o.anim = 'idle'; o.lt = S.time; }
@@ -1529,10 +1545,10 @@ const topoDes = tr => hgt(tr)*(KIND[tr.kind].topo || KIND[tr.kind].h)/KIND[tr.ki
 const posDes = tr => { const p = tr.fora || at(tr.d + deslSalto(tr)); return tr.tonto > 0 && alive(tr) ? [p[0] + 7*Math.sin(S.time*10), ...p.slice(1)] : p; };   // tonto balança   // onde o corpo aparece (barra, escudo e efeitos presos nele)
 function drawMapinguari(tr, ghost) {
   const [x, y0] = onde(tr), salto = festa(tr); ghost = (ghost ?? 1)*sumir(tr); if (ghost <= 0) return;
-  Mapinguari.draw(ctx, WT, { tr, x, y:y0 - salto, salto, T:S.time, alpha:ghost, flash:tr.flash > 0 || (tr.choque > 0 && Estados.pisca(S.time)), parado:S.mode === 'lost' && S.gateFall < CENA.entra }); }
-function drawEnemy(tr, ghost) { if (tr.kind === 'troll') return drawTroll(tr, ghost); if (tr.kind === 'mapinguari') return drawMapinguari(tr, ghost);
+  Mapinguari.draw(ctx, WT, { tr, x, y:y0 - salto, salto, T:S.time, alpha:ghost, parado:S.mode === 'lost' && S.gateFall < CENA.entra }); }
+function corpoMonstro(tr, ghost) { if (tr.kind === 'troll') return drawTroll(tr, ghost); if (tr.kind === 'mapinguari') return drawMapinguari(tr, ghost);
   ghost = (ghost ?? 1)*sumir(tr); if (ghost <= 0) return;
-  const [x, y0] = posDes(tr), salto = festa(tr), y = y0 - salto, o = { x, y, salto, tier: tr.tier, lt: S.mode === 'lost' && tr.state === 'walk' && S.gateFall < CENA.entra ? 0 : tr.walk, flash: tr.flash > 0 || (tr.choque > 0 && Estados.pisca(S.time)) };
+  const [x, y0] = posDes(tr), salto = festa(tr), y = y0 - salto, o = { x, y, salto, tier: tr.tier, lt: S.mode === 'lost' && tr.state === 'walk' && S.gateFall < CENA.entra ? 0 : tr.walk };
   if (tr.state === 'die') o.die = tr.t/(tr.kind === 'saci' ? .85 : KIND[tr.kind].chefe ? 1.8 : 1.2);   // o saci some mais rápido
   if (ghost < 1) o.alpha = ghost;
   if (Bichos.folc(tr.kind)) { o.kind = tr.kind; o.ref = tr; if (tr.state === 'atk') { const per = GATE.golpe[tr.kind][1]; o.atk = (tr.t % per)/per; } Bichos.F.draw(ctx, WT, o); }
@@ -3287,7 +3303,8 @@ function desenha() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen =
   drawPause();
 }
 function drawMundo(sh, camVR) {
-  const base = WT; WT = WT.translate(sh, sh*.6);
+  const base = WT; if (sh) { const [x0, y0, x1, y1] = camVR, cx = (x0 + x1)/2, cy = (y0 + y1)/2, dx = sh, dy = sh*.6;   // tremor: cresce só o que o deslocamento descobriria na beirada (até 2%), em volta do meio da tela; o toque usa a posição de sempre
+    WT = WT.translate(cx + dx, cy + dy).scale(1 + 2*Math.max(Math.abs(dx)/(x1 - x0), Math.abs(dy)/(y1 - y0))).translate(-cx, -cy); }
   ctx.setTransform(WT);
   // fundo: o mapa continua em floresta, riacho e muralha (sem estrada nem plataforma) para telas altas ou largas
   const E = MAPX;
@@ -3316,7 +3333,7 @@ function drawMundo(sh, camVR) {
   // quem está mais embaixo na tela fica na frente: monstros, torres, pedras e plantas numa fila só, pelo y do pé
   ordN = 0; for (const i of S.fechada) naOrdem(SPOTS[i][1] + 10, 0, i); for (const t of S.trolls) if (!KIND[t.kind].voa) naOrdem(onde(t)[1], 1, t);
   for (const t of S.towers) if (t) naOrdem(SPOTS[t.spot][1] + 10, 2, t); for (const p of Ambiente.plantas) naOrdem(p.py - 6, 3, p); if (MP.sertao) Sertao.matoNaOrdem(naOrdem);
-  desenhaOrdem();
+  preparaClaros(); desenhaOrdem();
   S.towers.forEach(x => { if (x && !TT[x.type].arma && !x.ruina && !(x.obra > 0 && !TorreObra.emPe(x))) lvlStars(x); });   // estrelas por cima de tudo: a torre da frente não esconde o nível da de trás
   if (MP.sertao) Sertao.porCima();
   drawBandeiraBranca();   // por cima da balista
@@ -3330,7 +3347,7 @@ function drawMundo(sh, camVR) {
   for (const f of S.fx) if (f.kind !== 'jogada' && !temTorre(f)) drawFx(f);
   drawClima();
   drawHabMundo();
-  WT = base;
+  WT = base; celN = 0;
   VR = camVR;
   drawMenu();
 }
