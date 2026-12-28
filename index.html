@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/fontawesome.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/brands.min.css">
 <link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="salvar/salvar.css">
 </head>
 <body>
 <nav class="topo"><a class="marca" href="#">Cerco Encantado</a><div class="menu"><a href="#monstros">Monstros</a><a href="#chefoes">Chefões</a><a href="#videos">Vídeos</a><a href="#modos">Modos</a><a href="#diario">Diário</a><a href="#apoie">Apoie</a></div><a class="bt" href="https://cercoencantado.com.br/jogar/"><i>Jogar</i></a></nav>
@@ -90,5 +91,7 @@ if (LISTA) { document.getElementById('lista').action = LISTA; document.querySele
 if (CONTATO) { const p = document.getElementById('contato'); p.hidden = false; Object.assign(p.querySelector('a'), { textContent:CONTATO, href:'mailto:' + CONTATO }); }
 </script>
 <script src="opiniao.js?v=1"></script>
+<script src="salvar/salvar.js"></script>
+<script>Salvar.noSite(document.querySelector('.capa .bt'));</script>
 </body>
 </html>
