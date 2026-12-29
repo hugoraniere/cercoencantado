@@ -53,7 +53,7 @@
   FXT.corisco = 9;   // quem encerra é o próprio efeito (f.morre)
   // números e moedas não tapam o raio: o dano aparece depois do clarão, um número só por lugar (somado), e o ouro numa moeda só, no fim
   function semEnfeite(f, faz) { const guarda = S.fx.filter(e => e.kind === 'dano'); S.fx = S.fx.filter(e => e.kind !== 'dano'); const antes = new Set(S.fx); faz();
-    const novos = S.fx.filter(e => !antes.has(e) && (e.kind === 'dano' || e.kind === 'gold')), tira = new Set(novos); S.fx = S.fx.filter(e => !tira.has(e)).concat(guarda);
+    const novos = S.fx.filter(e => !antes.has(e) && (e.kind === 'dano' || e.kind === 'gold' && e.t >= 0)), tira = new Set(novos); S.fx = S.fx.filter(e => !tira.has(e)).concat(guarda);
     for (const e of novos) if (e.kind === 'gold') f.ouro += e.v; else { e.tr = null; f.numeros.push(e); } }
   function soltaNumeros(f) { for (const e of f.numeros) { const p = S.fx.find(o => o.kind === 'dano' && o.corisco && Math.abs(o.x - e.x) < 92*HUD.s && Math.abs(o.y - e.y) < 62*HUD.s); if (p) { p.v += e.v; p.k = Math.max(p.k, e.k); p.t = Math.min(p.t, .3); } else { e.corisco = true; S.fx.push(e); } } f.numeros = []; }
   function acerta(o, dano, H, area) { const [x, y] = onde(o); o.choque = .5; o.treme = S.time + .42; if (H.eletro) o.eletro = Math.max(o.eletro || 0, H.eletro);

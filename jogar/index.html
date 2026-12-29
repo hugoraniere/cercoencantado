@@ -80,7 +80,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="progresso.js?v=26"></script>
 <script src="pantano.js?v=17"></script>
 <script src="caipora.js?v=17"></script>
-<script src="bichos.js?v=57"></script>
+<script src="bichos.js?v=58"></script>
 <script src="mapas.js?v=31"></script>
 <script src="loja.js?v=11"></script>
 <script src="modos.js?v=11"></script>
@@ -97,8 +97,8 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="fogueireiro.js?v=4"></script>
 <script src="torre_frio_dados.js?v=1"></script>
 <script src="torre_frio.js?v=1"></script>
-<script src="arqueira_dados.js?v=18"></script>
-<script src="arqueira.js?v=35"></script>
+<script src="arqueira_dados.js?v=28"></script>
+<script src="arqueira.js?v=46"></script>
 <script src="torres_obra.js?v=21"></script>
 <script src="torres_fx.js?v=21"></script>
 <script src="vida.js?v=2"></script>
@@ -822,7 +822,7 @@ function hurt(tr, dmg, x, y, src) { if (Bichos.F && Bichos.F.fora(tr) && src !==
     // por sorteio, a aranha solta outras menores: a comum solta filhotes, a caçadora solta 2 comuns, a rainha solta 2 caçadoras
     if (!Bichos.ninhada(tr, S, makeEnemy) && tr.kind === 'aranha' && !tr.cria && Math.random() < CHANCE.filhote(tr.lvl)) { const n = tr.tier > 1 ? 2 : 2 + (Math.random() < .4 ? 1 : 0);
       for (let j = 0; j < n; j++) { const b = tr.tier > 1 ? makeEnemy('aranha', Math.max(0, tr.d - 6 - 14*j), tr.tier - 1) : makeEnemy('filhote', Math.max(0, tr.d - 4 - 9*j));
-        if (tr.tier === 1) b.lvl = tr.lvl; else b.cria = true; b.ang = tr.ang; S.extra.push(b); } } somMonstro(tr.kind, 'morte'); if (!PROG.regra('contado')) { S.gold += Math.round(tr.gold*(S.sorte && S.sorte.t > 0 ? S.sorte.mult : 1)); S.coinBump = .35; S.fx.push({ kind:'gold', x:x + (src === 'dedo' ? 78 : 38), y:y - 30, t:0, v:tr.gold });  } } }   /* ouro contado: monstro não dá ouro */
+        if (tr.tier === 1) b.lvl = tr.lvl; else b.cria = true; b.ang = tr.ang; S.extra.push(b); } } somMonstro(tr.kind, 'morte'); if (!PROG.regra('contado')) { S.gold += Math.round(tr.gold*(S.sorte && S.sorte.t > 0 ? S.sorte.mult : 1)); S.coinBump = .35; S.fx.push({ kind:'gold', x:x + (src === 'dedo' ? 78 : 38), y:y - 30, t:-(Bichos.F && Bichos.F.esperaMoeda ? Bichos.F.esperaMoeda(tr) : 0), v:tr.gold });   /* no fogo a moeda só aparece depois que o corpo virou pó */  } } }   /* ouro contado: monstro não dá ouro */
 // corpo-seco derrubado: por sorteio fica no chão (o corpo tem vida própria) e depois levanta. Fogo, a 3ª queda ou o corpo destruído: morre de vez (com fogo, vira cinza)
 function caiCorpo(tr, src) { const fogo = tr.burn > 0 || src === 'fogo' || src === 'oleo', n = tr.voltas || 0; if (Bichos.folc(tr.kind)) return Bichos.F.cai(tr, fogo, S);   /* teste da Campanha: quem enterra é o dedo do jogador */
   if (tr.state === 'caido' || tr.state === 'levanta' || fogo || n >= 2 || Math.random() >= CHANCE.volta(tr.lvl, n)) { tr.cinza = fogo; return false; }
@@ -1876,7 +1876,7 @@ function drawFx(f) { if (f.kind === 'mata' && !f.desenha) return; ctx.save(); ct
     ctx.translate(x, Math.max(f.y, VR[1] + 70*hs) - 30*hs*ease(cl(k/1.2))); ctx.scale(hs*pop, hs*pop);
     const forte = (t, tx, ty, sz, cor, al) => { ctx.font = `400 ${sz}px ${FD}`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = sz*.22; ctx.strokeStyle = '#1b1030'; ctx.strokeText(t, tx, ty); ctx.fillStyle = cor; ctx.fillText(t, tx, ty); };   /* contorno grosso: lê sobre a grama */
     forte(f.txt, 0, 0, 28, '#7dff8a', 'center'); if (f.paga) { ess(-14, 30, 12); forte('+1', 2, 30, 24, '#d9a6ff', 'left'); } ctx.restore(); return; }
-  if (f.kind === 'gold') {   // ouro que cai: cresce com o HUD (no celular o mapa encolhe), dá um pulo ao aparecer e sobe sumindo
+  if (f.kind === 'gold') { if (f.t < 0) { ctx.restore(); return; }   // ouro que cai: cresce com o HUD (no celular o mapa encolhe), dá um pulo ao aparecer e sobe sumindo
     const k = f.t, hs = HUD.s, pop = 1 + .3*Math.sin(cl(k/.22)*Math.PI); ctx.globalAlpha = 1 - cl((k - .6)/.4);
     ctx.translate(f.x, f.y - 34*hs*ease(cl(k/.8))); ctx.scale(hs*pop, hs*pop); imgC('moeda', -16, 0, 34); dtxt('+' + fmtK(f.v), 2, 0, 28, { fill:'#ffd23f' }); }
   ctx.restore(); }
@@ -3989,7 +3989,7 @@ window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < 
 Object.assign(window.__T, { avisar, avisosAudit, fila: () => S.fila, inter: () => S.inter, BEST, BEST_TODOS, BEST_ABAS, bestVer, bestAbrir, bestTem, bestNovo, bestNovos, bestSave, bestRetrato, abrirBestiario, bestIntro, bestLoja, bestTorre });
 window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 </script>
-<script src="corisco.js?v=3"></script>
+<script src="corisco.js?v=4"></script>
 <script src="foguetorio.js?v=db91b7b"></script>
 <script src="uirapuru.js?v=47a7fcb"></script>
 <script>/* medição: entra depois do jogo pronto e fora do vigia da carga, para nunca travar a abertura */ addEventListener('load', () => { const s = document.createElement('script'); s.src = 'medir.js?v=1'; document.body.append(s); });</script>

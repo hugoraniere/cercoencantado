@@ -33,16 +33,25 @@ const CorpoSeco = (() => {
   // olhos: off = a cabeça sem a brasa; on = só a brasa (acende por cima do corpo queimado)
   function apaga(im) { const c = tela(im.width, im.height), so = tela(im.width, im.height), g = c.getContext('2d', { willReadFrequently:true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), a = d.data, e = new ImageData(c.width, c.height);
     for (let i = 0; i < a.length; i += 4) if (a[i] - a[i + 2] > 26) { for (let j = 0; j < 4; j++) e.data[i + j] = a[i + j]; const m = a[i + 2]*.35; a[i] = a[i + 1] = a[i + 2] = m; } g.putImageData(d, 0, 0); so.getContext('2d').putImageData(e, 0, 0); return [c, so]; }
-  function carrega(D, corta) { LUG = D.lugar;
-    for (const [v, L] of Object.entries(LUG)) for (const n in L.pecas) { const k = v + '_' + n, i = corta(k), o = { n:i, w:tinge(i, '#fff', .8) }; if (n === 'cab') [o.off, o.on] = apaga(i); for (const x in o) o[x] = niveis(o[x]); for (const [x, cor, f] of [['q', '#231a16', .86], ['b', '#ff8a2a', .5]]) { let c = null; Object.defineProperty(o, x, { get:() => c = c || niveis(tinge(i, cor, f)) }); } IM[k] = o; } }   // q e b (fogo): só na primeira vez que ele queima
+  // cinza (morte no fogo): o próprio desenho sem cor e mais claro, com o traço à vista, nunca uma silhueta escura. O galho, mais escuro, clareia mais
+  function cinza(im, sobe) { const c = tela(im.width, im.height), g = c.getContext('2d'); g.drawImage(im, 0, 0); for (const [modo, cor] of [['saturation', '#808080'], ['color-dodge', sobe], ['multiply', '#e0dacf']]) { g.globalCompositeOperation = modo; g.fillStyle = cor; g.fillRect(0, 0, c.width, c.height); } g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); return c; }
+  // rachaduras de brasa: a rachadura da nuca (arte da própria folha) acesa: fenda escura por fora, laranja, miolo amarelo. Montada uma vez e só colocada, virada e recortada pelo contorno de cada peça
+  const BORDA = 4, RACHOS = { cab:[[.3, .2, 1, 15, 1], [.72, .14, .8, -25, -1]], tronco:[[.36, .3, .9, 20, 1], [.68, .44, .7, -20, -1]], bE:[[.5, .5, .75, -15, 1]], bD:[[.5, .45, .75, 15, -1]], pE:[[.5, .42, .7, 10, -1]], pD:[[.5, .42, .7, -10, 1]], galho:[[.45, .6, .6, -20, 1]], rac:[[.5, .5, 1, 0, 1]] };   // onde na peça (0..1), tamanho, giro, lado
+  let BRASA = null;
+  const volta = (r, faz) => { for (let i = 0; i < 8; i++) faz(r*C(i*PI/4), r*S(i*PI/4)); };
+  function acende(im) { const w = im.width + 2*BORDA, h = im.height + 2*BORDA, c = tela(w, h), g = c.getContext('2d'), miolo = (cor, r) => { const m = tela(w, h), q = m.getContext('2d'); q.drawImage(tinge(im, cor, 1), BORDA, BORDA); q.globalCompositeOperation = 'destination-in'; volta(r, (x, y) => q.drawImage(im, BORDA + x, BORDA + y)); return m; };
+    const [fenda, fogo] = ['#5a1c0c', '#ff6e14'].map(cor => tinge(im, cor, 1)); volta(1.9, (x, y) => g.drawImage(fenda, BORDA + x, BORDA + y)); volta(.9, (x, y) => g.drawImage(fogo, BORDA + x, BORDA + y)); g.drawImage(miolo('#ffcd50', .8), 0, 0); return c; }
+  function racho(im, n) { const c = tela(im.width, im.height), g = c.getContext('2d'); for (const [x, y, e, giro, lado] of RACHOS[n] || []) { g.save(); g.translate(x*c.width, y*c.height); g.rotate(giro*G); g.scale(e*lado, e); g.drawImage(BRASA, -BRASA.width/2, -BRASA.height/2); g.restore(); } if (n !== 'rac') { g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); } return c; }   // a da nuca (rac) já tem a forma dela e não se recorta
+  function carrega(D, corta) { LUG = D.lugar; BRASA = acende(corta('c90_rac'));
+    for (const [v, L] of Object.entries(LUG)) for (const n in L.pecas) { const k = v + '_' + n, i = corta(k), o = { n:i, w:tinge(i, '#fff', .8) }; if (n === 'cab') [o.off, o.on] = apaga(i); for (const x in o) o[x] = niveis(o[x]); for (const [x, faz] of [['q', () => n === 'rac' ? tinge(i, '#ff6e14', 1) : cinza(o.off ? o.off[0] : i, n === 'galho' ? '#808080' : '#262626')], ['r', () => racho(i, n === 'cab' && v[0] === 'c' ? '' : n)], ['b', () => tinge(i, '#ff8a2a', .5)]]) { let c = null; Object.defineProperty(o, x, { get:() => c = c || niveis(faz()) }); } IM[k] = o; } }   // q, r e b (fogo): só na primeira vez que ele queima
   const norma = a => ((a + 180) % 360 + 360) % 360 - 180;
   // vista de um angulo: nome, espelho. meio = folga para nao ficar indo e voltando no limite
   function vista(ang) { const a = norma(ang), esq = Math.abs(a) > 90, g = esq ? (a > 0 ? 180 - a : -180 - a) : a; let m = GIRO[0]; for (const q of GIRO) if (LUG[q[1]] && Math.abs(q[0] - g) < Math.abs(m[0] - g)) m = q; return { v:m[1], esp:esq && Math.abs(m[0]) < 90 ? -1 : 1, g }; }
-  // ---- pinta uma peca, com queimado (0..1), clarao (0..1) e brasa
-  let COR = { q:0, w:0, b:0, olho:1 };
+  // ---- pinta uma peca, com cinza (q, 0..1), rachaduras de brasa (r), clarao (w) e brasa (b)
+  let COR = { q:0, r:0, w:0, b:0, olho:1 };
   function peca(ctx, k, y0 = 0, y1 = 1e4) { const I = IM[k], [x, y, w, h] = LUG[k.slice(0, k.indexOf('_'))].pecas[k.slice(k.indexOf('_') + 1)], a = Math.max(0, y0 - y), b = Math.min(h, y1 - y); if (b <= a) return; const m = ctx.getTransform(), z = Math.hypot(m.c, m.d), q = z > .55 ? 0 : z > .28 ? 1 : z > .14 ? 2 : 3, f = .5/(1 << Math.max(0, q - 1)), c = L => ctx.drawImage(L[q], 0, a*f, w*f, (b - a)*f, x, y + a, w, b - a), A = ctx.globalAlpha;
     if (I.off && COR.olho < 1) { c(I.off); if (COR.olho > 0) { ctx.globalAlpha = A*COR.olho; c(I.n); } } else c(I.n);
-    ctx.globalAlpha = A; if (COR.b > 0) { ctx.globalAlpha = A*COR.b; c(I.b); } if (COR.q > 0) { ctx.globalAlpha = A*COR.q; c(I.q); if (I.off && COR.olho > 0) { ctx.globalAlpha = A*COR.olho; c(I.on); } } if (COR.w > 0) { ctx.globalAlpha = A*COR.w; c(I.w); } ctx.globalAlpha = A; }
+    ctx.globalAlpha = A; if (COR.b > 0) { ctx.globalAlpha = A*COR.b; c(I.b); } if (COR.q > 0) { ctx.globalAlpha = A*COR.q; c(I.q); if (COR.r > 0) { ctx.globalAlpha = A*COR.r; c(I.r); } if (I.off && COR.olho > 0) { ctx.globalAlpha = A*COR.olho; c(I.on); } } if (COR.w > 0) { ctx.globalAlpha = A*COR.w; c(I.w); } ctx.globalAlpha = A; }
   const gira = (ctx, p, a) => { ctx.translate(p[0], p[1]); ctx.rotate(a); ctx.translate(-p[0], -p[1]); };
   // perna: o pe fica reto no chao; so a canela se inclina entre o quadril e o tornozelo (as linhas continuam casadas no tornozelo)
   function perna(ctx, v, l, p) { const q = V[v]['q' + l], t = V[v]['t' + l], L = t - q[1], d = 1 + p.dy/L, c = p.dx/L, k = v + '_p' + l;
@@ -99,7 +108,7 @@ const CorpoSeco = (() => {
   function levanta(ang, t) { const D = deitado(ang), s = D.s, senta = sm(faixa(t, .24, .68)), sobe = sm(faixa(t, .78, 1.14)), P0 = cai(ang, 9), volta = sm(faixa(t, 1.1, LEV)), a = D.ang + norma(ang - D.ang)*volta, v = vista(a), passa = S(PI*faixa(t, 1.02, 1.34));
     const junta = sm(faixa(t, .7, 1.14)), A = mix(s*88*G, s*(s < 0 ? -12 : 24)*G, senta)*(1 - sobe) - s*.13*passa - s*.3*S(PI*faixa(t, .68, 1.12)), Bp = mix(P0.coxas, s*(s < 0 ? 84 : 86)*G, senta)*(1 - junta), puxa = S(PI*faixa(t, .2, .6));
     return { v, angC:a, tronco:A, coxas:Bp, qx:mix(P0.qx, s*4, senta)*(1 - sobe), qy:mix(44, 66, sm(faixa(t, .16, .42)))*(t < .7 ? 1 : (1 - C(Bp))/.9), bracos:{ E:mix(P0.bracos.E, s < 0 ? -.35 : -.5, senta)*(1 - sobe) - .35*puxa, D:mix(P0.bracos.D, s < 0 ? -.08 : -.3, senta)*(1 - sobe) }, cabeca:s*(.22*puxa) + .16*S(PI*faixa(t, .6, .95))*-s + S(t*50)*.03*(1 - faixa(t, .1, .24)), galho:-s*.12*puxa, t }; }
-  return { carrega, vista, monta, anda, cai, caido, levanta, deitado, V, IM, veloc, CICLO, CAI, LEV, cor:c => { COR = { q:0, w:0, b:0, olho:1, ...c }; }, peca, norma, sm, cl, faixa, mix, galhoSolto:(ctx, x, y, r = 0, n = 'f90') => { const R = RAIZ[n]; ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.translate(-R[0], -R[1]); peca(ctx, n + '_galho'); ctx.restore(); } };
+  return { carrega, vista, monta, anda, cai, caido, levanta, deitado, V, IM, veloc, CICLO, CAI, LEV, cor:c => { COR = { q:0, r:0, w:0, b:0, olho:1, ...c }; }, peca, norma, sm, cl, faixa, mix, galhoSolto:(ctx, x, y, r = 0, n = 'f90') => { const R = RAIZ[n]; ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.translate(-R[0], -R[1]); peca(ctx, n + '_galho'); ctx.restore(); } };
 })();
 const CorpoFx = (() => {
   const { sm, cl, faixa, mix } = CorpoSeco, PI = Math.PI, S = Math.sin, C = Math.cos, F = {};
@@ -139,20 +148,20 @@ const CorpoFx = (() => {
     g.fillStyle = '#f6eed8'; g.strokeStyle = 'rgba(24,20,16,.8)'; g.lineWidth = 2; g.lineJoin = 'round'; const d = p > 0 ? 0 : 1.4*S(t*6); g.translate(cx, cy + d); g.scale(e*1.4, e*1.4); g.beginPath(); g.moveTo(-3, -8); g.lineTo(3, -8); g.lineTo(3, 0); g.lineTo(8, 0); g.lineTo(0, 9); g.lineTo(-8, 0); g.lineTo(-3, 0); g.closePath(); g.stroke(); g.fill(); g.restore(); }
   function levantando(g, o, t) { const k = 1 - sm(faixa(t, .24, .6)); noChao(g, o.x, o.y, o.s, o.ang, k); boneco(g, o.x, o.y, o.s, CorpoSeco.levanta(o.ang, t)); poeira(g, o.x, o.y + 1, t - 1.02, .4, 22, 5, 9, 4); }
 
-  // fogo: pega, ele cambaleia aceso, vira carvao e desmancha num monte de cinza
-  const FOGO = 3.3;
+  // fogo: pega, ele cambaleia aceso, vira cinza clara rachada de brasa e desmancha num monte de cinza
+  const FOGO = 3.3, EM_PO = 1.85;   // EM_PO: quando o monte de cinza já está pronto; só aí a moeda sobe
   function chama(g, x, y, w, t, i, k) { if (k <= 0) return; const n = Math.floor(t*11 + i*1.7)%4; poe(g, F['chama' + n], x, y, w, (.9 + .1*S(t*17 + i))*k, (1 + .14*S(t*13 + i*2))*k, .97); }
   function fogo(g, o, t, fase) { const s = o.s, H = 450*s, anda = 1 - sm(faixa(t, .75, 1)), q = sm(faixa(t, .08, .95)), cai = sm(faixa(t, 1.2, 1.85)), fx = sm(faixa(t, 0, .4)), alto = sm(faixa(t, .15, .6)), apaga = 1 - sm(faixa(t, 1.35, 1.8)), some = sm(faixa(t, 2.75, FOGO));
     const P = CorpoSeco.anda({ ang:o.ang, angC:o.angC, fase, forca:anda }), tr = S(t*38)*(t < 1.3 ? .02 : .05); P.tronco += .1*S(t*9)*anda + tr; P.cabeca += .12*S(t*11 + 1)*anda - .1*faixa(t, .9, 1.25); for (const l of ['E', 'D']) P.bracos[l] = (P.bracos[l] || 0) + (l === 'E' ? 1 : -1)*(.45*fx*anda + .12*S(t*21 + (l === 'E' ? 0 : 2))*anda);
     emPe(g, o.x, o.y, s*mix(1, 1.8, cai), 1 - some);
     chama(g, o.x - 2, o.y - H*.2*(1 - cai), H*.66, t, 0, alto*apaga); chama(g, o.x + H*.12, o.y - H*.1, H*.4, t, 3, alto*apaga);
     const cz = sm(faixa(t, 1.3, 1.7));
-    if (cai < 1) { g.save(); g.beginPath(); g.rect(o.x - 200, o.y - 300, 400, 300 + mix(12, -2, faixa(t, 1.2, 1.3))); g.clip(); boneco(g, o.x + S(t*60)*.8*faixa(t, 1.05, 1.25), o.y + cai*H*1.05, s, P, { b:fx*(1 - q)*.3*(.7 + .3*S(t*24)), q:q, olho:1 - faixa(t, 1.1, 1.3) }); g.restore(); }
+    if (cai < 1) { g.save(); g.beginPath(); g.rect(o.x - 200, o.y - 300, 400, 300 + mix(12, -2, faixa(t, 1.2, 1.3))); g.clip(); boneco(g, o.x + S(t*60)*.8*faixa(t, 1.05, 1.25), o.y + cai*H*1.05, s, P, { b:fx*(1 - q)*.3*(.7 + .3*S(t*24)), q, r:sm(faixa(t, .45, .95))*(.86 + .14*S(t*15))*(1 - .7*cai), olho:1 - faixa(t, 1.1, 1.3) }); g.restore(); }
     if (cz > 0) { const m = 1 + .12*Math.exp(-(t - 1.6)*6)*S((t - 1.6)*20)*(t > 1.6 ? 1 : 0); g.save(); g.globalAlpha = 1 - some*some; poe(g, F.cinza, o.x, o.y + 7, 500*s, cz/m*(1 + .06*some), cz*m*(1 - .7*some), .93); g.restore(); }
     chama(g, o.x - H*.14, o.y + 2, H*.34, t, 1, fx*apaga); chama(g, o.x + H*.13, o.y + 3, H*.3, t, 2, fx*apaga); chama(g, o.x, o.y + 5, H*.26, t, 5, fx*apaga);
     poeira(g, o.x, o.y - 2, t - 1.2, .85, 28, 8, 24, 3);
   }
-  return { carrega, F, andando, caindo, deitado, enterrado, anel, levantando, fogo, meio, SEGURA, SOLTA, ENTERRA, FOGO };
+  return { carrega, F, andando, caindo, deitado, enterrado, anel, levantando, fogo, meio, SEGURA, SOLTA, ENTERRA, FOGO, EM_PO };
 })();
 const Ipupiara = (() => {
   const IMG = {}, S = Math.sin, C = Math.cos, cl = (k, a = 0, b = 1) => Math.max(a, Math.min(b, k)), sm = k => { k = cl(k); return k*k*(3 - 2*k); };
@@ -276,6 +285,7 @@ function passo(tr, dt, S) { if (!tem(tr.kind)) return false; if (tr.state === 'd
   else if (tr.state === 'beira') beira(tr, dt, S); else if (tr.state === 'rio') nada(tr, dt, S);
   else { if (tr.kind === 'ipupiara' && tr.state === 'walk' && !tr.viuRio && tr.d >= Rio.SAI_D) { tr.viuRio = true; if (tr.d < Rio.SAI_D + 25 && S.mode !== 'lost' && (!S.mergulhou || Math.random() < MERGULHA)) { S.mergulhou = true; tr.state = 'beira'; tr.bd = tr.d - Rio.SAI_D; tr.t = 0; } } return false; }
   return true; }
+const esperaMoeda = tr => tr.kind === 'corposeco' && tr.fim === 'cinza' ? CorpoFx.EM_PO : 0;   // segundos até a moeda subir (index.html)
 const dura = tr => tr.kind === 'ipupiara' ? 2.4 : tr.fim === 'cinza' ? CorpoFx.FOGO : tr.fim === 'enterra' ? CorpoFx.ENTERRA : CorpoSeco.CAI + .8 + CorpoFx.ENTERRA;   // quanto a morte fica na tela
 // o dedo: devolve o corpo caído perto do toque (raio r) ou null
 const meioDe = tr => { const [x, y] = J.at(tr.d); return [x + CorpoFx.meio(tr.angQ, E1), y - 2]; };
@@ -359,5 +369,5 @@ function gelado(g, tr, e, k, m, bal) { const n = nivel(tr), K = KN[n], E = E2*K,
 function chao(g, WT, trolls) { for (const tr of trolls) if (tr.rio != null && VEIO.has(1)) { g.save(); g.setTransform(WT); agua(g, tr); g.restore(); } }
 function aneis(g, WT, trolls) { for (const tr of trolls) { const morre = tr.state === 'die' && tr.fim === 'enterra' && tr.t < .16; if (!(tr.state === 'corpo' && tr.ct > CorpoSeco.CAI) && !morre) continue; const [x, y] = J.at(tr.d), o = { x, y:y + 4 + desvio(tr), s:E1, ang:tr.angQ };
   g.save(); g.setTransform(WT); if (morre) CorpoFx.anel(g, o, 1, 9, tr.t/.16); else CorpoFx.anel(g, o, tr.p, tr.ct - CorpoSeco.CAI, tr.p > 0 ? 0 : cl((tr.esp - ESPERA + .3)/.3)); g.restore(); } }
-return { KINDS, load, veio, preso, nadando, congela, tem, fora, cai, passo, dura, pega, draw, chao, aneis, Rio, ESPERA, SEGURA:CorpoFx.SEGURA };
+return { KINDS, load, veio, preso, nadando, congela, tem, fora, cai, passo, dura, esperaMoeda, pega, draw, chao, aneis, Rio, ESPERA, SEGURA:CorpoFx.SEGURA };
 })();

@@ -130,7 +130,7 @@ function traz(kind, tier) { if (F && F.veio) F.veio(kind, tier); if (chegou(kind
   return kind === 'sapo' ? umaVez(kind, trazSapo) : umaVez('aranha', trazAranha); }
 const resto = () => [...['sapo', 'aranha', 'calango', ...novatos()].map(k => traz(k, 3)), ...F?.veio ? [...F.KINDS || ['capelobo']].map(k => Carga.pede(async () => { while (!F.veio(k, 3)) await new Promise(ok => setTimeout(ok, 100)); })) : []];   // todos de uma vez, com os níveis maiores do folclore (testes e ferramentas; pacotes.mjs faz daqui a lista do que guardar)
 // os monstros do folclore deste mapa. No pântano o arquivo traz dois: quem não está liberado fica como no jogo de hoje
-async function trazFolc(dir) { const nome = J.MAPA === 'campo' ? 'Capelobo' : 'Folclore', arq = nome.toLowerCase(); if (!window[nome]) await REDE.script(`${arq}.js?v=14`);
+async function trazFolc(dir) { const nome = J.MAPA === 'campo' ? 'Capelobo' : 'Folclore', arq = nome.toLowerCase(); if (!window[nome]) await REDE.script(`${arq}.js?v=${nome === 'Folclore' ? 15 : 14}`);
   if (nome === 'Folclore' && typeof Reacoes === 'undefined') await REDE.script('reacoes.js?v=3');
   const M = window[nome]; await M.load(dir.replace('bichos/', arq + '/'), J.jogo);
   F = { ...M, tem:k => livre(k) && M.tem(k), veio:(k, t) => !livre(k) || M.veio(k, t), passo:(tr, dt, S) => livre(tr.kind) && M.passo(tr, dt, S) }; }
