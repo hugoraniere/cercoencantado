@@ -24,8 +24,8 @@ const TorreFx = (() => {
       img(3, m.x, m.y + 4, R*2.2*k*(m.via === 1 ? 1.35 : 1), { a:some*.95 });
       const L = m.via === 2 ? [[-.55, 8, .8], [.55, 10, .75], [0, 18, 1]] : [[-.62, 6, .55], [.6, 12, .6]];
       for (const [dx, dy, s] of L) img(4, m.x + dx*R, m.y + dy, R*s, { ay:1, sy:fora(cl(u*5 - .2)), a:some }); },
-    cima(m, u, t) { const R = 70 + m.n*14, k = cl(u*4); if (k < 1) img(2, m.x, m.y - 40, R*(1 + 1.2*ease(k)), { a:1 - k*k, r:k*.4 });
-      for (let j = 0; j < 3; j++) { const q = cl(u*1.6 - j*.12); if (q > 0 && q < 1) img(5, m.x + (j - 1)*R*(.5 + q*.5), m.y - 14 - q*34, R*(.5 + q*.5), { a:(1 - q)*.9 }); }
+    cima(m, u, t) { const R = 70 + m.n*14, k = cl(u*4), novo = TorreFrio.ON, some = q => novo ? 1 : q;   /* no Soprador novo nada fica transparente: o estouro e a nuvem encolhem até sumir */ if (k < 1) img(2, m.x, m.y - 40, R*(1 + 1.2*ease(k))*(novo ? 1 - k**3 : 1), { a:some(1 - k*k), r:k*.4 });
+      for (let j = 0; j < 3; j++) { const q = cl(u*1.6 - j*.12); if (q > 0 && q < 1 && !(novo && j === 1)) img(5, m.x + (j - 1)*R*(.5 + q*.5), m.y - 14 - q*34, novo ? R*.5*Math.min(1, q*6)*Math.sqrt(Math.max(1e-4, 1 - q*2)) : R*(.5 + q*.5), { a:some((1 - q)*.9) }); }
       if (m.via === 1) for (let j = 0; j < 14; j++) { const a = t*5 + j*.9, d = 30 + (j*13) % 66, s = Math.min(1, u*4)*(1 - cl((u - .75)/.25)); img(1, m.x + Math.cos(a)*d*1.4, m.y - 34 + Math.sin(a)*d*.5 - (j % 4)*13, (14 + (j % 3)*6)*s, { r:t*3 + j }); } } },
   alqui: { dur:.6, alto:115, fica:1.8, voo(p, f, ang, u) { img(0, p[0], p[1], 40 + f.n*8, { r:u*12 }); },
     chao(m, u, t) { const R = 70 + m.n*14, some = 1 - cl((u - .72)/.28), k = fora(cl(u*5)); img(2, m.x, m.y + 6, R*2.1*k*(m.via === 2 ? 1.45 : 1), { a:some });
@@ -96,7 +96,7 @@ const TorreFx = (() => {
     for (let j = 0; j < n; j++) fita(im, A, s - atraso, comp, alt, frente, (j - (n - 1)/2)*30*PEQUENO*k, 1);
     if (b.via === 2) { const m = trilho(A, s, PT); img(7, m.x, m.y, 62*PEQUENO*k, { r:S.time*13.5 }); } }
   const andou = (A, k) => { const u = acha(A.hora, k, A.M)*A.M, i = Math.min(A.M - 1, Math.floor(u)); return A.comp[i] + (A.comp[i + 1] - A.comp[i])*(u - i); };
-  // rajada do gaúcho: nasce na boca, cresce até o tamanho cheio e só então solta a cauda (nunca o jato inteiro de uma vez);
+  // rajada do soprador: nasce na boca, cresce até o tamanho cheio e só então solta a cauda (nunca o jato inteiro de uma vez);
   // ao bater, a cauda corre atrás e apaga. Os três quadros do vento se revezam; a ponta do desenho fica à direita
   // o eixo da rajada é sempre a reta da boca até a ponta: a direção do tiro muda quando o monstro anda, e o desenho saía da boca e entortava
   const eixo = (s, x, y) => Math.hypot(x - s.ox, y - s.oy) > 8 ? Math.atan2(y - s.oy, x - s.ox) : Math.atan2(s.vy, s.vx);
@@ -105,13 +105,13 @@ const TorreFx = (() => {
     // a ponta de trás nunca passa da boca (ando px atrás da frente): senão a rajada cobre o rosto
     const w = Math.max(18, Math.min(cheio, ando + 14))*fica, h = w/fica*g.height/g.width*(s.via === 1 ? 2.1 : 1.75);
     C.save(); C.globalAlpha *= alfa; C.translate(x, y); C.rotate(ang); if (s.espelha) C.scale(1, -1); C.drawImage(g, Math.max(14 - w, -ando), -h/2, w, h); C.restore(); }
-  function sopro(ctx, s) { const ang = eixo(s, s.x, s.y), ux = Math.cos(ang), uy = Math.sin(ang), ando = Math.hypot(s.x - s.ox, s.y - s.oy); jato(ctx, s, s.x, s.y, 1, 1);
+  function sopro(ctx, s) { if (TorreFrio.ON) return TorreFrio.sopro(ctx, s); const ang = eixo(s, s.x, s.y), ux = Math.cos(ang), uy = Math.sin(ang), ando = Math.hypot(s.x - s.ox, s.y - s.oy); jato(ctx, s, s.x, s.y, 1, 1);
     for (let j = 1; j <= 3; j++) if (j*18 < ando) img(1, s.x - ux*j*18 + Math.sin(j*4 + S.time*20)*4, s.y - uy*j*18 + Math.cos(j*3 + S.time*16)*6, 13 - j*2, { a:1 - j/4, r:j*2 + S.time*5 }); }
   // o resto da rajada depois de bater em (tx, ty)
-  const resto = (s) => ({ kind:'impacto', tipo:'rajada', s, x:s.tx, y:s.ty, t:0, dur:.32 });
+  const resto = (s) => TorreFrio.ON ? TorreFrio.resto(s) : ({ kind:'impacto', tipo:'rajada', s, x:s.tx, y:s.ty, t:0, dur:.32 });
   // impacto: f = { kind:'impacto', tipo, x, y, r, n, via, t, dur }
   function novo(tipo, x, y, r, n, v) { return { kind:'impacto', tipo, x, y, r, n, via:v, t:0, dur:tipo === 'druida' ? 1.1 : T[tipo].fica }; }
-  function pinta(ctx, f, camada) { if (f.tipo === 'rajada') { const k = f.t/f.dur, s = f.s; if (camada === 'cima') jato(ctx, s, f.x, f.y, 1 - .6*k, 1 - k*k); return; }
+  function pinta(ctx, f, camada) { if (f.tipo === 'rajada') { if (f.gau) { if (camada === 'cima') TorreFrio.pintaResto(ctx, f); return; } const k = f.t/f.dur, s = f.s; if (camada === 'cima') jato(ctx, s, f.x, f.y, 1 - .6*k, 1 - k*k); return; }
     C = ctx; atual = f.tipo; const k = Math.max(.55, f.r/(70 + f.n*14)); C.save(); C.translate(f.x, f.y); C.scale(k, k); T[f.tipo][camada]({ x:0, y:0, n:f.n, via:f.via }, f.t/f.dur, S.time); C.restore(); }
   const chao = ctx => { ctx.save(); ctx.setTransform(WT); for (const f of S.fx) if (f.kind === 'impacto' && f.t >= 0) pinta(ctx, f, 'chao'); ctx.restore(); };
   const cima = (ctx, f) => pinta(ctx, f, 'cima');

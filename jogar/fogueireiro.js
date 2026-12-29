@@ -192,5 +192,5 @@ const Fogueireiro = (() => {
   function boca(t) { const [px, py] = TorreArte.lugares(t)[0], e = estado(t), o = t.atk ? ATAQUE(t.atk.t, TMP, e.para) : e.modo ? e.P : ATAQUE(SOLTA, TMP), B = ossos(o, angulo(e, suave((S.time - e.tv)/e.dur)), 0); return [px + B.ponta[0]*KW, py + B.ponta[1]*KW]; }
   // para que lado da tela o braço arremessa: 1 = direita
   const lado = t => Math.cos(estado(t).para*RAD) < 0 ? -1 : 1;
-  return { ON, ASSETS, usa, bonecos, boca, lado, queda, _: { ossos, ATAQUE, FESTA, NOMES, angulo, estado, atualiza, agora, N, KW } };
+  return { ON, ASSETS, usa, bonecos, boca, lado, queda, _: { curva, proj, suave, VISTA, oito, ossos, ATAQUE, FESTA, NOMES, angulo, estado, atualiza, agora, N, KW } };
 })();

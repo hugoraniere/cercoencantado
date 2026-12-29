@@ -16,9 +16,9 @@ const TorreArte = (() => {
   const chave = n => 'tn_' + n, ASSETS = {};
   const FOLHAS = [...new Set(Object.values(TORRES_DADOS.pecas).map(p => p[0]))];
   const USADAS = new Set(Object.values(ARTE).flat());   // torre1 e torre2 (altas, antigas) seguem na pasta, sem uso
-  for (const n of [...Object.keys(TORRES_DADOS.torres).filter(n => USADAS.has(n)), ...FOLHAS]) ASSETS[chave(n)] = `assets/torres/${n}.png?v=${n === 'folha_fogo' ? 8 : n === 'folha_mago' ? 6 : 5}`;
+  for (const n of [...Object.keys(TORRES_DADOS.torres).filter(n => USADAS.has(n)), ...FOLHAS]) ASSETS[chave(n)] = `assets/torres/${n}.png?v=${n === 'folha_fogo' ? 8 : n === 'folha_mago' ? 6 : n === 'folha_gelo' ? 7 : 5}`;
   // folha de desenhos (defensor, obra, tiro) que cada tipo de torre usa; arqueiros da muralha e obra são de todos
-  const FOLHA = { mago:'mago', fogo:'fogo', gelo:'gelo', alqui:'alquimia', druida:'druida' }, folhas = tipos => ['arq', 'ferro', ...tipos.map(k => FOLHA[k]).filter(Boolean), ...(tipos.includes('fogo') && Fogueireiro.ON ? ['fogueireiro'] : [])].map(n => chave('folha_' + n));
+  const FOLHA = { mago:'mago', fogo:'fogo', gelo:'gelo', alqui:'alquimia', druida:'druida' }, folhas = tipos => ['arq', 'ferro', ...tipos.map(k => FOLHA[k]).filter(Boolean), ...(tipos.includes('fogo') && Fogueireiro.ON ? ['fogueireiro'] : []), ...(tipos.includes('gelo') && TorreFrio.ON ? ['frio'] : [])].map(n => chave('folha_' + n));
   const PECAS = {};
   // uma peça (pose, efeito, obra) recortada da folha do elemento, uma vez só
   function peca(n) { if (PECAS[n]) return PECAS[n]; const d = TORRES_DADOS.pecas[n], f = d && IM[chave(d[0])]; if (!f || !f.width) return null;
@@ -45,12 +45,12 @@ const TorreArte = (() => {
   // parado: de vez em quando pisca, olha para o lado ou sorri
   function extra(t, j) { const g = ELEM[t.type]; if (!g || t.atk) return -1; const T = 4.2, q = S.time + t.spot*1.37 + j*.9, u = q % T, c = Math.floor(q/T);
     return u > .5 && u < .66 ? 1 : u > 2 && u < 3 ? (c % 2 ? 0 : g === 'fogo' ? 0 : 2) : -1; }
-  function pose(t, fase) { const u = t.atk ? t.atk.t - fase : -1; if (u < 0 || u >= (t.type === 'gelo' ? .8 : .55)) return [0, u];   // o gaúcho segura o sopro enquanto a rajada vai
-    return [u < .2 ? 1 : u < (t.type === 'gelo' ? .3 : .34) ? 2 : 3, u]; }   // o gaúcho já está soprando quando a rajada sai (.32)
-  // o gaúcho não desvira logo depois do sopro: segue de costas enquanto o alvo de cima estiver vivo
+  function pose(t, fase) { const u = t.atk ? t.atk.t - fase : -1; if (u < 0 || u >= (t.type === 'gelo' ? .8 : .55)) return [0, u];   // o soprador segura o sopro enquanto a rajada vai
+    return [u < .2 ? 1 : u < (t.type === 'gelo' ? .3 : .34) ? 2 : 3, u]; }   // o soprador já está soprando quando a rajada sai (.32)
+  // o soprador não desvira logo depois do sopro: segue de costas enquanto o alvo de cima estiver vivo
   // o lado (frente ou costas) é decidido uma vez no começo de cada sopro: com o monstro na altura da torre ele virava no meio do ataque
   const deCostas = t => t.atk ? (t.atk.costas ??= at(t.atk.target.d)[1] < SPOTS[t.spot][1] - 60 ? 4 : 0) : 0;
-  function gaucho(t) { if (t.type !== 'gelo') return null; if (t.atk) { t.mirou = t.atk.target; t.mirouT = S.time; t.mirouC = deCostas(t); }
+  function torre_frio(t) { if (t.type !== 'gelo') return null; if (t.atk) { t.mirou = t.atk.target; t.mirouT = S.time; t.mirouC = deCostas(t); }
     return t.mirou && alive(t.mirou) && S.time - t.mirouT < 1.2 ? t.mirouC : 0; }
   function sombra(ctx, px, py, rx) { for (const [k, a, dy] of [[1.15, .24, 1], [.78, .3, 0], [.45, .28, 0]]) { ctx.fillStyle = `rgba(20,14,30,${a})`; ctx.beginPath(); ctx.ellipse(px, py + dy - .4, rx*k, rx*k*.36, 0, 0, 7); ctx.fill(); } }
   // O defensor aparece 5 a 6 vezes menor que o desenho. Reduzido de uma vez só, serrilha e apaga o rosto:
@@ -77,7 +77,7 @@ const TorreArte = (() => {
   function daVez(t) { if (t.runa !== 'A' || t.type !== 'mago') return 0; if (!t.atk) return -1; if (t.atk.quem == null) { const [x, y] = at(t.atk.target.d), lado = x < SPOTS[t.spot][0] ? 0 : 1;   // alvo ao fundo: só o do lado, o clarão do da frente cairia entre os dois
       t.atk.quem = y < SPOTS[t.spot][1] - 40 || !((t.tiros || 0) % 2) ? lado : 2; }
     return t.atk.quem; }
-  function boneco(ctx, t, px, py, j) { const atira = t.runa !== 'A' || t.type !== 'mago' || j === daVez(t), fase = t.type === 'bando' ? j*.06 : 0, [k, u] = atira ? pose(t, fase) : [0, -1], mirando = gaucho(t), costas = mirando ?? (geo(t).d.canhao ? t.atk && Math.sin(t.cang ?? .7) < -.38 : t.atk && at(t.atk.target.d)[1] < SPOTS[t.spot][1] - 40) ? 4 : 0, g = ELEM[t.type];   // o artilheiro fica de costas só quando o canhão aponta para o fundo
+  function boneco(ctx, t, px, py, j) { const atira = t.runa !== 'A' || t.type !== 'mago' || j === daVez(t), fase = t.type === 'bando' ? j*.06 : 0, [k, u] = atira ? pose(t, fase) : [0, -1], mirando = torre_frio(t), costas = mirando ?? (geo(t).d.canhao ? t.atk && Math.sin(t.cang ?? .7) < -.38 : t.atk && at(t.atk.target.d)[1] < SPOTS[t.spot][1] - 40) ? 4 : 0, g = ELEM[t.type];   // o artilheiro fica de costas só quando o canhão aponta para o fundo
     const kp = k === 2 && t.type === 'mago' ? 1 : k;   // o atirador não ergue a arma antes do tiro: segue apontando (a pose erguida fica para a comemoração)
     let esp, n = bon(t) + (kp + (k || mirando ? costas : 0)), sx = 1, sy = 1 + .015*Math.sin(S.time*4 + t.spot + j*2), ex = 0, dy = t.bob < -7 ? t.bob : 0;
     if (k === 1) sy = .95; else if (k === 2) sy = 1; else if (k === 3) { const q = 1 - cl((u - .34)/.21); ex = -t.face*2.5*q*q; sy = 1 + .06*q; sx = 1 - .04*q; }
@@ -126,7 +126,7 @@ const TorreArte = (() => {
   // caixa do telhado no mapa quando o canhão atira para o fundo: a bala passa por baixo dele e só aparece do outro lado
   function teto(t) { const g = geo(t), boneco = bon(t) === 'mago' && g.d.frente.length > 1; if (!(g.d.canhao || boneco) || Math.sin(t.cang ?? .7) >= -.38) return null; const P = g.d.frente[0].map(g.p), X = P.map(q => q[0]), Y = P.map(q => q[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), boneco ? Math.max(...Y) : g.p(g.d.canhao)[1] + 8]; }
   const BOCA_MIRA = [[170, 253], [265, 262], [270, 193], [260, 110], [188, 60]];   // boca do bacamarte em cada desenho de tiro (magof0..4), em pixels da peça
-  function mao(t, j) { if (Fogueireiro.usa(t)) return Fogueireiro.boca(t); if (geo(t).d.canhao) return boca(t); const L = lugares(t), [px, py] = L[(j ?? Math.max(0, daVez(t))) % L.length], s = tamanho(t);
+  function mao(t, j) { if (Fogueireiro.usa(t)) return Fogueireiro.boca(t); if (TorreFrio.usa(t)) return TorreFrio.boca(t); if (geo(t).d.canhao) return boca(t); const L = lugares(t), [px, py] = L[(j ?? Math.max(0, daVez(t))) % L.length], s = tamanho(t);
     if (bon(t) === 'mago') { const [n, f] = DIRS[lado(t)], [ax, ay] = TORRES_DADOS.bonecos['magof' + n], [bx, by] = BOCA_MIRA[n]; return [px + f*(bx - ax)*s, py + (by - ay)*s]; }
     const n = bon(t) + (3 + deCostas(t)), q = TORRES_DADOS.bocas?.[n];   // quem sopra: a boca da pose de sopro
     if (q) { const [ax, ay] = TORRES_DADOS.bonecos[n]; return [px + (t.face || 1)*(q[0] - ax)*s, py + (q[1] - ay)*s]; }
