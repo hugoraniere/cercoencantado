@@ -57,6 +57,45 @@ const TorreFx = (() => {
     if (R) for (let j = 4; j >= 1; j--) { const [px, py] = atras(j), q = j/5; img(j % 2 ? R[0] : R[1], px + Math.sin(j*4 + S.time*20)*2, py + R[3]*q*q*PEQUENO*.5, R[2]*(1 - q*.5)*PEQUENO*1.3, { a:1 - q, r:j*2 + S.time*4 }); }
     const figura = () => T[tipo].voo([0, 0], { n:p.n, via:p.via }, ang, S.time*1.5);
     C.save(); C.translate(x, y); C.scale(PEQUENO, PEQUENO); borrao(C, ang, BORRAO[tipo][0], figura, BORRAO[tipo][1]*pressa*pressa); figura(); C.restore(); }
+  // ---------- voo da bola de fogo: um arco de arremesso, só do Fogueireiro ----------
+  // curva de quatro pontos (tocha, duas alças, chão). Baixa e aberta de perto, mais alta de longe. Alvo quase embaixo: a bola abre para o lado do braço e volta. Alvo lá em cima: sobe por um lado, passa por cima e cai pelo outro, num arco redondo. Nunca sobe e desce reto
+  function arco(x0, y0, tx, ty, lado) { const dx = tx - x0, dy = ty - y0, D = Math.hypot(dx, dy), reto = Math.abs(dy) > 25 && Math.abs(dx) < .85*Math.abs(dy), M = 40, comp = new Float32Array(M + 1), hora = new Float32Array(M + 1), A = { x0, y0, ax:0, ay:0, bx:0, by:0, tx, ty, M, comp, hora };
+    if (dy < -25 && Math.abs(dx) < 45) { const h = 34 + .12*Math.abs(dy), l = dx > 8 ? -1 : 1, larga = Math.max(0, 52 - Math.abs(dx)); A.ax = x0 + l*larga*1.15; A.ay = y0 + Math.min(0, dy)*.75 - h*.9; A.bx = tx + l*(14 + larga*.35); A.by = ty - h*1.15; }
+    else { const sobe = dy < 0 ? 6 + .22*Math.abs(dx) - .26*dy : Math.max(3 + D*D*.0013, .25*Math.abs(dx) - .3*dy), cy = y0 + dy/2 - 2*sobe, volta = Math.max(26, .42*(ty - cy), .46*(ty - cy) - lado*dx), cx = reto ? (lado*dx > 0 ? tx : x0 + dx) + lado*volta : x0 + dx*(dy > 0 ? .42 : .5);
+      A.ax = x0 + (cx - x0)*2/3; A.ay = y0 + (cy - y0)*2/3; A.bx = tx + (cx - tx)*2/3; A.by = ty + (cy - ty)*2/3; }
+    let px = x0, py = y0, alto = 0, my = 1e9; const vira = A.vira = new Float32Array(M + 1); vira[0] = Math.atan2(A.ay - y0, A.ax - x0);   /* direção do voo em cada ponto, sem pular de 180 para -180 */
+    for (let i = 1; i <= M; i++) { const u = i/M, x = bez(x0, A.ax, A.bx, tx, u), y = bez(y0, A.ay, A.by, ty, u); comp[i] = comp[i - 1] + Math.hypot(x - px, y - py); const g = Math.atan2(y - py, x - px), dg = g - vira[i - 1]; vira[i] = g - Math.round(dg/(2*Math.PI))*2*Math.PI; px = x; py = y; if (y < my) { my = y; alto = comp[i]; } }
+    A.total = comp[M]; alto = Math.max(.12, Math.min(.72, alto/A.total));   // onde a bola vai mais devagar
+    const ritmo = q => q < alto ? .72 + .5*((alto - q)/alto)**1.5 : .72 + .95*((q - alto)/(1 - alto))**1.3;
+    for (let i = 1; i <= M; i++) hora[i] = hora[i - 1] + (comp[i] - comp[i - 1])/ritmo((comp[i] + comp[i - 1])/2/A.total); for (let i = 1; i <= M; i++) hora[i] /= hora[M];
+    A.dur = Math.max(.28, Math.min(.95, .16 + A.total*.0031)); return A; }
+  const bez = (a, b, c, d, u) => { const v = 1 - u; return v*v*v*a + 3*v*v*u*b + 3*v*u*u*c + u*u*u*d; }, rumo = (a, b, c, d, u) => { const v = 1 - u; return v*v*(b - a) + 2*v*u*(c - b) + u*u*(d - c); };
+  const acha = (L, v, M) => { let i = 0; while (i < M - 1 && L[i + 1] < v) i++; return (i + (v - L[i])/(L[i + 1] - L[i] || 1))/M; };   // em que ponto u a tabela vale v
+  const noArco = (A, k) => { const u = acha(A.hora, k, A.M); return [bez(A.x0, A.ax, A.bx, A.tx, u), bez(A.y0, A.ay, A.by, A.ty, u)]; };
+  // ponto e direção a s px do começo; antes da tocha e depois do alvo segue reto
+  function trilho(A, s, o) { const u = acha(A.comp, Math.max(0, Math.min(A.total, s)), A.M), sobra = s < 0 ? s : s > A.total ? s - A.total : 0, vx = rumo(A.x0, A.ax, A.bx, A.tx, u), vy = rumo(A.y0, A.ay, A.by, A.ty, u), v = Math.hypot(vx, vy) || 1;
+    o.c = vx/v; o.s = vy/v; o.x = bez(A.x0, A.ax, A.bx, A.tx, u) + o.c*sobra; o.y = bez(A.y0, A.ay, A.by, A.ty, u) + o.s*sobra; return o; }
+  const PT = {}, FATIAS = 18;
+  // a figura deitada (frente para a direita) é cortada em fatias, e cada fatia segue a curva: a cauda mostra por onde a bola passou
+  // desvio: bolas lado a lado (caminho A) voam na mesma curva, deslocadas; se cada fatia fosse para o lado, a cauda abria em leque
+  // a fita sai da frente da bola e anda para trás pelo caminho, dobrando no máximo o que a grossura dela aguenta sem amassar
+  const LINHA = new Float32Array(FATIAS*3);
+  function fita(im, A, s, comp, alt, frente, desvio, alfa) { const n = FATIAS, w = im.width/n, d = comp/n, m = trilho(A, s, PT), max = d/(alt*.75); let a = Math.atan2(m.s, m.c); let lado = 0; for (let j = -3; j <= 3; j++) lado += A.vira[Math.round(acha(A.comp, Math.max(0, Math.min(A.total, s + j*.07*A.total)), A.M)*A.M)]/7; let x = m.x + m.c*frente - Math.sin(lado)*desvio, y = m.y + m.s*frente + Math.cos(lado)*desvio;   /* bolas lado a lado: a fileira gira junto com o voo, amaciada, e fica sempre atravessada */
+    for (let i = n - 1; i >= 0; i--) { const q = trilho(A, Math.min(s, s + frente - (n - 1 - i + .5)*d), PT); let g = Math.atan2(q.s, q.c) - a; g -= Math.round(g/(2*Math.PI))*2*Math.PI; a += Math.max(-max, Math.min(max, g)); const c = Math.cos(a)*d, e = Math.sin(a)*d; LINHA[i*3] = x - c/2; LINHA[i*3 + 1] = y - e/2; LINHA[i*3 + 2] = a; x -= c; y -= e; }
+    C.save(); C.globalAlpha *= alfa;
+    for (let i = 0; i < n; i++) { const g = LINHA[i*3 + 2], e = i ? Math.min(1, .12 + Math.abs(g - LINHA[i*3 - 1])*alt*.5/d) : 0, c = Math.cos(g), q = Math.sin(g);   /* onde dobra, a fatia cobre mais da vizinha, para não abrir fresta */
+      C.save(); C.transform(c, q, -q, c, LINHA[i*3], LINHA[i*3 + 1]); C.drawImage(im, (i - e)*w, 0, w*(1 + e), im.height, -d/2 - d*e, -alt/2, d*(1 + e), alt); C.restore(); }
+    C.restore(); }
+  let COMETA = null;   // o cometa da folha, girado uma vez para ficar deitado
+  function cometa() { if (COMETA) return COMETA; const g = TorreArte.peca('fogofx0'); if (!g) return null; const o = document.createElement('canvas'); o.width = 316; o.height = 128; const k = o.getContext('2d'); k.translate(166, 53); k.rotate(-2.68); k.drawImage(g, -g.width/2, -g.height/2); return COMETA = o; }
+  function vooFogo(ctx, b) { C = ctx; atual = 'fogo'; const A = b.arco, im = cometa(), r = IM.rastro_fogo; if (!im) return;
+    const s = andou(A, cl(b.t/b.dur)), k = cl(.3 + s/80), L = (b.via === 2 ? 120 : 62 + b.n*14)*PEQUENO*k, comp = L*316/283, alt = L*128/283, frente = L*150/283;
+    if (r) { const c = Math.min(95*k, s); if (c > 6) fita(r, A, s, c, c*r.height/r.width*1.4, 0, 0, 1); }
+    const n = b.via === 1 ? 3 : 1, atraso = b.via === 2 ? 34*PEQUENO*k : 0;
+    for (const [e, a] of [[1.9, .16], [1.45, .26]]) for (let j = 0; j < n; j++) fita(im, A, s - atraso, comp*e, alt*.85, frente, (j - (n - 1)/2)*30*PEQUENO*k, a);   // borrão de velocidade, também na curva
+    for (let j = 0; j < n; j++) fita(im, A, s - atraso, comp, alt, frente, (j - (n - 1)/2)*30*PEQUENO*k, 1);
+    if (b.via === 2) { const m = trilho(A, s, PT); img(7, m.x, m.y, 62*PEQUENO*k, { r:S.time*13.5 }); } }
+  const andou = (A, k) => { const u = acha(A.hora, k, A.M)*A.M, i = Math.min(A.M - 1, Math.floor(u)); return A.comp[i] + (A.comp[i + 1] - A.comp[i])*(u - i); };
   // rajada do gaúcho: nasce na boca, cresce até o tamanho cheio e só então solta a cauda (nunca o jato inteiro de uma vez);
   // ao bater, a cauda corre atrás e apaga. Os três quadros do vento se revezam; a ponta do desenho fica à direita
   // o eixo da rajada é sempre a reta da boca até a ponta: a direção do tiro muda quando o monstro anda, e o desenho saía da boca e entortava
@@ -76,5 +115,5 @@ const TorreFx = (() => {
     C = ctx; atual = f.tipo; const k = Math.max(.55, f.r/(70 + f.n*14)); C.save(); C.translate(f.x, f.y); C.scale(k, k); T[f.tipo][camada]({ x:0, y:0, n:f.n, via:f.via }, f.t/f.dur, S.time); C.restore(); }
   const chao = ctx => { ctx.save(); ctx.setTransform(WT); for (const f of S.fx) if (f.kind === 'impacto' && f.t >= 0) pinta(ctx, f, 'chao'); ctx.restore(); };
   const cima = (ctx, f) => pinta(ctx, f, 'cima');
-  return { cauda, borrao, voo, sopro, resto, novo, chao, cima, via, nivel };
+  return { arco, noArco, vooFogo, trilho, andou, cauda, borrao, voo, sopro, resto, novo, chao, cima, via, nivel };
 })();

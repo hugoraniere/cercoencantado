@@ -89,13 +89,15 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="caixas.js?v=8"></script>
 <script src="guarda.js?v=3"></script>
 <script src="espera.js?v=1"></script>
-<script src="torres_dados.js?v=37"></script>
+<script src="torres_dados.js?v=39"></script>
 <script src="camera.js?v=4"></script>
-<script src="torres.js?v=39"></script>
+<script src="torres.js?v=40"></script>
+<script src="fogueireiro_dados.js?v=2"></script>
+<script src="fogueireiro.js?v=3"></script>
 <script src="arqueira_dados.js?v=18"></script>
 <script src="arqueira.js?v=35"></script>
-<script src="torres_obra.js?v=19"></script>
-<script src="torres_fx.js?v=15"></script>
+<script src="torres_obra.js?v=20"></script>
+<script src="torres_fx.js?v=19"></script>
 <script src="vida.js?v=2"></script>
 <script src="fim.js?v=2"></script>
 <script src="arco_pecas.js?v=1"></script>
@@ -526,7 +528,7 @@ const HAB_ERRO = { raio:'Nenhum monstro aí', meteoro:'', escudo:'Nenhuma torre 
 const habDano = k => WAVE(S.wave).hp*k;
 // proteção pintada: cada torre (e o portão) tem uma variação com o escudo já na arte (runas e aura dourada, Gemini);
 // a variação entra por cima da imagem normal com fade. Sem variação (armas da muralha), fica a cúpula de vidro antiga.
-Object.assign(ASSETS, TorreArte.ASSETS, ArqueiraNova.ASSETS);
+Object.assign(ASSETS, TorreArte.ASSETS, ArqueiraNova.ASSETS, Fogueireiro.ASSETS);
 const PROT = ['portao0', 'portao1', 'portao2'];
 for (const n of PROT) ASSETS['p_' + n] = (MP.img && MP.img['p_' + n]) || `assets/protecao/${n}.png?v=2`;   /* variações com proteção pintada: carregam junto com o resto */
 const PROT_BOX = [1118, 300, 88, 120];   // onde entra a variação do portão (recorte do próprio mapa, em unidades do mundo)
@@ -951,7 +953,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
     if (TT[t.type].arma) { armaUpdate(t, L, dt); continue; }
     if (t.atk) { t.atk.t += dt;
       if (!t.atk.fired && t.atk.t >= .32) { t.atk.fired = true; const [x,y] = tipOf(t), tr = t.atk.target; const n0 = S.shots.length, m0 = S.fire.length;
-        if (t.type === 'fogo') { const dur = .75, [tx, ty] = at(tr.d + (tr.state === 'walk' ? tr.speed*dur : 0)); const fk = fogoK(); S.fire.push({ x0:x, y0:y, tx, ty, t:0, dur, n:TorreFx.nivel(t), via:TorreFx.via(t), dmg:L.dmg*fk.dano, area:L.area*fk.area, lvl:t.lvl }); }
+        if (t.type === 'fogo') { const vk = Math.min(1, velK(tr)), mira = d => at(tr.d + (tr.state === 'walk' ? tr.speed*(vk*d + (1 - vk)*.75) : 0)),   /* monstro lento: a bola passa dele o mesmo tanto de quando todo voo durava .75, para o dano com gelo não mudar */ voa = d => TorreFx.arco(x, y, ...mira(d), Fogueireiro.lado(t)), curva = Fogueireiro.ON;   /* longe demora mais: a mira usa o mesmo tempo do voo */ let dur = .75; if (curva) for (let i = 0; i < 3; i++) dur = voa(dur).dur; const [tx, ty] = mira(dur); const fk = fogoK(); S.fire.push({ arco:curva ? voa(dur) : null, x0:x, y0:y, tx, ty, t:0, dur, n:TorreFx.nivel(t), via:TorreFx.via(t), dmg:L.dmg*fk.dano, area:L.area*fk.area, lvl:t.lvl }); }
         else if (t.type === 'mira') { SFX.play('besta'); const crit = Math.random() < L.crit; S.shots.push({ kind:'mira', x, y, target:tr, dmg:L.dmg*(crit ? 2 : 1), crit, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:1300 }); }
         else if (t.type === 'alqui') { const dur = .7, [tx, ty] = at(tr.d + (tr.state === 'walk' ? tr.speed*velK(tr)*dur : 0)); S.fire.push({ alqui:L, n:TorreFx.nivel(t), via:TorreFx.via(t), x0:x, y0:y, tx, ty, t:0, dur, dmg:L.dmg, area:L.area, lvl:t.lvl }); }
         else if (t.type === 'druida') { SFX.play('druida'); for (const o of t.atk.alvos || [tr]) S.shots.push({ kind:'druida', n:TorreFx.nivel(t), via:TorreFx.via(t), x, y, target:o, dmg:L.dmg, L, lvl:t.lvl, tx:0, ty:0, vx:0, vy:0, life:0, v:620 }); }
@@ -1265,7 +1267,7 @@ function drawTorreCorpo(t) {
   if ((t.hp ?? TORRE_HP) < TORRE_HP) TorreObra.prepara(t);   // machucada: já baixa a imagem dos escombros dela
   if (t.obra > 0 && !TorreObra.emPe(t)) { if (t.ruina && obraK(t) < TorreObra.meio(t)) TorreObra.ruina(ctx, t); drawObra(t); return; }   // obra: só o estágio desenhado, ainda sem o defensor
   // torre, defensor no centro do piso com a sombra e a borda da frente por cima dele
-  ctx.save(); ctx.setTransform(WT); const im = towerImg(t); (ArqueiraNova.usa(t) ? ArqueiraNova : TorreArte).bonecos(ctx, t); TorreArte.frente(ctx, t, im); if (t.type === 'fogo') TorreArte.chamas(ctx, t); VidaTorre.desenha(ctx, t); ctx.restore();
+  ctx.save(); ctx.setTransform(WT); const im = towerImg(t); (ArqueiraNova.usa(t) ? ArqueiraNova : Fogueireiro.usa(t) ? Fogueireiro : TorreArte).bonecos(ctx, t); TorreArte.frente(ctx, t, im); if (t.type === 'fogo') TorreArte.chamas(ctx, t); VidaTorre.desenha(ctx, t); ctx.restore();
   // a Flecha grande só passa por aqui enquanto o arco-torre.js não ligou: vale a arqueira na torre baixa, com o arco dela
   // brilho do cristal (a besta não brilha)
   if (!LK.glow) { lvlFlash(t); if (t.obra > 0) drawObra(t); return; }
@@ -1733,7 +1735,7 @@ function drawShot(s) { if (s.teto && s.x > s.teto[0] && s.x < s.teto[2] && s.y >
   if (s.kind === 'druida') { const im = IM.proj_druida, w = 40 + 4*(s.lvl || 0), h = w*im.height/im.width; ctx.drawImage(im, -w*.8, -h/2, w, h); ctx.restore(); return; }
   if (s.runa !== 'B' && Math.hypot(s.x - s.ox, s.y - s.oy) < 22) { ctx.restore(); return; }   /* o chumbo só aparece depois de sair do clarão da boca */ /* só a bola da imagem (a ponta direita): a fumaça é a do rastro desenhado */ const gr = s.runa === 'B', im = gr ? IM.bala_canhao : IM.bala_chumbo, d = gr ? 22 : 8 + (s.lvl || 0), lado = im.height, pinta = () => ctx.drawImage(im, im.width - lado, 0, lado, lado, -d/2, -d/2, d, d);
   TorreFx.cauda(ctx, gr ? 'canhao' : 'chumbo', Math.min(gr ? 110 : 64, Math.hypot(s.x - s.ox, s.y - s.oy)*.9), gr ? 1.6 : 2.3); TorreFx.borrao(ctx, 0, d/2, pinta); pinta(); ctx.restore(); }   // atirador: chumbo do bacamarte; no caminho B, bala de canhão
-function fireAt(b) { const k = b.t/b.dur; return [lerp(b.x0, b.tx, k), lerp(b.y0, b.ty, k) - Math.sin(Math.PI*k)*(90 + Math.hypot(b.tx - b.x0, b.ty - b.y0)*.35)]; }
+function fireAt(b) { const k = b.t/b.dur; if (b.arco) return TorreFx.noArco(b.arco, cl(k)); return [lerp(b.x0, b.tx, k), lerp(b.y0, b.ty, k) - Math.sin(Math.PI*k)*(90 + Math.hypot(b.tx - b.x0, b.ty - b.y0)*.35)]; }
 function drawTrail(chao) { ctx.save(); ctx.setTransform(WT);   // chao: a poeira dos cascos e o calor do aviso da Mula, embaixo de todos
   if (chao) { for (const p of S.trail) if (p.poeira && p.t >= 0) Chefoes.poeira(ctx, p); for (const m of S.trolls) if (m.kind === 'mula' && m.aviso > 0 && alive(m)) Chefoes.aviso(ctx, ...onde(m), FOGO_MULA.raio, FOGO_MULA.raio/ALCANCE_Y, 1 - m.aviso/FOGO_MULA.aviso, S.time); ctx.restore(); return; }
   for (const p of S.trail) if (!p.ember && !p.poeira) { const k = p.t/.55; ctx.globalAlpha = .4*(1 - k); ctx.fillStyle = '#4a403a'; ctx.beginPath(); ctx.arc(p.x, p.y, 4 + 10*k, 0, 7); ctx.fill(); }
@@ -1742,7 +1744,8 @@ function drawTrail(chao) { ctx.save(); ctx.setTransform(WT);   // chao: a poeira
   for (const b of S.fire) if (!b.alqui && b.n == null) for (let i = 6; i >= 1; i--) { const [x, y] = fireAt({ ...b, t: Math.max(0, b.t - i*.022) }), k = i/7;
     ctx.globalAlpha = .75*(1 - k); ctx.fillStyle = i < 3 ? '#ffc23a' : '#ff6a12'; ctx.beginPath(); ctx.arc(x, y, (10 + 2*b.lvl)*(1 - k), 0, 7); ctx.fill(); }
   ctx.restore(); }
-function drawFire(b) { const [x, y] = fireAt(b), [px, py] = fireAt({ ...b, t: Math.max(0, b.t - .03) });
+function drawFire(b) { if (b.arco) { ctx.save(); ctx.setTransform(WT); TorreFx.vooFogo(ctx, b); ctx.restore(); return; }
+  const [x, y] = fireAt(b), [px, py] = fireAt({ ...b, t: Math.max(0, b.t - .03) });
   if (b.n != null) { ctx.save(); ctx.setTransform(WT); cresce(x, y, b.x0, b.y0); TorreFx.voo(ctx, b.alqui ? 'alqui' : 'fogo', x, y, Math.atan2(y - py, x - px), b, j => fireAt({ ...b, t: Math.max(0, b.t - j*.028) })); ctx.restore(); return; }
   if (b.alqui) { const im = IM.proj_alqui, w = 44 + 4*b.lvl, h = w*im.height/im.width; ctx.save(); ctx.setTransform(WT); ctx.translate(x, y); ctx.rotate(Math.atan2(y - py, x - px)); ctx.drawImage(im, -w*.75, -h/2, w, h); ctx.restore(); return; }
   const H = 24 + 4*b.lvl, im = IM['bola' + (Math.floor((S.time + b.x0)*16) % 4)], w = H*im.width/im.height;

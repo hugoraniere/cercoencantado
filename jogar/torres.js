@@ -16,9 +16,9 @@ const TorreArte = (() => {
   const chave = n => 'tn_' + n, ASSETS = {};
   const FOLHAS = [...new Set(Object.values(TORRES_DADOS.pecas).map(p => p[0]))];
   const USADAS = new Set(Object.values(ARTE).flat());   // torre1 e torre2 (altas, antigas) seguem na pasta, sem uso
-  for (const n of [...Object.keys(TORRES_DADOS.torres).filter(n => USADAS.has(n)), ...FOLHAS]) ASSETS[chave(n)] = `assets/torres/${n}.png?v=${n === 'folha_mago' ? 6 : 5}`;
+  for (const n of [...Object.keys(TORRES_DADOS.torres).filter(n => USADAS.has(n)), ...FOLHAS]) ASSETS[chave(n)] = `assets/torres/${n}.png?v=${n === 'folha_fogo' ? 8 : n === 'folha_mago' ? 6 : 5}`;
   // folha de desenhos (defensor, obra, tiro) que cada tipo de torre usa; arqueiros da muralha e obra são de todos
-  const FOLHA = { mago:'mago', fogo:'fogo', gelo:'gelo', alqui:'alquimia', druida:'druida' }, folhas = tipos => ['arq', 'ferro', ...tipos.map(k => FOLHA[k]).filter(Boolean)].map(n => chave('folha_' + n));
+  const FOLHA = { mago:'mago', fogo:'fogo', gelo:'gelo', alqui:'alquimia', druida:'druida' }, folhas = tipos => ['arq', 'ferro', ...tipos.map(k => FOLHA[k]).filter(Boolean), ...(tipos.includes('fogo') && Fogueireiro.ON ? ['fogueireiro'] : [])].map(n => chave('folha_' + n));
   const PECAS = {};
   // uma peça (pose, efeito, obra) recortada da folha do elemento, uma vez só
   function peca(n) { if (PECAS[n]) return PECAS[n]; const d = TORRES_DADOS.pecas[n], f = d && IM[chave(d[0])]; if (!f || !f.width) return null;
@@ -126,12 +126,12 @@ const TorreArte = (() => {
   // caixa do telhado no mapa quando o canhão atira para o fundo: a bala passa por baixo dele e só aparece do outro lado
   function teto(t) { const g = geo(t), boneco = bon(t) === 'mago' && g.d.frente.length > 1; if (!(g.d.canhao || boneco) || Math.sin(t.cang ?? .7) >= -.38) return null; const P = g.d.frente[0].map(g.p), X = P.map(q => q[0]), Y = P.map(q => q[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), boneco ? Math.max(...Y) : g.p(g.d.canhao)[1] + 8]; }
   const BOCA_MIRA = [[170, 253], [265, 262], [270, 193], [260, 110], [188, 60]];   // boca do bacamarte em cada desenho de tiro (magof0..4), em pixels da peça
-  function mao(t, j) { if (geo(t).d.canhao) return boca(t); const L = lugares(t), [px, py] = L[(j ?? Math.max(0, daVez(t))) % L.length], s = tamanho(t);
+  function mao(t, j) { if (Fogueireiro.usa(t)) return Fogueireiro.boca(t); if (geo(t).d.canhao) return boca(t); const L = lugares(t), [px, py] = L[(j ?? Math.max(0, daVez(t))) % L.length], s = tamanho(t);
     if (bon(t) === 'mago') { const [n, f] = DIRS[lado(t)], [ax, ay] = TORRES_DADOS.bonecos['magof' + n], [bx, by] = BOCA_MIRA[n]; return [px + f*(bx - ax)*s, py + (by - ay)*s]; }
     const n = bon(t) + (3 + deCostas(t)), q = TORRES_DADOS.bocas?.[n];   // quem sopra: a boca da pose de sopro
     if (q) { const [ax, ay] = TORRES_DADOS.bonecos[n]; return [px + (t.face || 1)*(q[0] - ax)*s, py + (q[1] - ay)*s]; }
     const im = peca(bon(t) + 0);
     return [px + (t.face || 1)*(im?.width || 200)*s*.3, py - (im?.height || 300)*s*.5]; }
   const piso = t => geo(t).p(geo(t).d.centro);
-  return { ASSETS, BONECO, bon, gira, teto, ARTE, chave, folhas, peca, ELEM, ESC, vaga, geo, altura, bonecos, figura, lugares, tamanho, frente, chamas, mao, piso };
+  return { ASSETS, BONECO, bon, gira, teto, ARTE, chave, folhas, peca, ELEM, ESC, vaga, geo, altura, bonecos, figura, lugares, tamanho, frente, chamas, mao, piso, sombra };
 })();
