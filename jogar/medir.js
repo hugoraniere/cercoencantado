@@ -1,0 +1,66 @@
+// Medição de uso do Cerco Encantado: anônima, sem cookie. Igual em site/medir.js e mvp/medir.js (ferramentas/testar-medicao.mjs confere).
+// Só envia em cercoencantado.com.br. Quem não quer: ?medir=nao (fica guardado no aparelho) ou o "não rastrear" do navegador. Teste: ?medir=teste
+(() => { try {
+const URL_E = 'https://dados.cercoencantado.com.br/e';
+const Q = new URLSearchParams(location.search), M = Q.get('medir');
+const le = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, poe = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+if (M === 'nao') poe('cerco-medir', 'nao'); else if (M === 'sim') { try { localStorage.removeItem('cerco-medir'); } catch (e) {} }
+if (le('cerco-medir') === 'nao' || navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+const ss = (k, faz) => { try { let v = sessionStorage.getItem(k); if (v == null) sessionStorage.setItem(k, v = faz()); return v; } catch (e) { return faz(); } };
+if (M === 'teste') { try { sessionStorage.setItem('cerco-teste', '1'); } catch (e) {} } const TESTE = ss('cerco-teste', () => M === 'teste' ? '1' : '0') === '1';   // vale para a aba inteira, do site ao jogo
+if (window.Capacitor || !TESTE && (location.hostname !== 'cercoencantado.com.br' || navigator.webdriver)) return;
+
+// visita: um número sorteado que some ao fechar a aba; "de": de onde a pessoa veio; "volta": dias desde a primeira vez neste aparelho
+const S_ID = ss('cerco-visita', () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''));
+const U = navigator.userAgent, NAV = /Instagram/.test(U) ? 'instagram' : /BytedanceWebview|musical_ly|TikTok/i.test(U) ? 'tiktok' : /FBAN|FBAV|FB_IAB/.test(U) ? 'facebook' : /WhatsApp/.test(U) ? 'whatsapp' : /Edg/.test(U) ? 'edge' : /OPR|Opera/.test(U) ? 'opera' : /SamsungBrowser/.test(U) ? 'samsung' : /Firefox|FxiOS/.test(U) ? 'firefox' : /Chrome|CriOS/.test(U) ? 'chrome' : /Safari/.test(U) ? 'safari' : 'outro';
+const AP = /iPhone|iPod/.test(U) ? 'iphone' : /iPad/.test(U) || /Macintosh/.test(U) && navigator.maxTouchPoints > 1 ? 'ipad' : /Android/.test(U) ? 'android' : 'computador';
+const DE = ss('cerco-de', () => { const d = (Q.get('de') || Q.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30); if (d) return d;
+  if (matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone) return 'icone';
+  let h = ''; try { h = new URL(document.referrer).hostname.replace(/^www\./, ''); } catch (e) {} const rede = ['instagram','tiktok','facebook','whatsapp','google'].find(r => new RegExp('(^|\\.)' + r + '\\.').test(h)); if (rede) return rede; return h && h !== location.hostname ? h.slice(0, 40) : ['instagram','tiktok','facebook','whatsapp'].includes(NAV) ? NAV : 'direto'; });
+const hoje = Math.floor((Date.now() - new Date().getTimezoneOffset()*6e4)/864e5); let p1 = +le('cerco-dia1'); if (!p1) poe('cerco-dia1', p1 = hoje);
+const JOGO = /\/jogar(\/|$)/.test(location.pathname) || !!document.querySelector('script[src^="otimizado.js"]');
+
+let fila = [], relogio = 0, total = 0; const t0 = performance.now();
+function manda() { clearTimeout(relogio); relogio = 0; if (!fila.length) return; const L = fila.splice(0, 40), agora = performance.now();
+  const c = JSON.stringify({ s:S_ID, onde:JOGO ? 'jogo' : 'site', de:DE, ap:AP, nav:NAV, volta:Math.max(0, hoje - p1), teste:TESTE ? 1 : 0, e:L.map(x => ({ n:x.n, a:x.a, v:x.v, d:Math.round(agora - x.t) })) });
+  try { if (navigator.sendBeacon && navigator.sendBeacon(URL_E, c)) return; } catch (e) {}
+  try { fetch(URL_E, { method:'POST', body:c, keepalive:true }).catch(() => {}); } catch (e) {} }
+function ev(n, a, v) { if (total++ > 300 && n !== 'saida' && n !== 'fim') return; fila.push({ n, a:a == null ? undefined : String(a).slice(0, n === 'erro' ? 160 : 60), v:Number.isFinite(v) ? Math.round(v*10)/10 : undefined, t:performance.now() }); if (!relogio) relogio = setTimeout(manda, 4000); }
+window.medir = ev;
+
+// tempo com a página à vista: cada saída leva só o trecho novo; somar por visita
+let visivel = document.visibilityState === 'visible' ? performance.now() : 0, soma = 0, mandado = 0;
+const segundos = () => (soma + (visivel ? performance.now() - visivel : 0))/1000;
+const fecha = () => { if (visivel) { soma += performance.now() - visivel; visivel = 0; } const novo = segundos() - mandado; if (novo >= .1) { mandado += novo; ev('saida', JOGO ? estado() : maisFundo + '%', novo); } manda(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') visivel = visivel || performance.now(); else fecha(); });
+addEventListener('pagehide', fecha); addEventListener('pageshow', () => { if (document.visibilityState === 'visible') visivel = visivel || performance.now(); });
+let maisFundo = 0, erros = 0;
+addEventListener('error', e => { if (e.message && erros++ < 3) ev('erro', e.message + ' @' + String(e.filename || '').split('/').pop().split('?')[0] + ':' + (e.lineno || 0)); });
+const instalado = matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone;
+ev('pagina', instalado ? 'icone' : location.pathname, innerWidth);
+
+let estado = () => '';
+if (JOGO) {   // olha o estado do jogo uma vez por segundo, sem tocar nele. UI e S são do index.html
+  let tela = '', partida = null, onda = -1, inicio = 0, mapa = '', pronto = false, acabou = false;
+  const le1 = () => { try { return { u:UI, s:S, m:typeof MAPA === 'string' ? MAPA : '' }; } catch (e) { return null; } };
+  estado = () => tela + (tela === 'game' && partida && !acabou ? ' onda ' + (onda + 1) : '');
+  const olha = () => { const x = le1(); if (!x || !x.u || !x.s) return; const { u, s } = x;
+    if (!pronto) { if (!window.__READY) return; pronto = true; ev('carregou', x.m, performance.now()/1000); }   // __READY: a barra de carga sumiu
+    if (u.screen !== tela) { tela = u.screen; ev('tela', tela); }
+    if (u.screen === 'game' && s !== partida) { partida = s; onda = -1; acabou = false; inicio = segundos(); mapa = x.m; ev('partida', mapa + (s.desafioD ? s.desafioD.fase ? ' fase ' + s.desafioD.fase : s.desafioD.fds ? ' evento' : ' desafio' : '')); }
+    if (s === partida && s.wave !== onda && s.mode === 'wave') { onda = s.wave; ev('onda', mapa, onda + 1); }
+    if (s === partida && s.end && !acabou) { acabou = true; ev('fim', mapa + (s.end.won ? ' venceu' : '') + ' onda ' + (s.end.onda || s.wave + 1), segundos() - inicio); manda(); }
+    else if (!s.end) acabou = false; };   // continuou a partida depois do portão cair
+  setInterval(olha, 1000);
+} else {
+  const marcos = [25, 50, 75, 100], fundo = () => { const h = document.documentElement.scrollHeight - innerHeight, p = h > 0 ? Math.round(Math.min(1, scrollY/h)*100) : 100; if (p > maisFundo) maisFundo = p; while (marcos.length && maisFundo >= marcos[0] - 1) ev('rolagem', null, marcos.shift()); };
+  let quadro = 0; addEventListener('scroll', () => { if (!quadro) quadro = requestAnimationFrame(() => { quadro = 0; fundo(); }); }, { passive:true });
+  const liga = () => { if (window.IntersectionObserver) { const o = new IntersectionObserver(L => L.forEach(e => { if (e.isIntersecting) { o.unobserve(e.target); ev('secao', e.target.id || (e.target.querySelector('h2') || {}).textContent || e.target.className.split(' ')[0]); } }), { rootMargin:'-35% 0px -35% 0px' }); document.querySelectorAll('header.capa, section').forEach(x => o.observe(x)); }
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('a,button,summary'); if (!b) return;
+      const h = b.getAttribute('href') || '', nome = /\/jogar|jogar\//.test(h) ? 'jogar' : (b.dataset.medir || (b.textContent || '').trim().replace(/\s+/g, ' ') || b.getAttribute('aria-label') || h).slice(0, 40);
+      const onde = b.closest('header.capa,section,footer,nav,header'); ev('clique', nome + ' @' + (onde ? onde.id || onde.className.split(' ')[0] || onde.tagName.toLowerCase() : 'pagina')); if (h && h[0] !== '#') manda(); }, true);
+    const visto = new Set(); const v = (e, fim) => { const x = e.target; if (!x.controls && !fim) return; const k = (x.currentSrc || '').split('/').pop().split('?')[0] + (fim ? ' ate o fim' : ' tocou'); if (x.loop && fim || visto.has(k)) return; visto.add(k); ev('video', k); };
+    document.addEventListener('play', e => v(e), true); document.addEventListener('ended', e => v(e, true), true); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', liga); else liga();
+}
+} catch (e) {} })();
