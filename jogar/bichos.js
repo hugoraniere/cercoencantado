@@ -12,9 +12,9 @@ const LIBERADOS = ['aranha', 'sapo', 'corposeco', 'lobisomem', 'calango', 'ipupi
 // Papéis: comum (a maioria), bando (rápido, em grupos de três) e especial (tem truque: no máximo 1 a cada 5 monstros e 2 tipos por onda).
 // orca: vida da onda em monstros comuns = [1ª onda, quanto cresce por onda, teto, quanto esse crescimento acelera]. A dificuldade do mapa se ajusta aqui, sem mexer no monstro
 // duro (se tiver): [a partir de que onda, quanto de vida a mais por onda]. Segura o mapa nas ondas altas, quando a quantidade já bateu em TETO_ONDA
-// ninho (se tiver): parte da vida da onda na regra Enxame; menor onde o bando se divide
+// ninho (se tiver): parte da vida da onda na regra Enxame; menor onde o bando se divide. ninhoVida (se tiver): vida de cada bicho nessa regra, [nas fases, nos desafios]; o desafio pode cair para quem está começando
 const QUEM_VEM = {
-  campo:{ comum:'mapinguari', preco:.95, chefe:'curupira', orca:[6, 2, 110, .45], duro:[7, .18], ninho:.55, vem:[
+  campo:{ comum:'mapinguari', preco:.95, chefe:'curupira', orca:[6, 2, 110, .45], duro:[7, .18], ninho:.55, ninhoVida:[.6, .8], vem:[
     { k:'aranha', papel:'bando', onda:2, parte:.36, preco:.75 },
     { k:'capelobo', papel:'especial', onda:5, parte:.22, max:6, preco:1.1 },
     { k:'caipora', papel:'especial', onda:6, parte:.05, max:1, preco:2 } ] },   // cura quem está em volta, no lugar do curandeiro. Depois: matinta (trava a torre, max 1, cada 3)
@@ -83,6 +83,7 @@ function monta(i, { gap, noite, ninho, nivel, vida }) { const Q = daqui0(), [b0,
   for (const g of G) L.splice(1 + Math.floor(Math.random()*L.length), 0, g);   // cada grupo entra inteiro num ponto da fila; o primeiro da onda é sempre um comum
   return L.flat(); }
 const duro = i => { const [a, q] = daqui0().duro || [0, 0]; return 1 + q*Math.max(0, i - a); };
+const vidaNinho = des => { const v = daqui0().ninhoVida; return v && des && PROG.regra('enxame') ? v[des.fase ? 0 : 1] : 1; };   // des: a fase ou o desafio de agora (S.desafioD)
 const listaMuda = () => true;   // computador.js pergunta: a gaveta conta quem vem mesmo na onda (waveList)
 const estreiaDe = i => (daqui0().vem.find(x => x.onda === i) || {}).k || null;   // quem estreia nesta onda (0 é a 1ª)
 const chama = j => { const V = daqui0().vem.filter(x => x.max !== 1); return V[j % V.length].k; };   // quem o Curupira chama: os deste mapa
@@ -349,5 +350,5 @@ function draw(ctx, WT, o) { const k = o.kind; if (o.ref) { o.dor = apanhou(o.ref
   if (o.soSombra) { ctx.restore(); return; }
   if (o.die > .17) { ctx.setTransform(WT); ctx.globalAlpha = o.alpha ?? 1; ctx.translate(o.x, o.y); if (k === 'calango') ctx.scale(CAL.esc, CAL.esc); Poeira.nuvem(ctx, 0, 2 + w*.14, (o.die - .17)/.55, { larg:Math.max(w, h)*(jt.voo ? 1.9 : 1.65), alto:Math.max(h*1.08, w*.65), n:6, forca:1, cobre:true }); }   // poeira.js: o corpo sai de uma vez com ela já fechada na frente
   ctx.restore(); }
-return { virada, TESTE, CAMPANHA, CHAVES, LIBERADOS, livre, daFase, listaMuda, duro, QUEM_VEM, monta, estreiaDe, chama, bandoDe, vemEm, sobe, ultima, tem, substitui, luz, resto, chegou, get F() { return F; }, folc:kind => !!F && F.tem(kind), registra, load, troca, comeca, traco, onda, conta, estreia, poder, larg, draw, golpeFinal, dura, paraAntes, mordida, desloca, noChao, parada, chao, ninhada, nascendo };
+return { virada, TESTE, CAMPANHA, CHAVES, LIBERADOS, livre, daFase, listaMuda, duro, QUEM_VEM, vidaNinho, monta, estreiaDe, chama, bandoDe, vemEm, sobe, ultima, tem, substitui, luz, resto, chegou, get F() { return F; }, folc:kind => !!F && F.tem(kind), registra, load, troca, comeca, traco, onda, conta, estreia, poder, larg, draw, golpeFinal, dura, paraAntes, mordida, desloca, noChao, parada, chao, ninhada, nascendo };
 })();

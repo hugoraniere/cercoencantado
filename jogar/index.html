@@ -80,7 +80,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="progresso.js?v=25"></script>
 <script src="pantano.js?v=17"></script>
 <script src="caipora.js?v=6"></script>
-<script src="bichos.js?v=52"></script>
+<script src="bichos.js?v=53"></script>
 <script src="mapas.js?v=30"></script>
 <script src="loja.js?v=9"></script>
 <script src="modos.js?v=11"></script>
@@ -685,7 +685,7 @@ const armNote = w => !(w.arm[1] > 0 || w.arm[2] > 0) ? '' : doFolclore(COMUM) ? 
 function makeEnemy(kind, d = 0, tier) { const K = KIND[kind], w = WAVE(S.wave); let arm = 0; bestMonstro(kind);   // bestiário: conheceu o monstro
   if (GRANDE(kind)) { const u = Math.random(); arm = tier ? tier - 1 : u < w.arm[2] ? 2 : u < w.arm[2] + w.arm[1] ? 1 : 0; tier = 1; }   /* tier no troll: armadura escolhida (bichos.js) */
   tier = tier || (NIVEIS_DE.has(kind) ? tierFor(S.wave) : 1); const T = TIER[kind];
-  const proprio = PANT && Pantano.KINDS.has(kind), noiteT = FASE().noite && (GRANDE(kind) || proprio), hp = Math.max(8, Math.round(w.hp*K.hp*ARMOR[arm].hp*T.hp[tier - 1]*(noiteT ? NOITE.trollHp : 1)*(K.chefe ? chefeK(S.wave)*chefeVida(kind, S.wave) : 1)*vidaMapa(kind, S.wave)*(K.chefe ? 1 : Bichos.duro(S.wave))*PROG.forca(S.wave)));   /* MP.vida: os monstros próprios do mapa crescem com as ondas (mapas.js); fase: monstros mais fortes a cada fase */
+  const proprio = PANT && Pantano.KINDS.has(kind), noiteT = FASE().noite && (GRANDE(kind) || proprio), hp = Math.max(8, Math.round(w.hp*K.hp*ARMOR[arm].hp*T.hp[tier - 1]*(noiteT ? NOITE.trollHp : 1)*(K.chefe ? chefeK(S.wave)*chefeVida(kind, S.wave) : 1)*vidaMapa(kind, S.wave)*(K.chefe ? 1 : Bichos.duro(S.wave)*Bichos.vidaNinho(S.desafio && S.desafioD))*PROG.forca(S.wave)));   /* MP.vida: os monstros próprios do mapa crescem com as ondas (mapas.js); fase: monstros mais fortes a cada fase */
   return { kind, tier, lvl: NIVEL(S.wave) + 2*(tier - 1), d, hp, max:hp, arm, gold: kind === 'filhote' ? 1 : Math.round(trollGold(w.hp*T.hp[tier - 1], arm)*K.gold), state:'walk', stop: Bichos.parada(kind, tier, STOP - Bichos.paraAntes(kind, tier) - (Bichos.tem(kind) ? Bichos.larg({ kind, tier })*.5 + Math.random()*20 : kind === 'saci' ? 30 + 4*Math.random() : kind === 'dragao' ? 118 + 24*Math.random() : Math.random()*(GRANDE(kind) ? 30 : kind === 'jabuti' ? 0 : 46) + (kind === 'jabuti' ? 22 : 0))),   // jabuti: casco no chão, à frente da porta   // saci: a um corpo da porta, para a cabeçada alcançar; dragão: longe o bastante para o jato aparecer inteiro
     t:0, flash:0,
     view:'right', hold:0, ang:0, castCd: 1 + Math.random()*2, walk:Math.random()*3, speed: TROLL_SPEED*K.speed*T.speed[tier - 1]*(1 + .04*Math.min(S.wave, 12))*(0.94 + Math.random()*.12)*PROG.vel() }; }
