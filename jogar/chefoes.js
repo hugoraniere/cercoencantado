@@ -1,6 +1,6 @@
 // Chefões, com arte do Gemini em 3 vistas (3/4 frente, perfil, 3/4 costas; o lado esquerdo é espelho).
 // Uma folha só por chefão com todas as poses. O fogo é separado do corpo: 8 quadros (chama.png) na ponta do rabo do boitatá e no pescoço da mula.
-// Boitatá (ferramentas/prep_chefao_folha.py): rasteja com uma onda que corre pelo corpo.
+// Boitatá (ferramentas/prep_chefao_folha.py): rasteja com uma onda que corre pelo corpo e vira seguindo o ângulo da estrada (cobra).
 // Mula (ferramentas/prep_mula.py): vira a cada 22,5 graus, passo em 8 quadros, galope em 4, e em 3 vistas empina (R), dá coice (C), leva golpe (D) e anda sem fogo (A); a chama tem 3 tamanhos (mulafogo.png). Onda de fogo, brasas, calor do chão e poeira: mulaefeitos.png (ferramentas/prep_mula_efeitos.py).
 // Curupira (ferramentas/prep_curupira.py): corpo sem pernas e as pernas quadro a quadro, por vista; a batida e a derrota são desenhos inteiros.
 // Sem ctx.filter (o Safari do iPhone não tem): a versão branca do acerto é pré-calculada.
@@ -9,7 +9,7 @@ const cl = k => Math.max(0, Math.min(1, k)), ease = k => k < .5 ? 2*k*k : 1 - ((
 const FOLHAS = ['mula', 'boitata', 'curupira', 'chama', 'mulafogo', 'mulaefeitos'];
 const VIEW = { right:['right', 1], left:['right', -1], front:['front', 1], back:['back', 1], qfront_r:['qfront', 1], qfront_l:['qfront', -1], qback_r:['qback', 1], qback_l:['qback', -1] };
 const IMG = {}, J = {}; let pronto = false;   // a arte baixa com o jogo já aberto: até chegar, o chefão é só a sombra
-const vista = (n, v) => { const r = VIEW[v] || VIEW.right; return r[0] === 'front' ? ['qfront', 1] : r[0] === 'back' ? ['qback', 1] : r; };   // boitatá e curupira não têm frente nem costas puras
+const vista = (n, v) => { const r = VIEW[v] || VIEW.right; return r[0] === 'front' ? ['qfront', 1] : r[0] === 'back' ? ['qback', 1] : r; };   // boitatá (só no bote) e curupira não têm frente nem costas puras
 function white(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d');
   g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); c.pad = img.pad; return c; }
 function contorno(img, d, cor) { const c = document.createElement('canvas'); c.width = img.width + 2*d; c.height = img.height + 2*d; const g = c.getContext('2d');
@@ -21,14 +21,11 @@ async function load(base = 'assets/chefoes/') {
   await Promise.all([0, 1, 2, 3, 4, 5, 6].map(async i => { const im = await loadImg(base.replace('chefoes/', 'fx/') + 'tufo' + i + '.png?v=3'), c = contorno(im, 5, '#4a3f38'), sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
     const g = sil.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#4a3f38'; g.fillRect(0, 0, c.width, c.height); sil.pad = 5;
     IMG['tufo' + i] = im; IMG['tufoS' + i] = sil; }));   /* tufos do Gemini: a silhueta escura vai numa camada de baixo para todos, e só a borda de fora da nuvem fica contornada */
-  await Promise.all(FOLHAS.map(async n => { [IMG[n], J[n]] = await Promise.all([loadImg(base + n + '.png?v=18'), fetch(base + n + '.json?v=11').then(r => r.json())]); if (n === 'boitata' || n === 'curupira') IMG[n + '_w'] = white(IMG[n]); }));
+  await Promise.all(FOLHAS.map(async n => { [IMG[n], J[n]] = await Promise.all([loadImg(base + n + '.png?v=21'), fetch(base + n + '.json?v=14').then(r => r.json())]); if (n === 'boitata' || n === 'curupira') IMG[n + '_w'] = white(IMG[n]); }));
   pronto = true; }
 // escala de cada folha: todas as poses no mesmo tamanho, para o chefão não encolher quando vira
 const ESC = { mula:.598, boitata:.66, curupira:.435 };
 const NITIDEZ = { mula:.9 };   // a folha da Mula guarda 90% dos pixels do desenho (o que a tela do celular mostra); W, H e âncoras do json seguem no tamanho cheio
-// clarão do golpe final da Mula (só na queda; o de cada golpe é o de todos, em drawEnemy): uma pose só, feita na hora num canvas pequeno, em vez de uma cópia branca da folha inteira
-let veuC = null; function veu(sx, sy, w, h) { const c = veuC || (veuC = document.createElement('canvas')), W = Math.ceil(w), H = Math.ceil(h), g = c.getContext('2d'); if (c.width < W || c.height < H) { c.width = Math.max(c.width, W); c.height = Math.max(c.height, H); }
-  g.globalCompositeOperation = 'copy'; g.drawImage(IMG.mula, sx, sy, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return c; }
 const escala = (n, k) => (k || 1)*ESC[n];
 // troca de vista: o corpo estreita, troca no meio e abre de novo (como o dragão), em vez de trocar num quadro só. Na meia-volta estreita mais.
 // GIRO.t tem que ser menor que a espera entre duas vistas (VIRA_CHEFE no index.html): um giro nunca começa no meio do outro
@@ -46,12 +43,15 @@ const GOLPE = { arma:.46, solta:.74 };
 const FOGO = { boitata:.36 };   // tamanho da chama no rabo
 function folha(ctx, WT, o) {
   const n = o.kind, [nm0, mirV] = vista(n, o.view), nmV = o.atk != null && nm0 === 'qback' ? 'right' : nm0,   // de costas o rabo muda de lado entre o recuo e o bote: ataca de lado
-     [nm, mir, giro] = vira(o, nmV, mirV), s = escala(n, o.k), a = o.atk, t = (o.vivo ?? o.lt);
+     en = o.entra, [nm, mir, giro] = en != null ? [nmV, mirV, 1 - ENTRA.corpo*.6*Math.cos(Math.PI/2*Math.min(1, en))] : vira(o, nmV, mirV), s = escala(n, o.k), a = o.atk, t = (o.vivo ?? o.lt);
+  if (en != null) o.ref.giro = { nm, mir, nm0:nm, mir0:mir, t:-9 };
   const w = o.lt*5, hit = o.flash && !(a != null && a < .6), pose = a != null ? (a >= GOLPE.arma && a < GOLPE.solta ? 'P' : 'E') : Math.floor(t*6) % 2 ? 'A' : 'B';
   const I = J[n][nm + '_' + pose], [sx, sy, W, H, ax, ay, F] = I;
+  const dx = en != null ? s*(o.ref.cobra.peito - (ENTRA.base - ax)*giro)*(1 - ease(cl(o.assenta))) : 0;   // abrindo no portão: a frente do corpo fica onde estava ao rastejar e só depois assenta
+  if (en != null) o.ref.cobra.forma = { enrola:giro, dx }; if (o.soForma) return;
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
-  ctx.save(); ctx.translate(0, (o.salto || 0) - 6); Sombra.chao(ctx, (a == null ? 70 : 58)*(o.k || 1)*giro, o.salto || 0, o.alpha ?? 1, .28); ctx.restore();
-  ctx.globalAlpha = o.alpha ?? 1; ctx.scale(mir*s*giro, s);
+  ctx.save(); ctx.translate(mir*dx, (o.salto || 0) - 6); Sombra.chao(ctx, (a == null ? 70 : en != null ? 50 + 8*ease(cl(o.assenta)) : 58)*(o.k || 1)*giro, o.salto || 0, o.alpha ?? 1, .28); ctx.restore();
+  ctx.globalAlpha = o.alpha ?? 1; if (dx) ctx.translate(mir*dx, 0); ctx.scale(mir*s*giro, s);
   if (a != null) {   // peso: recolhe, dá o bote e assenta
     const e = a < GOLPE.arma ? a/GOLPE.arma : a < GOLPE.solta ? (a - GOLPE.arma)/(GOLPE.solta - GOLPE.arma) : (a - GOLPE.solta)/(1 - GOLPE.solta);
     if (pose === 'P') { const b = Math.exp(-6*e); ctx.translate(8*(1 - b) + 10*b*Math.sin(Math.PI*cl(e*4)), 0); ctx.scale(1 + .07*b, 1 - .09*b); }
@@ -68,6 +68,66 @@ function folha(ctx, WT, o) {
   if (hit) { ctx.globalAlpha *= .3; corpo(IMG[n + '_w']); }   // acerto: um véu branco leve por cima, sem apagar o desenho
   ctx.restore();
 }
+// ---- Boitatá rastejando ----
+// Vira seguindo o ângulo da estrada, em vez de trocar de desenho de uma vez. O rumo a vai de 0 (de frente) a 8 (de costas), em passos de 22,5 graus; negativo é para a esquerda.
+// Cada vista vale até um rumo e tem uma faixa de pescoço (x0 a x1) que nunca encurta com o rumo; só o corpo dos lados encurta e abre (LARGO), como quem é visto de través.
+// Para passar de uma vista à outra a cabeça estreita em volta do pescoço, troca no meio e abre (VIRA). Entre G1 e G4 o corpo é o mesmo desenho e nem se mexe; de e para F_C e K, que têm outro corpo, ele também recolhe até o pescoço.
+// Para passar de um lado para o outro (de frente ou de costas), o corpo recolhe até o pescoço e abre do outro lado: a cabeça não sai do lugar.
+const COBRA = [   // [até o rumo, pose, x0, x1, cabeça solta]
+  [1.2, 'F_C', 96, 156, 'F'], [3.1, 'G1', 150, 265], [4.8, 'G2', 150, 275], [6.1, 'G3', 154, 269], [7.5, 'G4', 164, 262], [9, 'K', 64, 106]], DE_FRENTE = 0, OLHA_TRAS = 3, NUCA = 4, DE_COSTAS = 5;
+const EIXO = { F_C:119.5, G1:212, G2:211, G3:213, G4:217, K:86 };   // meio do pescoço em cada pose: é por ele que as vistas se encaixam
+const ROSTO = { F_C:[0, -156], G1:[21, -156], G2:[21, -161], G3:[33, -160], G4:[33, -150], K:[0, -170] };   // de onde sai o olhar de fogo (os olhos), a partir do meio do pescoço
+const tab = (T, a) => { let i = 1; while (i < T.length - 1 && a > T[i][0]) i++; const [a0, v0] = T[i - 1], [a1, v1] = T[i]; return v0 + (v1 - v0)*cl((a - a0)/(a1 - a0)); };
+const LARGO = [[1.2, .7], [2, .78], [3.3, .95], [4, 1], [4.7, .97], [5.9, .82], [7.5, .62]], LARGO_F = [[0, .8], [1.2, 1]], LARGO_K = [[7.5, 1.2], [7.9, 1]], OUTRO = [[7.5, .5], [7.9, 1]];   // corpo do lado do rabo (F: de frente, K: de costas); e a volta do outro lado, que só existe de costas
+const SOBE = [[1.2, 26], [3, 0]], MEIO = [[0, 38], [1.2, 48], [2, 62], [4, 80], [5.9, 72], [7.5, 34], [8, 4]];   // quanto o rabo sobe na tela perto da frente (ele fica mais longe); distância do pescoço ao meio do corpo
+const RUMO_V = { front:0, qfront_r:2, right:4, qback_r:6, back:8, qback_l:-6, left:-4, qfront_l:-2 }, TROCA_LADO = .3, VIRA = { t:.2, meio:.4, cabeca:.42, corpo:.2, volta:.45 }, ENTRA = { t:.28, meio:.36, corpo:.38, cabeca:.25, assenta:.35, base:178, peito:34 };   // s para o corpo passar de um lado para o outro; VIRA: s da troca de vista, em que ponto troca e quanto a cabeça, o corpo comprido e o corpo em volta (de frente e de costas) estreitam nela: o comprido quase nada, senão o rabo vira sanfona. ENTRA: chegada ao portão, do rastejar para o enrolado; base e peito: borda da frente do corpo no enrolado (px do desenho) e no rastejar (do meio do pescoço)
+const aperta = (f, m) => f < 0 || f >= 1 ? 0 : f < m ? Math.sin(Math.PI/2*f/m) : Math.cos(Math.PI/2*(f - m)/(1 - m));
+let RASC = null; const rascunho = (w, h) => { RASC = RASC || document.createElement('canvas'); if (RASC.width < w) RASC.width = w; if (RASC.height < h) RASC.height = h; return RASC; };
+// vista que o rumo pede. Com o olhar de fogo (o.ref.olha = { lado, t }, que o jogo conta) os olhos têm que aparecer: de costas ela olha por cima do ombro, para o lado do alvo; com o alvo atrás da cabeça, encara de frente.
+function vistaCobra(ab, z, olha) { let v = COBRA.findIndex(c => ab < c[0]); if (z.v >= 0 && Math.abs(v - z.v) === 1 && Math.abs(ab - COBRA[Math.min(v, z.v)][0]) < .12) v = z.v; z.v = v;
+  if (!olha || !(olha.t > 0)) return v; if (v >= NUCA) { z.lado = olha.lado; return OLHA_TRAS; } return z.lado === olha.lado ? v : DE_FRENTE; }
+function cobra(ctx, WT, o) {
+  const a = o.ang == null ? RUMO_V[o.view] ?? 4 : Math.atan2(Math.cos(o.ang), Math.sin(o.ang))/(Math.PI/8), ab = Math.abs(a), z0 = { lado:a < 0 ? -1 : 1, L:a < 0 ? -1 : 1, v:-1, p:-1, vt:-9 }, z = o.ref ? o.ref.cobra || (o.ref.cobra = z0) : z0;
+  if (ab > .8 && ab < 7.8) z.lado = a < 0 ? -1 : 1;   // quase de frente ou de costas: fica no lado em que estava
+  const agora = o.vivo ?? o.tempo ?? 0, dt = Math.max(0, Math.min(.1, agora - (z.t ?? agora))), quer = (o.entra != null || o.chega) && z.p >= 0 ? z.p : vistaCobra(ab, z, o.ref && o.ref.olha); z.t = agora;   // o relógio do fogo: congelado no meio da troca, fica como está
+  z.L += Math.sign(z.lado - z.L)*Math.min(Math.abs(z.lado - z.L), dt*2/TROCA_LADO);
+  if (z.p < 0) z.p = quer; if (z.p !== quer && agora - z.vt >= VIRA.t) { z.vt = agora; z.de = z.p; z.vai = quer; z.outro = [z.p, quer].some(i => i === DE_FRENTE || i === DE_COSTAS); }
+  const f = (agora - z.vt)/VIRA.t, meia = aperta(f, VIRA.meio), en = o.entra != null ? Math.sin(Math.PI/2*o.entra) : 0; if (f >= VIRA.meio && z.de != null) { z.p = z.vai; z.de = null; }
+  if (o.ref) { const [nm, mir] = vista('boitata', o.view); o.ref.giro = { nm, mir, nm0:nm, mir0:mir, t:-9 }; }   // no portão a pose do bote gira a partir daqui
+  const v = z.p, frente = v === DE_FRENTE, costas = v === DE_COSTAS, [, pose, x0, x1, solta] = COBRA[v], s = escala('boitata', o.k), t = o.vivo ?? o.lt, w = o.lt*5, q = '_' + (Math.floor(t*6) % 2 ? 'A' : 'B'), mir = z.L < 0 ? -1 : 1, vai = Math.sin(Math.abs(z.L)*Math.PI/2);
+  const abre = Math.max(.16, vai*(1 - (z.outro ? frente || costas ? VIRA.volta : VIRA.corpo : 0)*meia)*(1 - ENTRA.corpo*en)), g = Math.min((1 - VIRA.cabeca*meia)*(1 - ENTRA.cabeca*en), frente || costas ? 1 : .4 + .6*vai);   // o corpo nunca chega a zero: com largura nenhuma o pescoço ficaria sem contorno do lado
+  const P = J.boitata[solta ? pose : pose + q], [sx, sy, W, H, , ay, F] = P, E = EIXO[pose], kr = tab(frente ? LARGO_F : costas ? LARGO_K : LARGO, ab)*abre, ko = tab(OUTRO, ab)*abre, sobe = frente || costas ? 0 : tab(SOBE, ab);
+  const G = x => E + (x - E)*g, X = x => x < x0 ? G(x0) - (x0 - x)*kr : x > x1 ? G(x1) + (x - x1)*(costas ? ko : g) : G(x), Y = x => { const d = cl((x0 - x)/x0), k = cl(d*1.25); return 9*k*k*(3 - 2*k)*Math.sin(x*.045 + w)*(frente ? .6 : 1) - sobe*d*d; };
+  z.forma = { X, Y, E, s, mir, meio:tab(MEIO, ab)*vai, pende:.035*Math.sin(w*.5) };   // por onde o corpo passou neste quadro: é nela que o fogo, o gelo e o veneno se prendem (prendeCobra)
+  z.peito = tab(MEIO, ab)*vai + ENTRA.peito*g; const [rx, ry] = ROSTO[pose]; z.rosto = [mir*s*(tab(MEIO, ab)*vai + rx*g), s*ry];
+  if (o.soForma) return;
+  ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
+  ctx.save(); ctx.translate(mir*s*tab(MEIO, ab)*vai*(1 - abre)*.8, (o.salto || 0) - 6); Sombra.chao(ctx, (46 + 24*Math.min(1, costas ? .5 + ko*.3 : kr))*(1 - .18*en)*(o.k || 1), o.salto || 0, o.alpha ?? 1, .28); ctx.restore();
+  ctx.globalAlpha = o.alpha ?? 1; ctx.scale(mir*s, s); ctx.transform(1, 0, -.035*Math.sin(w*.5), 1, 0, 0); ctx.translate(tab(MEIO, ab)*vai - E, -ay);
+  const topo = costas ? 104 : 0, T = 8;   // de costas a volta do corpo passa por baixo da cabeça: da linha topo para cima só a cabeça estreita
+  const tira = (src, a, b) => { const A = X(a), k = (X(b) - A)/(b - a), ya = Y(a), m = (Y(b) - ya)/(b - a), L = Math.min(b - a + .6, W - a); if (Math.abs(k) < .02) return;
+    ctx.save(); ctx.transform(k, m, 0, 1, A - a*k, ya - a*m); ctx.drawImage(src, sx + a, sy + topo, L, H - topo, a, topo, L, H - topo); ctx.restore(); };
+  const corpo = src => { const fim = costas ? x1 : W;
+    if (kr < .5) { const alto = 100, c = rascunho(x0, H + 2*alto), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);   // muito encolhido: pinta inteiro com a onda e encolhe de uma vez, senão a borda fica serrilhada
+      for (let x = 0; x < x0; x += 8) { const L = Math.min(8, x0 - x), y0 = Y(x), m = (Y(x + L) - y0)/L; g.save(); g.transform(1, m, 0, 1, 0, alto + y0 - x*m); g.drawImage(src, sx + x, sy + topo, Math.min(L + .6, x0 - x), H - topo, x, topo, Math.min(L + .6, x0 - x), H - topo); g.restore(); }
+      ctx.drawImage(c, 0, 0, x0, H + 2*alto, X(0), -alto, x0*kr + .6, H + 2*alto); }
+    else for (let x = 0; x < x0; x += T) tira(src, x, Math.min(x0, x + T));
+    if (fim < W) tira(src, fim, W);
+    ctx.drawImage(src, sx + x0, sy + topo, fim - x0, H - topo, X(x0), topo, (fim - x0)*g, H - topo); if (topo) ctx.drawImage(src, sx, sy, W, topo + .6, G(0), 0, W*g, topo + .6);
+    if (solta) { const C = J.boitata[solta + q]; ctx.drawImage(src, C[0], C[1], C[2], C[3], E - C[4]*g, ay - C[5], C[2]*g, C[3]); } };
+  chama(ctx, X(F[0]), F[1] + Y(F[0]), t, FOGO.boitata, F[3], .12*abre + .06*Math.sin(t*5)); corpo(IMG.boitata);
+  if (o.flash) { ctx.globalAlpha *= .3; corpo(IMG.boitata_w); }   // acerto: um véu branco leve por cima, sem apagar o desenho
+  ctx.restore();
+}
+// Os pontos de corpos.js foram medidos com a cobra parada em cinco vistas. Aqui cada um volta para o lugar dele no desenho e sai onde o desenho está agora: encurtado, na onda do rastejo ou no meio da virada.
+const VISTA_COBRA = ['front', 'qfront', 'right', 'qback', 'qback', 'back'], PARADA = { front:[0, 0], qfront:[1, 2], right:[2, 4], qback:[3, 6], back:[5, 8] };   // vista de corpos.js para cada linha de COBRA; e em que linha e rumo cada vista foi medida
+const vistaDaCobra = ref => ref.cobra && ref.cobra.forma && !ref.cobra.forma.enrola ? [VISTA_COBRA[ref.cobra.p], ref.cobra.L < 0 ? -1 : 1] : null;
+// P: os pontos da vista (em alturas u do monstro); lado: 1 ou -1, por quem Estados ainda vai multiplicar; guarda: a lista pronta, reaproveitada a cada quadro
+function prendeCobra(ref, vista, P, u, lado, guarda) { const q = ref.cobra.forma; if (q.enrola) { const x = v => v*q.enrola + q.dx/u, m = o => [x(o[0]), ...o.slice(1)]; return { f:P.f.map(m), v:P.v.map(m), c:[x(P.c[0]), x(P.c[1]), P.c[2], P.c[3], x(P.c[4])] }; }   // abrindo no portão (um terço de segundo): os pontos do enrolado abrem com ele
+  const [i, r] = PARADA[vista], [, pose, x0, x1] = COBRA[i], E = EIXO[pose], meio = tab(MEIO, r), kr = tab(i === DE_FRENTE ? LARGO_F : i === DE_COSTAS ? LARGO_K : LARGO, r), ko = i === DE_COSTAS ? tab(OUTRO, r) : 1, sobe = i === DE_FRENTE || i === DE_COSTAS ? 0 : tab(SOBE, r);
+  const poe = (p, x, h) => { let a = x*u/q.s - meio + E; if (a < x0) a = x0 - (x0 - a)/kr; else if (a > x1) a = x1 + (a - x1)/ko; const d = cl((x0 - a)/x0), b = a - E + q.E, alto = h*u/q.s - sobe*d*d - q.Y(b); p[0] = lado*q.mir*q.s*(q.meio + q.X(b) - q.E + q.pende*alto)/u; p[1] = q.s*alto/u; };
+  for (const n of ['f', 'v']) { const L = guarda[n] || (guarda[n] = []); L.length = P[n].length; P[n].forEach((o, j) => { const p = L[j] || (L[j] = [0, 0, 0, 0]); poe(p, o[0], o[1]); p[2] = o[2]; p[3] = o[3]; }); }
+  const c = guarda.c || (guarda.c = [0, 0, 0, 0, 0]), t = [0, 0], C = P.c; poe(t, C[0], .2); const e = t[0]; poe(t, C[1], .2); c[0] = Math.min(e, t[0]); c[1] = Math.max(e, t[0]); c[2] = C[2]; c[3] = C[3]; poe(t, C[4], C[3]); c[4] = t[0]; return guarda; }
 // ---- Mula sem cabeça ----
 // rumo em passos de 22,5 graus: 0 de frente, 4 de lado, 8 de costas; negativo é para a esquerda (espelho). A 7 não tem desenho: fica a 6 e troca no meio do caminho.
 const RUMO = { front:0, qfront_r:2, right:4, qback_r:6, back:8, qback_l:-6, left:-4, qfront_l:-2 };
@@ -167,13 +227,21 @@ function fagulhas(ctx, WT, x, y, t, k, vento, alpha) { ctx.save(); ctx.setTransf
     ctx.fillStyle = f < .5 ? '#ffb02e' : '#ef5a22'; ctx.beginPath(); ctx.arc(x + (rnd(q) - .5)*34*k - vento*16*f + 5*Math.sin(f*8 + i), y - 14*k - f*52*k, r, 0, 7); ctx.fill(); }
   ctx.restore(); }
 // o: { ref (o monstro, guarda o giro), tempo (s, relógio do giro), vivo (s, relógio do fogo: para quando o monstro está congelado), kind, x, y (pés no mundo), view, lt (passos), alpha, die (0..1 ou null), atk (0..1 ou null), corre (0..1), k (tamanho extra); só a mula: ref.golpeT (hora do último golpe, para o tranco), nivel (0 a 2) e carga da chama, apagada, aviso (0..1 ou null), baque (s ou null), raio e raioY da explosão (0 = não desenha as brasas do aviso), ang (rumo da estrada, em radianos), teto (altura livre acima dos pés até os botões) }
-// lado da queda (1 direita, -1 espelho): a Mula cai para onde estava virada, que no portão é o contrário da vista; os outros seguem a vista
-const ladoMorte = o => o.kind === 'mula' && o.ref && o.ref.rumo ? o.ref.rumo.lado : vista(o.kind, o.view)[1];
+// lado da queda (1 direita, -1 espelho): a Mula cai para onde estava virada, que no portão é o contrário da vista; o Boitatá cai para o lado em que o corpo está desenhado; o Curupira segue a vista
+const ladoMorte = o => o.kind === 'mula' && o.ref && o.ref.rumo ? o.ref.rumo.lado : o.kind === 'boitata' && o.ref && o.ref.cobra ? (o.ref.cobra.L < 0 ? -1 : 1) : vista(o.kind, o.view)[1];
 function chefe(ctx, WT, o) {
   if (!pronto) { ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); Sombra.chao(ctx, 40, 0, o.alpha ?? 1, .4); ctx.restore(); return; }
   if (o.die != null) return morte(ctx, WT, o, ladoMorte(o), o.die);
-  return o.kind === 'curupira' ? curupira(ctx, WT, o) : o.kind === 'mula' ? mula(ctx, WT, o) : folha(ctx, WT, o);
+  if (o.kind === 'curupira') return curupira(ctx, WT, o); if (o.kind === 'mula') return mula(ctx, WT, o); if (o.kind !== 'boitata') return folha(ctx, WT, o);
+  const z = o.ref && o.ref.cobra; o.entra = null; if (o.atk == null) { if (z) z.chegou = null; return cobra(ctx, WT, o); }
+  // chegou ao portão: vai direto do rastejar para o enrolado, com o rabo sempre para trás, trocando no ponto mais estreito
+  if (z) { const agora = o.vivo ?? o.tempo ?? 0, f = (agora - (z.chegou ??= agora))/ENTRA.t; if (f < ENTRA.meio) { o.entra = Math.max(0, f)/ENTRA.meio; return cobra(ctx, WT, o); }
+    o.assenta = (f - ENTRA.meio)*ENTRA.t/ENTRA.assenta; if (o.assenta < 1) o.entra = (f - ENTRA.meio)/(1 - ENTRA.meio); }
+  if (z) z.forma = null;   // enrolado: os pontos de fogo, gelo e veneno voltam a ser os da pose
+  folha(ctx, WT, o);
 }
+// a forma da cobra neste quadro, sem desenhar: o fogo de trás do corpo é pintado antes dele e já precisa saber por onde ele vai passar
+const forma = o => { if (pronto) { o.soForma = true; chefe(null, null, o); } };
 // curupira andando: as pernas já vêm desenhadas quadro a quadro (ferramentas/pernas_curupira.py), com o pé SEMPRE virado para trás, reto no chão e sem patinar. Aqui só se escolhe o quadro de cada uma.
 const QUAL_LONGE = { right:0, qback:0, qfront:1 }, CABELO = 66;   // QUAL_LONGE: perna que fica atrás; CABELO: altura do fogo que balança, em px da folha
 function curupira(ctx, WT, o) {
@@ -203,25 +271,28 @@ function curupira(ctx, WT, o) {
 // morte (1,8 s): três poses desenhadas (atingido e recuando, desabando, caído com o fogo apagado), sempre de frente 3/4 para o lado em que andava;
 // depois a nuvem opaca cobre o corpo caído, ele sai de uma vez por baixo dela e a nuvem se desfaz.
 const MORTE = { m1:.1, m2:.22, nuvem:.34 };
+const TOMBO = { meio:.145, fim:.235, alta:1, baixo:.6, alto:1.06, larga:1.06, crista:[[192, 16, .36], [213, 20, .43], [235, 30, .36]] };   // a queda do Boitatá: depois da tonta vem a pose do meio (mq), que desce até a altura "baixo"; a deitada começa em "alto" e assenta. crista: [x, y, tamanho] do fogo da cabeça na pose do meio, que ali vai encolhendo até apagar
 function morte(ctx, WT, o, mir, die) {
-  const n = o.kind, s = escala(n, o.k), q = die < MORTE.m1 && !o.apagada ? 0 : die < MORTE.m2 ? 1 : 2, M = i => { const [x, y, w, h, ax, ay, F] = J[n]['m' + i]; return { x, y, w, h, ax, ay, F }; }, I = M(q);
-  const Q = NITIDEZ[n] || 1, pinta = b => { const v = b && n === 'mula'; ctx.drawImage(v ? veu(I.x, I.y, I.w*Q, I.h*Q) : IMG[n + b], v ? 0 : I.x, v ? 0 : I.y, I.w*Q, I.h*Q, 0, 0, I.w, I.h); };
+  const n = o.kind, s = escala(n, o.k), q = die < MORTE.m1 && !o.apagada ? 0 : die < (n === 'boitata' ? TOMBO.fim : MORTE.m2) ? 1 : 2, tomba = n === 'boitata' && q === 1 && die > TOMBO.meio, M = i => { const [x, y, w, h, ax, ay, F] = J[n]['m' + i]; return { x, y, w, h, ax, ay, F }; }, I = M(tomba ? 'q' : q);
+  const Q = NITIDEZ[n] || 1, pinta = () => ctx.drawImage(IMG[n], I.x, I.y, I.w*Q, I.h*Q, 0, 0, I.w, I.h);
   const kn = (die - MORTE.nuvem)/(1 - MORTE.nuvem), some = kn > .13;   // a nuvem cresce na frente do corpo caído por uns 4 quadros; o corpo sai quando o miolo já o cobre
   if (!some) { ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
-    ctx.save(); ctx.translate(q === 2 ? mir*(I.w/2 - I.ax)*s : 0, -7); Sombra.chao(ctx, Math.max(34, s*I.w*.43), 0, o.alpha ?? 1, .3); ctx.restore();
+    ctx.save(); ctx.translate(q === 2 ? mir*(I.w/2 - I.ax)*s : 0, -7); Sombra.chao(ctx, Math.max(34, s*I.w*.43), 0, o.alpha ?? 1, n === 'boitata' ? .16 : .3); ctx.restore();   // a cobra encosta o corpo todo no chão: a sombra dela é rasa
     ctx.globalAlpha = o.alpha ?? 1;
     const tranco = q === 0 ? -10*Math.sin(Math.PI*cl(die/MORTE.m1)) : 0;   // o golpe empurra o chefão para trás
-    ctx.scale(mir*s, s); ctx.translate(tranco, q === 1 ? 4*(1 - cl((die - MORTE.m1)/.04)) : 0); ctx.translate(-I.ax, -I.ay);
-    if (I.F) { const some = 1 - cl(die/(n === 'mula' ? MORTE.m1 : MORTE.m2))*.85, [f, pre, tam] = n === 'mula' ? CHAMA_M[o.nivel || 0] : ['chama', '', FOGO[n]], fogo = () => { if (o.apagada) return; if (n !== 'mula') return chama(ctx, I.F[0], I.F[1], die*1.8, tam*some, I.F[3], .25, f, pre); ctx.save(); ctx.translate(I.F[0], I.F[1]); chamaMula(ctx, die*1.8, tam*some, I.F, .2, f, pre); ctx.restore(); }; if (n === 'mula') { pinta(''); fogo(); } else { fogo(); pinta(''); } } else pinta('');   // o fogo vai apagando
-    if (die < .05) { ctx.globalAlpha *= .35; pinta('_w'); }   // clarão do golpe final
+    ctx.scale(mir*s, s); if (n === 'boitata') { const e = tomba ? (die - TOMBO.meio)/(TOMBO.fim - TOMBO.meio) : 0, d = q === 2 ? cl((die - TOMBO.fim)/.05) : 1; ctx.scale(tomba ? 1 + (TOMBO.larga - 1)*e : 1, tomba ? TOMBO.alta - (TOMBO.alta - TOMBO.baixo)*e*e : 1 + (TOMBO.alto - 1)*(1 - d)*(1 - d)); } ctx.translate(tranco, q === 1 ? 4*(1 - cl((die - MORTE.m1)/.04)) : 0); ctx.translate(-I.ax, -I.ay);
+    if (tomba) for (const [x, y, k] of TOMBO.crista) { const v = 1 - .85*((die - TOMBO.meio)/(TOMBO.fim - TOMBO.meio)) ** 1.6; chama(ctx, x, y, die*1.8 + x*.013, k*v, 20, -.15); }   // o fogo da cabeça não some de uma vez
+    if (I.F) { const some = 1 - cl(die/(n === 'mula' ? MORTE.m1 : MORTE.m2))*.85, [f, pre, tam] = n === 'mula' ? CHAMA_M[o.nivel || 0] : ['chama', '', FOGO[n]], fogo = () => { if (o.apagada) return; if (n !== 'mula') return chama(ctx, I.F[0], I.F[1], die*1.8, tam*some, I.F[3], .25, f, pre); ctx.save(); ctx.translate(I.F[0], I.F[1]); chamaMula(ctx, die*1.8, tam*some, I.F, .2, f, pre); ctx.restore(); }; if (n === 'mula') { pinta(); fogo(); } else { fogo(); pinta(); } } else pinta();   // o fogo vai apagando. Sem véu branco no golpe final: ele desbota o contorno e o corpo parece transparente
     ctx.restore(); }
-  if (kn > 0) { const I2 = M(2), alt = Math.max(64, s*I2.h*1.35); fumaca(ctx, WT, o.x + mir*(I2.w/2 - I2.ax)*s, o.y, kn, Math.max(s*I2.w*(n === 'mula' ? .82 : .7), alt*.55), alt); }
+  if (kn > 0) { const I2 = M(2), alt = Math.max(64, s*I2.h*1.35), cobra = n === 'boitata'; fumaca(ctx, WT, o.x + mir*(I2.w*(cobra ? .53 : .5) - I2.ax)*s + (cobra ? .06*I2.w*s : 0), o.y, cobra ? .05 + .95*kn : kn,   /* a cobra deitada é comprida: a nuvem dela já nasce maior, um pouco para o lado da cabeça, e mais à direita (os tufos pendem para a esquerda) */
+    Math.max(s*I2.w*(n === 'mula' ? .82 : cobra ? .86 : .7), alt*.55), alt); }
 }
 // ponto da cabeça/chama no mundo (de onde sai o olhar de fogo e o assovio)
 const HEAD = { boitata:{ qfront:[.79, .24], right:[.88, .2], qback:[.78, .2] },
   curupira:{ qfront:[.42, .1], right:[.4, .1], qback:[.3, .1] } };
 function cabeca(o, nm, mir, giro = 1) { if (!pronto) return [o.x, o.y - 110]; const n = o.kind; if (n === 'mula') { const r = RUMO[o.view] ?? 4, I = J.mula[Math.abs(r) + '_0'], s = escala(n, o.k); return [o.x + (r < 0 ? -1 : 1)*(I[6][0] - I[4])*s, o.y + (I[6][1] - I[5] - 30)*s]; }
-  if (!nm) [nm, mir] = vista(n, o.view); const s = escala(n, o.k), h = HEAD[n][nm], q = J[n][nm + (n === 'boitata' ? '_A' : '_0')], I = { w:q[2], ax:q[4], ay:q[5], top:0 };
+  const c = n === 'boitata' && o.ref && o.ref.cobra; if (c && c.rosto) return [o.x + c.rosto[0], o.y + c.rosto[1]];
+  if (!nm) [nm, mir] = vista(n, o.view); const s = escala(n, o.k), h = HEAD[n][nm], q = J[n][nm + (n === 'boitata' ? '_E' : '_0')], I = { w:q[2], ax:q[4], ay:q[5], top:0 };
   return [o.x + mir*(h[0]*I.w - I.ax)*s*giro, o.y + (I.top + h[1]*(I.ay - I.top) - I.ay)*s]; }
 // fumaça de morte: partículas com os 7 tufos desenhados no Gemini (opacos, com contorno). Um miolo de tufos grandes nasce junto e cobre o corpo,
 // uma coroa de médios abre para fora logo depois, e no fim tufos pequenos sobem soltos. Cada tufo cresce rápido, se afasta do centro, sobe,
@@ -249,5 +320,5 @@ function fumaca(ctx, WT, x, y, k, larg, alt) { ctx.save(); ctx.setTransform(WT);
     if (r < .8) continue; ctx.fillStyle = '#5a1a08'; ctx.beginPath(); ctx.arc(ex, ey, r + 1.2, 0, 7); ctx.fill();
     ctx.fillStyle = f < .6 ? '#ff9a2a' : '#e8501c'; ctx.beginPath(); ctx.arc(ex, ey, r, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(ex - r*.2, ey - r*.2, r*.45, 0, 7); ctx.fill(); }
   ctx.restore(); }
-return { load, chefe, ladoMorte, cabeca, fumaca, explosao, foco, poeira, pisa, aviso, marca, GALOPE:{ arranca:MULA.arranca, ciclo:MULA.galope }, X_DURA:ONDA.some, FOCO_FUMO };
+return { load, chefe, forma, vistaDaCobra, prendeCobra, ladoMorte, cabeca, fumaca, explosao, foco, poeira, pisa, aviso, marca, GALOPE:{ arranca:MULA.arranca, ciclo:MULA.galope }, X_DURA:ONDA.some, FOCO_FUMO };
 })();

@@ -117,7 +117,7 @@ const CorpoFx = (() => {
 
   function andando(g, o, P) { emPe(g, o.x, o.y, o.s*(o.larg || 1)); boneco(g, o.x, o.y, o.s, P, o.cor); }
   const bate = (g, o, t) => poeira(g, o.x + meio(o.ang, o.s)*1.4, o.y - 4, t - .4, .74, 60, 9, 18, 2);   // atras do corpo: nao tapa a caveira
-  function caindo(g, o, t) { const k = sm(faixa(t, .15, .46)); noChao(g, o.x, o.y, o.s, o.ang, k); bate(g, o, t); boneco(g, o.x, o.y, o.s, CorpoSeco.cai(o.ang, t), { w:t < .09 ? .85 : t < .14 ? .3 : 0, olho:1 - faixa(t, .5, .72) }); }
+  function caindo(g, o, t) { const k = sm(faixa(t, .15, .46)); noChao(g, o.x, o.y, o.s, o.ang, k); bate(g, o, t); boneco(g, o.x, o.y, o.s, CorpoSeco.cai(o.ang, t), { olho:1 - faixa(t, .5, .72) }); }
   // no chao. p = quanto o anel encheu (0 a 1); a terra acompanha o dedo; soltou, ela devolve. acorda = 0..1 perto de levantar
   function deitado(g, o, t, p, acorda = 0) { const cx = o.x + meio(o.ang, o.s), cy = o.y - 5, s = o.s, rx = 268*s*sm(p/.22), ry = rx*.36, P = CorpoSeco.caido(o.ang, t, Math.max(acorda, p > 0 && p < 1 ? .5 : 0)), pisca = acorda > 0 ? cl(acorda*1.6)*(.55 + .45*S(t*26)) : 0;
     noChao(g, o.x, o.y, s, o.ang, 1, 1 - sm(faixa(p, .05, .5))); bate(g, o, t + CorpoSeco.CAI);

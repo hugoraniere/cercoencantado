@@ -3,7 +3,7 @@
 window.Calango = (() => {
 const cl = (k, a = 0, b = 1) => Math.max(a, Math.min(b, k)), sm = k => { k = cl(k); return k*k*(3 - 2*k); }, G = Math.PI/180, S = Math.sin, C = Math.cos;
 const RABO = { voa:.42, bate:2.1, some:.5 }, CAIDO = 1.25, SOME = .35;   // rabo solto: quanto voa, até quando se debate, em quanto tempo some; queda: quanto dura no chão e em quanto tempo some
-let D = null, IM = {}, FX = [];
+let D = null, IM = {};
 const CAM = {}, CORES = ['chapeu', 'gibao'];   // as camadas, na ordem em que o nível as soma
 let NIV = 1;
 // o corpo é uma folha só, para os três níveis; o 2 ganha o chapéu e o 3 o chapéu e o gibão, desenhados por cima.
@@ -15,8 +15,8 @@ const folhas = async (dir, nomes) => Promise.all(nomes.map(async q => { IM[q] = 
 const camada = async (dir, c) => { const [d] = await Promise.all([json(`${dir}${c}.json?v=1`), folhas(dir, [c])]); CAM[c] = d; };
 const mais = dir => Promise.all([folhas(dir, ['foge']), camada(dir, 'chapeu'), camada(dir, 'gibao')]);
 const tem = n => !(n > 1) || !!(CAM.chapeu && (n < 3 || CAM.gibao));
-async function load(dir, fx) {
-  const [d, , t] = await Promise.all([json(dir + 'calango.json?v=1'), folhas(dir, ['anda', 'atos']), Promise.all([0, 2, 4].map(i => img(`${fx}tufo${i}.webp`)))]); D = d; FX = t; }
+async function load(dir) {
+  const [d] = await Promise.all([json(dir + 'calango.json?v=1'), folhas(dir, ['anda', 'atos'])]); D = d; }
 function peca(g, q, folha, x, y, mir, gira) { if (!q) return; const [sx, sy, w, h, ax, ay] = q; g.save(); g.translate(x, y); g.scale(mir/D.k, 1/D.k); if (gira) g.rotate(gira);
   g.drawImage(IM[folha], sx, sy, w, h, -ax, -ay, w, h); g.restore(); }
 function quadro(g, folha, n, x, y, mir = 1, gira = 0) { peca(g, D[folha][n], folha, x, y, mir, gira);
@@ -37,15 +37,14 @@ function golpe(g, x, y, mir, t, tx, ty, nivel = 1) { usa(nivel); const J = D.gol
 // o rabo que se soltou. (x, y, ang): onde e para onde o bicho ia naquela hora. Desenhar no chão, antes dos monstros. Devolve false quando acabou
 const raboDura = () => RABO.bate + RABO.some;
 function rabo(g, x, y, ang, t) { usa(1); if (t < 0 || t >= raboDura()) return false; const k = cl(t/RABO.voa), c = C(ang), s = S(ang), alt = 26*4*k*(1 - k) + (t > RABO.voa && t < RABO.voa + .2 ? 5*S(Math.PI*(t - RABO.voa)/.2) : 0), d = 30 + 56*k, X = x - d*c, Y = y - (11 + 19*s)*(1 - k) - 13*s*k + 9*k*Math.abs(c), m = c > 0 ? -1 : 1, gira = cl(-s, -1, 1)*(c > 0 ? -1 : 1)*-.5 + (1 - k)*.9*m;
-  const vel = 3.4*(1 - .72*cl((t - .5)/(RABO.bate - .5))), fase = .5*((3.4 + vel)*t), i = Math.floor((fase % 1)*12) % 12, A = 1 - cl((t - RABO.bate)/RABO.some); g.save(); g.globalAlpha *= A; sombra(g, X, Y + 3, 12, alt*1.5, .8); quadro(g, 'atos', 'rabo' + i, X, Y - alt, m, gira*m); g.restore(); return true; }
+  const vel = 3.4*(1 - .72*cl((t - .5)/(RABO.bate - .5))), fase = .5*((3.4 + vel)*t), i = Math.floor((fase % 1)*12) % 12, kn = (t - RABO.bate)/RABO.some; if (!(kn > .22)) { sombra(g, X, Y + 3, 12, alt*1.5, .8); quadro(g, 'atos', 'rabo' + i, X, Y - alt, m, gira*m); } Poeira.nuvem(g, X, Y + 4, kn, { larg:54, alto:20, n:4, forca:1, cobre:true }); return true; }
 // queda, já sem rabo (se morrer com ele, solte o rabo no mesmo instante). Cai de costas, desmaia e some na poeira. Devolve false quando acabou
-const morteDura = () => CAIDO + SOME + .45;
-function morre(g, x, y, mir, t, nivel = 1) { usa(nivel); if (t >= morteDura()) return false; const A = 1 - cl((t - CAIDO)/SOME), alt = t < .38 ? 24*S(Math.PI*cl((t - .08)/.3)) : 0; if (A > 0) { g.save(); g.globalAlpha *= A; sombra(g, x - 14*mir*sm(t/.4), y, 24 + 8*sm((t - .3)/.1), alt); quadro(g, 'atos', 'morte' + Math.min(Math.floor(t*D.fps + .001), Math.round(CAIDO*D.fps)), x, y, mir); g.restore(); }
-  const tufo = (j, X, Y, r, al) => { const im = FX[j % 3], h = r*im.height/im.width; g.save(); g.globalAlpha *= al; g.drawImage(im, X - r/2, Y - h/2, r, h); g.restore(); };
-  if (t > .38 && t < .75) for (const l of [-1, 1]) { const v = (t - .38)/.37; tufo(1, x - 14*mir + l*(22 + 16*v), y + 2 - 5*v, 10 + 12*v, .75*(1 - v)); }   // poeira da pancada no chão
-  [[-22, 2, 26, .02], [-10, -8, 28, 0], [12, -8, 30, .05], [0, 4, 30, .03], [24, 0, 24, .08], [-32, -4, 20, .1]].forEach(([dx, dy, r, a], j) => { const v = t - CAIDO - a + .06; if (v > 0 && v < .72) tufo(j, x - 14*mir + dx*(.7 + .7*v), y + dy - 14*v, r*1.7*(.4 + .6*Math.min(1, v/.16) + .25*v), v < .28 ? 1 : cl(1 - (v - .28)/.42)); }); chapeu(g, x, y, mir, t); return true; }
+const morteDura = () => CAIDO + SOME + .45, nuvemK = t => (t - CAIDO + .06)/.7;   // nuvemK: a nuvem (poeira.js); corpo e chapéu saem inteiros, de uma vez, com ela já fechada na frente
+function morre(g, x, y, mir, t, nivel = 1) { usa(nivel); if (t >= morteDura()) return false; const kn = nuvemK(t), alt = t < .38 ? 24*S(Math.PI*cl((t - .08)/.3)) : 0; if (!(kn > .22)) { sombra(g, x - 14*mir*sm(t/.4), y, 24 + 8*sm((t - .3)/.1), alt); quadro(g, 'atos', 'morte' + Math.min(Math.floor(t*D.fps + .001), Math.round(CAIDO*D.fps)), x, y, mir); }
+  if (t > .38 && t < .75) for (const l of [-1, 1]) Poeira.tufo(g, x - 14*mir + l*20, y + 5, (t - .38)/.37, { larg:22, lado:l });   // poeira da pancada no chão
+  Poeira.nuvem(g, x - 15*mir, y + 8, kn, { larg:94, alto:32, n:6, forca:1, cobre:true }); chapeu(g, x, y, mir, t); return true; }
 // o chapéu (níveis 2 e 3) sai voando na pancada para a frente (o corpo cai para trás) e some junto com o corpo
-function chapeu(g, x, y, mir, t) { const q = NIV > 1 && CAM.chapeu.chapeu, k = cl((t + .05)/.65), A = 1 - cl((t - CAIDO)/SOME); if (!q || A <= 0) return; const X = x + mir*(q[0] + 42*k), alt = 40*4*k*(1 - k) + (k >= 1 && t < .82 ? 5*S(Math.PI*cl((t - .64)/.18)) : 0), Y = y + (q[1] - 9)*(1 - k) - 7*k - alt;
-  g.save(); g.globalAlpha *= A; sombra(g, X, y + 3, 11, alt, .8*k); peca(g, CAM.chapeu.q['atos:chapeu'], 'chapeu', X, Y, mir, 2*Math.PI*sm(k)*mir); g.restore(); }
+function chapeu(g, x, y, mir, t) { const q = NIV > 1 && CAM.chapeu.chapeu, k = cl((t + .05)/.65), kn = nuvemK(t); if (!q) return; const X = x + mir*(q[0] + 42*k), alt = 40*4*k*(1 - k) + (k >= 1 && t < .82 ? 5*S(Math.PI*cl((t - .64)/.18)) : 0), Y = y + (q[1] - 9)*(1 - k) - 7*k - alt;
+  if (!(kn > .22)) { sombra(g, X, y + 3, 11, alt, .8*k); peca(g, CAM.chapeu.q['atos:chapeu'], 'chapeu', X, Y, mir, 2*Math.PI*sm(k)*mir); } Poeira.nuvem(g, X, y + 1, kn, { larg:46, alto:22, n:3, forca:1, cobre:true }); }
 return { load, mais, tem, anda, golpe, rabo, morre, raboDura, morteDura, get D() { return D; } };
 })();

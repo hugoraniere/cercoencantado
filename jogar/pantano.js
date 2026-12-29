@@ -157,12 +157,12 @@ function sapo(ctx, o, nm, mir, s, inv) { const lado = nm !== 'front' && nm !== '
   poe(ctx, IMG[key], I, s, mir); if (o.flash) { ctx.globalAlpha *= .3; poe(ctx, IMG[key + '_w'], I, s, mir); }
   ctx.restore(); }
 const I0h = (nm, s) => J.sapo[nm].h*s*.5;   // meio do corpo sentado: o salto nasce dali
-// sapo e cabeça-de-cuia morrendo: tomba para trás e some numa nuvem de fumaça (a mesma dos chefões)
+// sapo e cabeça-de-cuia morrendo: tomba para trás e some de uma vez dentro da nuvem de poeira (poeira.js)
 function morre(ctx, o, nm, mir, s, WT) { const n = o.kind, k = o.die, I = J[n][nm], tomba = Math.min(1, k/.24), lado = nm === 'front' || nm === 'back' ? 1 : -mir, H = I.h*s;
   if (k < .3) { sombra(ctx, n === 'sapo' ? 23 : 19); ctx.save(); if (k < .05) ctx.translate(-mir*6*Math.sin(k/.05*Math.PI), 0);
     ctx.rotate(lado*.7*tomba*tomba); ctx.scale(1 + .12*tomba, 1 - .2*tomba);   // tomba uns 40° e amassa
-    poe(ctx, IMG[n + '_' + nm], I, s, mir); if (k < .08) { ctx.globalAlpha *= .35; poe(ctx, IMG[n + '_' + nm + '_w'], I, s, mir); } ctx.restore(); }
-  if (k > .2 && typeof Chefoes !== 'undefined' && Chefoes.fumaca) { const alt = n === 'sapo' ? 42 : 52; ctx.save(); Chefoes.fumaca(ctx, WT, o.x, o.y + 4, (k - .2)/.8, alt*1.1, alt); ctx.restore(); } }
+    poe(ctx, IMG[n + '_' + nm], I, s, mir); ctx.restore(); }   // sem véu branco: ele desbota o contorno e o corpo parece transparente
+  Poeira.nuvem(ctx, lado*H*.2, 2 + I.w*s*.12, (k - .17)/.55, { larg:Math.max(H*1.32, I.w*s*1.6), alto:H, n:6, forca:1, cobre:true }); }
 // cabeça-de-cuia: anda como gente; mergulhado, só o topo da cabeça passa na água, com ondinhas em volta
 function cuia(ctx, o, nm, mir, s, inv) { const mg = o.mg || 0, I = J.cuia[nm], Hh = I.h*s;
   ctx.translate(...cuiaAgua(mg, o.ang));

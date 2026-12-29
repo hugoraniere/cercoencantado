@@ -83,11 +83,11 @@ function atacar(ctx, tr, e, T) { const t = tr.t;
 function morrer(ctx, t, m) {
   const nome = t < .16 ? 'right_dano' : t < .44 ? 'caido0' : t < .64 ? 'caido1' : 'caido2', voo = rampa(t, .16, .44);
   const x = -45*sm(rampa(t, .08, .5)), y = -58*Math.sin(PI*voo) - 11*Math.sin(PI*rampa(t, .44, .6)), a = Math.sin(PI*rampa(t, .44, .6));
-  const some = 1 - rampa(t, 1.24, 1.36), a0 = ctx.globalAlpha;
+  const kn = (t - 1.1)/(MORTE - 1.1), some = kn > .22 ? 0 : 1;   // kn: a nuvem (poeira.js); o corpo sai inteiro, de uma vez, com ela já fechada na frente
   ctx.scale(m, 1); sombra(ctx, x, -4, t < .44 ? 80 : 130, -y, some);
   const g = -.45*sm(rampa(t, .22, .44))*(t < .44 ? 1 : 0);   // no ar o corpo já vai deitando
-  ctx.globalAlpha = a0*some; ctx.save(); ctx.translate(x, y - 100); ctx.rotate(g); ctx.translate(0, 100); ctx.scale(1 + .08*a, 1 - .1*a); peca(ctx, nome); ctx.restore(); ctx.globalAlpha = a0;
-  if (t >= 1.06 && t < MORTE) { const i = Math.min(3, Math.floor((t - 1.06)/.185)); efeito(ctx, 'puf' + i, x, -70 - i*9, 1.75); }
+  if (some) { ctx.save(); ctx.translate(x, y - 100); ctx.rotate(g); ctx.translate(0, 100); ctx.scale(1 + .08*a, 1 - .1*a); peca(ctx, nome); ctx.restore(); }
+  Poeira.nuvem(ctx, x, 10, kn, { larg:430, alto:190, n:6, forca:1, cobre:true });
 }
 
 function draw(ctx, WT, o) { if (!J) return; const tr = o.tr, k = ESC*(1 + .07*(tr?.arm || 0));

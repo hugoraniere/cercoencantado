@@ -200,18 +200,18 @@ function redemoinho(ctx, x, y, t, k, h = 46, morte = false) {   // funil de vent
     ctx.save(); ctx.translate(Math.cos(a)*r, -h*f + Math.sin(a)*r*.3); ctx.rotate(a); ctx.beginPath(); if (morte) ctx.arc(0, 0, 2.5, 0, 7); else { ctx.moveTo(-7, 0); ctx.quadraticCurveTo(0, -5, 7, 0); ctx.quadraticCurveTo(0, 5, -7, 0); } ctx.fill(); ctx.stroke(); ctx.restore(); }
   ctx.restore(); }
 function funil(ctx, x, y, t, k, h) {   // morte: tornado de poeira marrom com borda irregular e faixas que sobem girando
-  if (k <= 0) return; ctx.save(); ctx.translate(x, y); const R = 20*Math.min(1, .4 + k), N = 20, L = [], Rr = [], c = f => Math.sin(t*6 + f*4)*5*f,
-    r = (f, sd) => (6 + R*Math.pow(f, 1.4))*(1 + .13*Math.sin(f*17 + t*14 + sd)), hh = h*(.55 + .45*Math.min(1, k*1.5));
+  if (k <= 0) return; ctx.save(); ctx.translate(x, y); const R = 20*Math.min(1, .4 + k), N = 20, L = [], Rr = [], nasce = Math.min(1, k*1.2), c = f => Math.sin(t*6 + f*4)*5*f,
+    r = (f, sd) => (6 + R*Math.pow(f, 1.4))*(1 + .13*Math.sin(f*17 + t*14 + sd)), hh = h*(.55 + .45*Math.min(1, k*1.5)); ctx.scale(nasce, nasce);   // cresce do chão, sempre opaco
   for (let i = 0; i <= N; i++) { const f = i/N; L.push([c(f) - r(f, 0), -hh*f]); Rr.push([c(f) + r(f, 2), -hh*f]); }
   const contorno = () => { ctx.beginPath(); ctx.moveTo(...L[0]); for (const q of Rr) ctx.lineTo(...q); for (const q of L.slice().reverse()) ctx.lineTo(...q); ctx.closePath(); };
-  contorno(); ctx.globalAlpha = .9*Math.min(1, k*2); ctx.lineJoin = 'round'; ctx.strokeStyle = '#3a2a18'; ctx.lineWidth = 2.5; ctx.stroke();
-  ctx.globalAlpha = .8*Math.min(1, k*2); ctx.fillStyle = '#a58b66'; ctx.fill();
+  contorno(); ctx.lineJoin = 'round'; ctx.strokeStyle = '#3a2a18'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = '#a58b66'; ctx.fill();
   ctx.save(); contorno(); ctx.clip(); ctx.lineCap = 'round';
   for (let i = 0; i < 7; i++) { const f = ((t*1.6 + i/7) % 1), yy = -hh*f, rr = r(f, 1);   // faixas de poeira que sobem e giram
-    ctx.globalAlpha = .85*Math.min(1, k*2); ctx.strokeStyle = i % 2 ? '#6b5236' : '#ecdcbc'; ctx.lineWidth = 2.4 + (i % 3);
+    ctx.strokeStyle = i % 2 ? '#6b5236' : '#ecdcbc'; ctx.lineWidth = 2.4 + (i % 3);
     ctx.beginPath(); ctx.ellipse(c(f), yy, rr, rr*.34, -.25, .2 + t*3 % 1, 2.4 + t*3 % 1); ctx.stroke(); }
   ctx.restore(); const tr = r(1, 1), tx = c(1);   // boca redonda no alto
-  ctx.globalAlpha = .9*Math.min(1, k*2); ctx.beginPath(); ctx.ellipse(tx, -hh, tr, tr*.32, 0, 0, 7); ctx.fillStyle = '#8f7553'; ctx.fill(); ctx.strokeStyle = '#3a2a18'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(tx, -hh, tr, tr*.32, 0, 0, 7); ctx.fillStyle = '#8f7553'; ctx.fill(); ctx.strokeStyle = '#3a2a18'; ctx.lineWidth = 2; ctx.stroke();
   ctx.restore(); }
 // quem morre some de uma vez, inteiro, no quadro em que a nuvem está mais cheia na frente dele: nunca encolhe nem fica transparente à vista
 const NO_PICO = .22, sumiu = (die, comeca) => die >= comeca + (1 - comeca)*NO_PICO;
@@ -238,14 +238,14 @@ function saci(ctx, WT, o) {
   else if (folha === 'a') { const I = SP.a[nm]; nome = 'saci_a_' + nm; ax = I.t[0] - B.t[0] + B.ax; ay = I.t[1] - B.t[1] + B.ay; }   // no ar quem alinha é a tanga: o corpo não pula de lugar quando a perna recolhe
   const img = im(nome, (o.atk != null && o.atk < .8) || inv > 0 ? 0 : o.flash); if (!img) return; const P = img.pad || 0;
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x + mir*dx, o.y);
-  const a0 = (o.alpha ?? 1)*(die < 0 ? 1 - .9*cl((inv - .3)/.5) : 1 - cl((die - .35)/.4));
+  const a0 = (o.alpha ?? 1)*(die < 0 ? 1 - .9*cl((inv - .3)/.5) : die < .3 ? 1 : 0);   // morrendo, fica inteiro até o tornado fechar na frente dele
   // sombra: no chão é do tamanho do pé
   ctx.save(); ctx.translate(folha === 'h1' ? mir*4 : 0, 0); ctx.translate(0, o.salto || 0); Sombra.chao(ctx, folha === 'h1' ? 10 : 7.5, hop + (o.salto || 0), a0); ctx.restore();
   ctx.globalAlpha = a0;
   if (die >= 0) { const k = ease(cl(die/.55)); ctx.translate(0, -34*k); const c = Math.cos(die*20); ctx.scale((c < 0 ? -1 : 1)*Math.max(.7, Math.abs(c))*(1 - .4*k), 1 - .3*k); }   // gira (espelha de um lado para o outro) e sobe
   ctx.translate(0, -hop); if (lean) ctx.rotate((side || folha[0] === 'h' ? mir*lean : 0)*RAD); ctx.scale(mir*s*(2 - sy), s*sy); ctx.drawImage(img, -ax - P, -ay - P);
   ctx.restore();
-  if (die >= 0 && !sumiu(die, .5)) { ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); funil(ctx, 0, 0, die*3, Math.min(1, die*8), 72); ctx.restore(); }   // morte: o tornado engole o saci (desenhado por cima, meio transparente)
+  if (die >= 0 && !sumiu(die, .5)) { ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); funil(ctx, 0, 0, die*3, Math.min(1, die*8), 72); ctx.restore(); }   // morte: o tornado engole o saci (desenhado por cima, opaco)
   if (die > .5) { ctx.save(); ctx.setTransform(WT); poeira(ctx, o.x + mir*dx, o.y + 2, (die - .5)/.5, 2.5); ctx.restore(); }   // e se desfaz numa nuvem, que passa na frente
   if (inv > 0 && die < 0) { ctx.save(); ctx.setTransform(WT); redemoinho(ctx, o.x, o.y, o.lt*.7 + o.x*.01, Math.min(inv*3, 1 - .85*cl((inv - .45)/.55)), 34); ctx.restore(); }   // forma, cobre o saci e fica fraco
 }

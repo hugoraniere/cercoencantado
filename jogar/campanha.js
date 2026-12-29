@@ -132,7 +132,7 @@ function lvInfo(q, n, c, b) { const f = PROG.infoFase(n), ab = lvAberta(n), y = 
   const falta = PROG.estCap(c) - PROG.totalEst(), k = btn3d(r, BT.cinza, null, { box:b }); dlabel(falta > 1 ? `Faltam ${falta} estrelas` : falta === 1 ? 'Falta 1 estrela' : `Vença a fase ${n - 1}`, R(k.x + SP.sm, k.y, k.w - 2*SP.sm, k.h), 24, { box:b, parent:true }); }
 
 // ---- selo do traço da fase e seta de capítulo ----
-const TRACO_ARTE = { pressa:{ ic:'relogio' }, noite:{ ic:'lua' }, enxame:{ get mon() { return MP.enxame ? MP.enxame.mon : MP.sertao && Bichos.livre('calango') ? 'calango' : 'aranha'; } }, pobre:{ ic:'moeda' }, inverno:{ ic:'ic_gelo' }, neblina:{ nuvem:true }, meteoros:{ ic:'ic_meteoro' }, descanso:{ ic:'relogio' } };
+const TRACO_ARTE = { pressa:{ ic:'relogio' }, noite:{ ic:'lua' }, enxame:{ get mon() { return Bichos.bandoDe(MAPA); } }, pobre:{ ic:'moeda' }, inverno:{ ic:'ic_gelo' }, neblina:{ nuvem:true }, meteoros:{ ic:'ic_meteoro' }, descanso:{ ic:'relogio' } };
 function nuvemV(x, y, s) { ctx.save(); ctx.fillStyle = '#e9e4f2'; ctx.strokeStyle = '#2a2140'; ctx.lineWidth = Math.max(2, s*.07); ctx.beginPath();   /* neblina: nuvem desenhada (não há ícone pronto) */
   for (const [dx, dy, r] of [[-.2, .07, .15], [0, -.06, .2], [.2, .07, .14], [-.08, .13, .13], [.09, .13, .13]]) { ctx.moveTo(x + (dx + r)*s, y + dy*s); ctx.arc(x + dx*s, y + dy*s, r*s, 0, 7); }
   ctx.stroke(); ctx.fill(); ctx.restore(); }

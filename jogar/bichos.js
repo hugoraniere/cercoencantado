@@ -1,13 +1,34 @@
 // Bichos novos (frentes/campanha-fases/BICHOS.md). Cada um tem a sua chave: quem está em LIBERADOS entra no jogo de todo mundo; os outros só aparecem no teste.
-// ?bichos=1: todos, com as 30 fases da Campanha nova. ?bichos=aranha,sapo: só esses, no jogo de hoje (é como fica se entrarem em LIBERADOS).
+// ?bichos=1: todos, com as 30 fases da Campanha nova. ?bichos=tatu,bode: esses mais os liberados, no jogo de hoje (é como fica se entrarem em LIBERADOS).
 // No teste, as 30 fases ficam abertas e o que se ganha ou gasta vai para uma cópia do salvamento (o progresso de verdade não é tocado).
 // Desenho: uma figura por versão (assets/bichos/<lugar>.webp, feito por frentes/campanha-fases/bichos/atlas.py); o movimento é por código.
-// O sapo e o cágado (o jabuti do pântano) usam os poderes que já existem no jogo, só com o desenho novo.
+// O sapo usa os poderes que já existem no jogo, só com o desenho novo.
 const Bichos = (() => {
-const LIBERADOS = [];   // para ligar um bicho: ponha o nome dele aqui e mude o estado dele no elenco.json para no_jogo
-const CHAVES = ['aranha', 'sapo', 'calango', 'lobisomem', 'corposeco', 'ipupiara', 'capelobo', 'carcara', 'tatu', 'bode', 'jacare', 'jabuti', 'rasga', 'queixada'];   // jabuti: o cágado, desenho novo do jabuti no pântano
+const LIBERADOS = ['aranha', 'sapo', 'corposeco', 'lobisomem', 'calango', 'ipupiara', 'capelobo'];   // para ligar um bicho: ponha o nome dele aqui e em QUEM_VEM, e mude o estado dele no elenco.json para no_jogo
+// ---- quem vem em cada mapa (docs/elenco-por-cenario.md): é o ÚNICO lugar que decide isso. Ondas, fases, modos, prévia, estreia, chefão e quem o Curupira chama saem daqui ----
+// Para pôr um monstro novo, acrescente uma linha em `vem` do mapa dele. Campos:
+//   onda: em qual ele estreia (0 é a 1ª), sempre com a apresentação; parte: que parte da vida da onda é dele; max: quantos cabem por onda; cada: só vem a cada tantas ondas depois da estreia
+//   preco: quanto um custa da vida da onda, comparado com o comum (conta o truque: quem levanta ou se divide custa mais que a própria vida)
+// Papéis: comum (a maioria), bando (rápido, em grupos de três) e especial (tem truque: no máximo 1 a cada 5 monstros e 2 tipos por onda).
+// orca: vida da onda em monstros comuns = [1ª onda, quanto cresce por onda, teto, quanto esse crescimento acelera]. A dificuldade do mapa se ajusta aqui, sem mexer no monstro
+// duro (se tiver): [a partir de que onda, quanto de vida a mais por onda]. Segura o mapa nas ondas altas, quando a quantidade já bateu em TETO_ONDA
+// ninho (se tiver): parte da vida da onda na regra Enxame; menor onde o bando se divide
+const QUEM_VEM = {
+  campo:{ comum:'mapinguari', preco:.95, chefe:'curupira', orca:[6, 2, 110, .45], duro:[7, .18], ninho:.55, vem:[
+    { k:'aranha', papel:'bando', onda:2, parte:.36, preco:.75 },
+    { k:'capelobo', papel:'especial', onda:5, parte:.22, max:6, preco:1.1 } ] },   // depois: caipora (cura, max 1) e matinta (trava a torre, max 1, cada 3)
+  pantano:{ comum:'corposeco', preco:1, chefe:'boitata', orca:[3.4, 2.5, 120, .22], duro:[10, .25], vem:[
+    { k:'sapo', papel:'bando', onda:2, parte:.36, preco:.55 },
+    { k:'ipupiara', papel:'especial', onda:5, parte:.22, max:7, preco:1 } ] },
+  sertao:{ comum:'lobisomem', preco:.85, chefe:'mula', orca:[6, 3.3, 130, .6], duro:[8, .3], vem:[
+    { k:'calango', papel:'bando', onda:2, parte:.36, preco:.55 },
+    { k:'saci', papel:'especial', onda:5, parte:.2, max:6, preco:.8 } ] } };
+const CARA = { bando:[1, 1.5, .6], especial:[1, 0, 1.3] };   // as ondas se alternam: misturada, cheia de bando (sem especial) e com mais especiais
+const MAIS_NOITE = 1.35, NINHO = i => (daqui0().ninho || .8)*Math.min(1, .45 + .15*i), TETO_ONDA = 75;   // bando a mais de noite; a regra Enxame usa esta parte da vida da onda, só com o bando (menos nas primeiras, quando há poucas torres); quantos monstros cabem numa onda
+const daqui0 = () => QUEM_VEM[J.MAPA], bandoDe = m => QUEM_VEM[m].vem.find(x => x.papel === 'bando').k, vemEm = m => [QUEM_VEM[m].comum, ...QUEM_VEM[m].vem.map(x => x.k)];
+const CHAVES = ['aranha', 'sapo', 'calango', 'lobisomem', 'corposeco', 'ipupiara', 'capelobo', 'carcara', 'tatu', 'bode', 'jacare', 'rasga', 'queixada'];
 const Q = new URLSearchParams(location.search), PEDE = Q.get('bichos'), PEDIDOS = PEDE === '1' ? CHAVES : (PEDE || '').split(',').filter(k => CHAVES.includes(k));
-const TESTE = PEDIDOS.length > 0, CAMPANHA = PEDE === '1', LIVRES = new Set(TESTE ? PEDIDOS : LIBERADOS), livre = kind => LIVRES.has(kind === 'filhote' ? 'aranha' : kind);   // CAMPANHA: as listas de monstros por fase são as novas
+const TESTE = PEDIDOS.length > 0, CAMPANHA = PEDE === '1', LIVRES = new Set([...LIBERADOS, ...PEDIDOS]), livre = kind => LIVRES.has(kind === 'filhote' ? 'aranha' : kind);   // CAMPANHA: as listas de monstros por fase são as novas
 const MAPA_DE = { sertao:'campo', pantano:'pantano', floresta:'campo' }, LUGARES = ['sertao', 'pantano', 'floresta'];
 if (TESTE && !Q.get('mapa')) { const u = new URL(location.href); u.searchParams.set('mapa', 'campo'); history.replaceState(null, '', u); }
 const cl = k => Math.max(0, Math.min(1, k));
@@ -20,25 +41,25 @@ const JEITO = { calango:{ f:2, pula:3, gira:.05 }, tatu:{ f:2.2, pula:2.5, gira:
 const ARRANCA = new Set(['calango', 'bode', 'queixada']), CHANCE_V = [.12, .25, .4];   // arrancada: um sorteio por segundo, pela versão
 const FICHA = {   // vida, passo, ouro e golpe no portão, comparados com o troll
   // calango: preco = quanto cada um gasta da vida da onda (vida menor que o preço: não vêm mais deles para compensar); gap = espaço dentro do bando. Medido no robô da fase 2 (o bando fica como os trolls de hoje)
-  calango:{ hp:.66, preco:1, gap:1, speed:1, gold:1, golpe:[4, 1.2], nome:'Calango', pl:'calangos', el:{ gelo:1.6 }, intro:['Calangos!', 'O bicho comum do sertão. Às vezes arranca correndo.'] },
+  calango:{ hp:.66, preco:1, gap:1, speed:1, gold:1, golpe:[4, 1.2], nome:'Calango', pl:'calangos', el:{ gelo:1.6 }, intro:['Calangos!', 'Vêm em bando e às vezes arrancam correndo.'] },
   carcara:{ hp:.5, speed:1.35, gold:.6, voa:true, golpe:[3, .9], nome:'Carcará', pl:'carcarás', el:{ mira:1.6, balista:1.6, mago:.8 }, intro:['Carcará!', 'Voa por cima da estrada. A mira do arqueiro o derruba.'] },
   tatu:{ hp:1.7, speed:.8, gold:1.35, golpe:[6, 1.4], nome:'Tatu', pl:'tatus', el:{ alqui:1.6, mira:.6, balista:.6 }, intro:['Tatu!', 'Lento, de casco forte: a flecha escorrega no casco. O veneno passa.'] },
   bode:{ hp:1.4, speed:1, gold:1.2, golpe:[9, 1.4], nome:'Bode', pl:'bodes', el:{ gelo:1.6, fogo:.6 }, intro:['Bode!', 'Bate forte no portão e às vezes arranca. O gelo o segura.'] },
   jacare:{ hp:1.9, speed:.7, gold:1.4, golpe:[8, 1.5], nome:'Jacaré', pl:'jacarés', el:{ alqui:1.6, mira:.6, balista:.6 }, intro:['Jacaré!', 'Pesado: a flecha não fura o couro. O veneno passa.'] },
   rasga:{ hp:.6, speed:1.1, gold:.75, voa:true, golpe:[3, .9], nome:'Rasga-mortalha', pl:'rasga-mortalhas', el:{ mago:1.6, druida:.6 }, intro:['Rasga-mortalha!', 'Voa por cima do brejo. O tiro do atirador a derruba.'] },
   queixada:{ hp:.72, preco:.6, speed:1.35, gold:.55, golpe:[4, .9], nome:'Queixada', pl:'queixadas', el:{ gelo:1.6 }, intro:['Queixadas!', 'Vêm em bando e às vezes arrancam. O gelo as segura.'] } };
-// aranha com os filhotes nas costas: todos os números de dificuldade dela, só aqui. Vida, passo e ouro comparados com o troll; golpe: dano no portão (o tempo do bote é o da animação); onda: a partir de qual aparece nas fases (0 é a 1ª); qtd: quantas vêm por onda, comparado com o jogo normal; ninho: o mesmo nas fases só de aranhas (menos nas fases da Campanha nova, que têm lista própria)
+// aranha com os filhotes nas costas: todos os números de dificuldade dela, só aqui. Vida, passo e ouro comparados com o troll; golpe: dano no portão (o tempo do bote é o da animação); onda: a partir de qual aparece nas fases da Campanha nova (0 é a 1ª). Quantas vêm por onda está em QUEM_VEM
 // filhote: um tipo por nível da mãe (1, 2 e 3): quantos caem, vida, passo e tamanho de cada um. Golpe do filhote: dano e segundos (o jogo multiplica o dano por 1,4 no nível 2 e 1,8 no 3)
-const ARANHA = { hp:.42, speed:1.75, gold:.5, golpe:4, onda:2, qtd:.55, ninho:.42, golpeF:[.6, .6],
+const ARANHA = { hp:.42, speed:1.75, gold:.5, golpe:4, onda:2, golpeF:[.6, .6],
   filhote:[{ qtd:3, hp:.11, speed:2.1, tam:1 }, { qtd:3, hp:.12, speed:2.2, tam:1.25 }, { qtd:2, hp:.19, speed:1.75, tam:1.6 }] };
 // fase do Ninho (só o bicho do bando): quanto da vida da onda vira bicho. Pântano 0,8: só sapos em dobro era bem mais difícil que os sapos com cabeças-de-cuia de hoje. Floresta 1,2: só queixadas era bem mais fácil que o ninho de aranhas de hoje
 const ENXAME_PESO = { pantano:.8, floresta:1.2 };
 // em que fase do capítulo (1 a 10) chega cada versão; peso: quanto da onda é dele; max: quantos cabem por onda
 const ELENCO = {
   sertao:{ calango:{ v:[1, 5, 9], peso:1.8 }, tatu:{ v:[4, 8, 10], peso:.35, max:5 }, carcara:{ v:[6, 9, 10], peso:.35, max:6 }, bode:{ v:[8, 9, 10], peso:.4, max:6 } },
-  pantano:{ corposeco:{ v:[1], peso:1 }, sapo:{ v:[2, 7, 9], peso:.8 }, ipupiara:{ v:[3], peso:.5, max:6 }, cuia:{ v:[4], peso:.35, max:5 }, jacare:{ v:[6, 8, 10], peso:.35, max:5 }, jabuti:{ v:[8, 9, 10], peso:.25, max:3 }, rasga:{ v:[9, 9, 10], peso:.4, max:6 } },
-  floresta:{ capelobo:{ v:[1], peso:1 }, queixada:{ v:[2, 6, 9], peso:.8 }, saci:{ v:[4], peso:.4, max:6 }, dragao:{ v:[5], peso:.15, max:1 }, gnomo:{ v:[6, 8, 9], peso:.5, max:9 }, cura:{ v:[8], peso:.3, max:1 } } };
-const BANDO = { sertao:'calango', pantano:'sapo', floresta:'queixada' }, EMBANDO = new Set(['aranha', 'calango', 'sapo', 'queixada', 'gnomo', 'saci']);
+  pantano:{ corposeco:{ v:[1], peso:1 }, sapo:{ v:[2, 7, 9], peso:.8 }, ipupiara:{ v:[3], peso:.5, max:6 }, jacare:{ v:[6, 8, 10], peso:.35, max:5 }, rasga:{ v:[9, 9, 10], peso:.4, max:6 } },
+  floresta:{ capelobo:{ v:[1], peso:1 }, queixada:{ v:[2, 6, 9], peso:.8 } } };
+const BANDO = { sertao:'calango', pantano:'sapo', floresta:'queixada' }, EMBANDO = new Set(['aranha', 'calango', 'sapo', 'queixada', 'saci']);
 const daqui = l => MAPA_DE[l] === J.MAPA || l === J.MAPA;   // o lugar é jogado neste mapa?
 const lugarDe = n => LUGARES[(Math.ceil(n/10) - 1) % 3], ultima = 30;
 const IMG = {}, BRANCO = {};
@@ -46,8 +67,25 @@ let teia = false; const NOVA = new Set(['aranha', 'filhote']), nova = kind => te
 const tem = kind => livre(kind) && (!!IMG[DE[kind]] || nova(kind) || kind === 'calango' && cal);
 let J = null, F = null;   // J: tabelas do jogo, entregues por registra(); F: os monstros do folclore deste mapa (folclore.js no pântano, capelobo.js no campo)
 
-const menos = c => substitui('aranha') && c.ns && !(CAMPANHA && PROG.faseD()) ? { ...c, ns:Math.max(1, Math.round(c.ns*(PROG.regra('enxame') ? ARANHA.ninho : ARANHA.qtd))) } : c;   // contagem da onda (waveCounts) com menos aranhas: a prévia e a onda saem daqui
-function registra(jogo) { J = jogo; if (!LIVRES.size) return; const { KIND, TIER, GATE, NOMES, PLURAL, ELEM, INTRO, MAPA } = J;
+// monta a onda i do mapa: gasta a vida da onda (QUEM_VEM) com o comum, o bando e os especiais. ninho: a regra Enxame; nivel: sorteia a versão (1 a 3); vida: quanto o mapa engorda cada um
+function monta(i, { gap, noite, ninho, nivel, vida }) { const Q = daqui0(), [b0, b1, teto, b2 = 0] = Q.orca, B = Math.min(teto, b0 + b1*i + b2*i*i), L = [], G = [], m = i % 3; let resta = B;
+  const custo = (k, preco, t = 1) => preco*(J.TIER[k].hp[t - 1] || 1)*vida(k), poe = (g, x, gp) => { const t = nivel(x.k), c = custo(x.k, x.preco, t); g.push({ kind:x.k, tier:t, gap:gp }); resta -= c; return c; };
+  const bando = Q.vem.filter(x => x.papel === 'bando' && (ninho || i >= x.onda)), esp = ninho ? [] : Q.vem.filter(x => x.papel === 'especial' && i >= x.onda && (i === x.onda || CARA.especial[m] > 0 && (i - x.onda) % (x.cada || 1) === 0));
+  for (const x of bando) { let b = ninho ? B*NINHO(i) : B*x.parte*CARA.bando[m]*(noite ? MAIS_NOITE : 1); const todos = []; while (b > 0 && todos.length < (ninho ? 45 : 30)) b -= poe(todos, x, .5);
+    for (let j = 0; j < todos.length; j += 3) { const g = todos.slice(j, j + 3); g[g.length - 1].gap = 1; G.push(g); } }
+  if (ninho) return G.flat();
+  // especiais: a parte deles, mas nunca mais de 1 a cada 5 monstros (conta os comuns que ainda vão entrar) nem mais de dois tipos
+  const nB = G.reduce((a, g) => a + g.length, 0), cabem = Math.max(1, Math.floor((nB + resta/custo(Q.comum, Q.preco))/6)); let ja = 0;
+  const tipos = esp.sort((a, b) => (b.onda === i) - (a.onda === i) || Math.random() - .5).slice(0, 2);
+  tipos.forEach((x, j) => { let b = B*x.parte*(CARA.especial[m] || 1), n = 0; const vaga = j < tipos.length - 1 ? Math.ceil(cabem/2) : cabem - ja; while ((b > 0 || !n) && n < Math.min(x.max || 99, vaga)) { const g = []; b -= poe(g, x, .7); G.push(g); n++; ja++; } });
+  const n = Math.max(3, Math.min(TETO_ONDA - nB - ja, Math.round(resta/custo(Q.comum, Q.preco)))); for (let j = 0; j < n; j++) L.push({ kind:Q.comum, gap });
+  for (const g of G) L.splice(1 + Math.floor(Math.random()*L.length), 0, g);   // cada grupo entra inteiro num ponto da fila; o primeiro da onda é sempre um comum
+  return L.flat(); }
+const duro = i => { const [a, q] = daqui0().duro || [0, 0]; return 1 + q*Math.max(0, i - a); };
+const listaMuda = () => true;   // computador.js pergunta: a gaveta conta quem vem mesmo na onda (waveList)
+const estreiaDe = i => (daqui0().vem.find(x => x.onda === i) || {}).k || null;   // quem estreia nesta onda (0 é a 1ª)
+const chama = j => { const V = daqui0().vem; return V[j % V.length].k; };   // quem o Curupira chama: os deste mapa
+function registra(jogo) { J = jogo; const { KIND, TIER, GATE, NOMES, PLURAL, ELEM, INTRO, MAPA } = J;
   for (const k in DE) { if (!livre(k) || !daqui(DE[k])) continue; const F = FICHA[k], R = REC[k], voo = JEITO[k].voo || 0, h = R[0][5] + voo;
     if (F) { KIND[k] = { hp:F.hp, speed:F.speed, h, gold:F.gold, voa:F.voa }; TIER[k] = { hp:[1, 1.5, 2.2], speed:[1, .9, .8] }; GATE.golpe[k] = F.golpe; NOMES[k] = F.nome; PLURAL[k] = F.pl; ELEM[k] = F.el; INTRO[k] = F.intro; }
     else { KIND[k].h = h; if (k === 'sapo') Object.assign(TIER[k], { hp:[1, 1.5, 2.2], speed:[1, .95, .9] }); }
@@ -58,36 +96,35 @@ function registra(jogo) { J = jogo; if (!LIVRES.size) return; const { KIND, TIER
   if (substitui('aranha')) { const { hp, speed, gold, filhote:F, golpeF } = ARANHA; Object.assign(KIND.aranha, { hp, speed, gold }); Object.assign(KIND.filhote, { hp:F[0].hp, speed:F[0].speed }); GATE.golpe.filhote = golpeF;
     TIER.filhote = { hp:F.map(f => f.hp/F[0].hp), speed:F.map(f => f.speed/F[0].speed), size:F.map(f => f.tam) };
     INTRO.aranha = ['Aranhas!', 'Rápidas, com os filhotes nas costas. Quando uma cai, eles descem e correm. O fogo as machuca muito.']; }
-  if (MAPA === 'pantano' && livre('corposeco')) { KIND.corposeco.topo = 76; J.FICHAS.find(e => e.id === 'corposeco').forte = 'Cai e volta com metade da vida. Caiu? Toque nele e segure.'; INTRO.corposeco = ['Corpo-seco!', 'Caiu? Toque nele e segure, ou ele volta. O fogo o vira em cinza.']; }
+  if (MAPA === 'pantano' && livre('corposeco')) { KIND.corposeco.topo = 76; INTRO.corposeco = ['Corpo-seco!', 'Caiu? Toque nele e segure, ou ele volta. O fogo o vira em cinza.']; }
   if (MAPA === 'pantano' && livre('ipupiara')) { KIND.ipupiara = { hp:.8, speed:1.05, h:77, gold:.85 }; TIER.ipupiara = { hp:[1, 1.5, 2.2], speed:[1, .9, .8], size:[1, 1.25, 1.6] }; GATE.golpe.ipupiara = [6, 1.2]; NOMES.ipupiara = 'Ipupiara'; PLURAL.ipupiara = 'ipupiaras'; ELEM.ipupiara = { mago:1.6, alqui:.6 };
     INTRO.ipupiara = ['Ipupiara!', 'Mergulha na lagoa e sai do outro lado: as bolhas avisam onde. O raio do atirador o derruba.']; }
   if (MAPA === 'sertao' && livre('lobisomem')) { KIND.lobisomem = { hp:1, speed:1, h:75, topo:97, gold:1 }; TIER.lobisomem = { hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }; GATE.golpe.lobisomem = [6, 1.3];   // mesmos números do troll, que ele substitui
     NOMES.lobisomem = 'Lobisomem'; PLURAL.lobisomem = 'lobisomens'; ELEM.lobisomem = { fogo:1.6 }; }
   if (MAPA === 'campo' && livre('capelobo')) { KIND.capelobo = { hp:1, speed:1, h:76, gold:1 }; TIER.capelobo = { hp:[1, 1.5, 2.2], speed:[1, .9, .8], size:[1, 1.25, 1.6] }; GATE.golpe.capelobo = [5, 1.3]; NOMES.capelobo = 'Capelobo'; PLURAL.capelobo = 'capelobos'; ELEM.capelobo = { druida:1.6, mira:.8 };
-    INTRO.capelobo = ['Capelobo!', 'Cava e segue por baixo da terra. Ao sair, a barriga fica à mostra e leva dano dobrado.']; }
-  if (MAPA === 'pantano' && livre('jabuti')) { NOMES.jabuti = 'Cágado'; PLURAL.jabuti = 'cágados'; INTRO.jabuti = ['Cágado do lodo!', INTRO.jabuti[1]]; } }
+    INTRO.capelobo = ['Capelobo!', 'Cava e segue por baixo da terra. Ao sair, a barriga fica à mostra e leva dano dobrado.']; } }
 const pasta = de => `assets/${de}/`;
-// toma o lugar do desenho antigo neste mapa: o antigo nem baixa (no Sertão o bando é o calango, e a aranha antiga fica para o catálogo)
-const substitui = kind => livre(kind) && (kind === 'aranha' || kind === 'filhote' ? J.MAPA !== 'sertao' : kind === 'sapo' && J.MAPA === 'pantano');
-async function trazAranha() { if (!window.Aranha) await REDE.script('aranha.js?v=7');
-  await Aranha.load(pasta('aranha'), pasta('fx'), J.MAPA === 'pantano'); const { KIND, TIER, GATE } = J;
+// toma o lugar do desenho antigo no mapa em que vem: o antigo nem baixa
+const substitui = kind => livre(kind) && (kind === 'aranha' || kind === 'filhote' ? J.MAPA === 'campo' : kind === 'sapo' && J.MAPA === 'pantano');
+async function trazAranha() { if (!window.Aranha) await REDE.script('aranha.js?v=13');
+  await Aranha.load(pasta('aranha'), J.MAPA === 'pantano'); const { KIND, TIER, GATE } = J;
   for (const k of NOVA) KIND[k].h = Aranha.ALTO[k];
   TIER.aranha.size = Aranha.TAM; GATE.golpe.aranha = [ARANHA.golpe, Aranha.BOTE.dura]; teia = true; }
-async function trazSapo() { if (!window.Sapo) await REDE.script('sapo.js?v=5');
+async function trazSapo() { if (!window.Sapo) await REDE.script('sapo.js?v=6');
   await Sapo.load(pasta('sapo'), pasta('fx')); const { KIND, TIER } = J, R = REC.sapo;
   KIND.sapo.h = Sapo.alt; SAPO.larg = 44*Sapo.ESC; TIER.sapo.size = [1, ...[R[1], R[2]].map(r => Math.max(1.1, r[5]/Sapo.alt))]; sap = true; }
-async function trazCalango() { if (!window.Calango) await REDE.script('calango.js?v=5'); await Calango.load(pasta('calango'), pasta('fx')); cal = true; }
-async function trazLobo() { if (!window.Lobisomem) await REDE.script('lobisomem.js?v=10'); await Lobisomem.load(pasta('lobisomem')); }   // o monstro comum do Sertão: vem com a partida
+async function trazCalango() { if (!window.Calango) await REDE.script('calango.js?v=7'); await Calango.load(pasta('calango')); cal = true; }
+async function trazLobo() { if (!window.Lobisomem) await REDE.script('lobisomem.js?v=11'); await Lobisomem.load(pasta('lobisomem')); }   // o monstro comum do Sertão: vem com a partida
 // monstros de ondas adiante: vêm atrás da partida já liberada, o mais leve primeiro, e só a onda que os traz espera (chegou). Do calango: a fuga sem rabo, o chapéu e o gibão
 const resto = () => [substitui('sapo') && trazSapo, substitui('aranha') && trazAranha, cal && (() => Calango.mais(pasta('calango')))].filter(Boolean);
 const chegou = (kind, tier) => kind === 'calango' ? !cal || Calango.tem(tier) : !substitui(kind) || (kind === 'sapo' ? sap : teia);
 // os monstros do folclore deste mapa. No pântano o arquivo traz dois: quem não está liberado fica como no jogo de hoje
-async function trazFolc(dir) { const nome = J.MAPA === 'campo' ? 'Capelobo' : 'Folclore', arq = nome.toLowerCase(); if (!window[nome]) await REDE.script(`${arq}.js?v=10`);
-  if (nome === 'Folclore' && typeof Reacoes === 'undefined') await REDE.script('reacoes.js?v=2');
+async function trazFolc(dir) { const nome = J.MAPA === 'campo' ? 'Capelobo' : 'Folclore', arq = nome.toLowerCase(); if (!window[nome]) await REDE.script(`${arq}.js?v=11`);
+  if (nome === 'Folclore' && typeof Reacoes === 'undefined') await REDE.script('reacoes.js?v=3');
   const M = window[nome]; await M.load(dir.replace('bichos/', arq + '/'), J.jogo);
   F = { ...M, tem:k => livre(k) && M.tem(k), veio:(k, t) => !livre(k) || M.veio(k, t), passo:(tr, dt, S) => livre(tr.kind) && M.passo(tr, dt, S) }; }
 function load(dir, MAPA) { if (!LIVRES.size) return null;
-  return Promise.all([(MAPA === 'campo' ? livre('capelobo') : MAPA === 'pantano' && (livre('corposeco') || livre('ipupiara'))) && trazFolc(dir), (MAPA === 'campo' || MAPA === 'sertao') && livre('calango') && trazCalango(), MAPA === 'sertao' && livre('lobisomem') && trazLobo(), ...LUGARES.filter(l => daqui(l) && CHAVES.some(k => DE[k] === l && k !== 'calango' && livre(k))).map(l => new Promise((ok, no) => { const i = new Image(); i.onerror = () => no(i.src); i.src = `${dir}${l}.webp?v=2`;
+  return Promise.all([(MAPA === 'campo' ? livre('capelobo') : MAPA === 'pantano' && (livre('corposeco') || livre('ipupiara'))) && trazFolc(dir), (MAPA === 'sertao' || MAPA === 'campo' && CAMPANHA) && livre('calango') && trazCalango(), MAPA === 'sertao' && livre('lobisomem') && trazLobo(), ...LUGARES.filter(l => daqui(l) && CHAVES.some(k => DE[k] === l && k !== 'calango' && livre(k))).map(l => new Promise((ok, no) => { const i = new Image(); i.onerror = () => no(i.src); i.src = `${dir}${l}.webp?v=2`;
     i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); BRANCO[l] = c; IMG[l] = i; ok(); }; }))]); }
 
 // ---- aranha com os filhotes nas costas ----
@@ -180,12 +217,10 @@ function comeca(jogarFase, abrirFases) { const u = new URL(location.href), n = +
 // no mapa do Sertão (modo de teste) o elenco e o nome do Ninho são sempre os do Sertão, qualquer que seja a fase
 const lugar = n => J && J.MAPA === 'sertao' ? 'sertao' : lugarDe(n);
 const traco = (d, n) => !CAMPANHA || d.id !== 'enxame' ? null : { sertao:{ nomeFase:'Ninho de calangos', regra:'Só calangos, e em dobro' }, pantano:{ nomeFase:'Ninho de sapos', regra:'Só sapos, e em dobro' }, floresta:{ nomeFase:'Estouro de queixadas', regra:'Só queixadas, e em dobro' } }[lugar(n)];
-// com a chave ligada só para alguns, a fase usa a onda do jogo de hoje. Quem toma o lugar de outro (aranha, sapo, corpo-seco, cágado; no Sertão, calango e lobisomem) já vem nela;
-// os que não têm antecessor entram aqui, a partir da fase deles, no lugar de parte dos monstros comuns e gastando a mesma vida
-const TROCA_COMUM = new Set(['troll', 'mapinguari', 'lobisomem', 'corposeco']), ANTIGOS = new Set(['sapo', 'jabuti', 'corposeco']);
+// a fase usa a onda do jogo de hoje (monta). Quem está liberado já vem nela; os que ainda estão em teste (?bichos=) entram aqui, a partir da fase deles, no lugar de parte dos monstros comuns e gastando a mesma vida
+const TROCA_COMUM = new Set(['mapinguari', 'lobisomem', 'corposeco']), ANTIGOS = new Set(LIBERADOS);
 const entram = f => { const l = f && lugar(f.fase); return !l || CAMPANHA || !daqui(l) ? [] : Object.keys(ELENCO[l]).filter(k => CHAVES.includes(k) && livre(k) && !ANTIGOS.has(k) && !(k === 'calango' && l === J.MAPA) && (f.fase - 1) % 10 + 1 >= ELENCO[l][k].v[0]); };
 const daFase = f => !!f && (CAMPANHA || entram(f).length > 0);   // a fase tem lista própria de monstros?
-const listaMuda = f => daFase(f) || J.MAPA === 'sertao' && (livre('calango') || livre('lobisomem'));   // a prévia tem de contar a lista, e não a conta de trolls e aranhas
 const versaoDe = (V, p, fim) => { const u = Math.random(); return p >= V[2] && u < .1 + .25*fim ? 3 : p >= V[1] && u < .3 + .35*fim ? 2 : 1; };
 function mistura(i, base, f, vida) { const { KIND, TIER } = J, E = ELENCO[lugar(f.fase)], p = (f.fase - 1) % 10 + 1, fim = i/Math.max(1, f.ondas - 1), N = entram(f), R = [...base], custo = (k, t = 1) => KIND[k].hp*TIER[k].hp[t - 1]*vida(k);
   const comuns = () => R.map((x, j) => j).filter(j => TROCA_COMUM.has(R[j].kind)), total = comuns().reduce((a, j) => a + custo(R[j].kind), 0), peso = 1 + N.reduce((a, k) => a + E[k].peso, 0); let deve = 0;
@@ -202,9 +237,8 @@ function onda(i, base, f, vida, regra) { if (!CAMPANHA) return mistura(i, base, 
   const versao = k => versaoDe(E[k].v, p, fim);
   const poe = (k, t) => { const c = FICHA[k] || {}; n[k] = (n[k] || 0) + 1; B -= custo(k, t)*(c.preco ? c.preco/c.hp : 1)/(so && ENXAME_PESO[l] || 1); L.push({ kind:k, tier:t, gap: EMBANDO.has(k) ? c.gap || .5 : gap }); };
   const novo = Object.keys(E).find(k => E[k].v[0] === p && p > 1), so = regra === 'enxame' ? BANDO[l] : null;
-  if (novo && !so && i >= (novo === 'aranha' ? ARANHA.onda : 1) && novo !== 'dragao') { poe(novo, 1); if (E[novo].max !== 1) poe(novo, 1); }   // quem estreia na fase aparece com certeza a partir da 2ª onda (a aranha, da 3ª)
-  if (novo === 'dragao' && !so && i === f.ondas - 1) poe('dragao', 1);
-  while (B > .2 && L.length < 45) { const ks = so ? [so] : Object.keys(E).filter(k => p >= E[k].v[0] && (n[k] || 0) < (E[k].max || 99) && custo(k, 1) <= B + .5 && (i > 0 || k === Object.keys(E)[0] || E[k].peso >= .8) && (k !== 'dragao' || i === f.ondas - 1) && (k !== 'aranha' || i >= ARANHA.onda));
+  if (novo && !so && i >= (novo === 'aranha' ? ARANHA.onda : 1)) { poe(novo, 1); if (E[novo].max !== 1) poe(novo, 1); }   // quem estreia na fase aparece com certeza a partir da 2ª onda (a aranha, da 3ª)
+  while (B > .2 && L.length < 45) { const ks = so ? [so] : Object.keys(E).filter(k => p >= E[k].v[0] && (n[k] || 0) < (E[k].max || 99) && custo(k, 1) <= B + .5 && (i > 0 || k === Object.keys(E)[0] || E[k].peso >= .8) && (k !== 'aranha' || i >= ARANHA.onda));
     if (!ks.length) break; let r = Math.random()*ks.reduce((a, k) => a + E[k].peso*(k === novo ? 1.6 : 1), 0), k = ks[0]; for (const q of ks) { r -= E[q].peso*(q === novo ? 1.6 : 1); if (r <= 0) { k = q; break; } }
     poe(k, so ? 1 : versao(k)); }
   // ordem: bandos de três juntos, o resto espalhado
@@ -310,7 +344,7 @@ function draw(ctx, WT, o) { const k = o.kind; if (o.ref) { o.dor = apanhou(o.ref
   if (o.die == null || o.die < .3) { Sombra.chao(ctx, w*(jt.voo ? .3 : .42), (voo - y)*(jt.voo ? .3 : 1) + (o.salto || 0), 1, .4); if (o.soSombra) { ctx.restore(); return; } ctx.translate(x, y - voo); ctx.rotate(rot); ctx.scale(mir*sx, sy); ctx.drawImage(IMG[l], ax, ay, aw, ah, -w/2, -h, w, h);
     if (o.flash) { ctx.globalAlpha *= .4; ctx.drawImage(BRANCO[l], ax, ay, aw, ah, -w/2, -h, w, h); } }
   if (o.soSombra) { ctx.restore(); return; }
-  if (o.die > .15) Chefoes.fumaca(ctx, WT, o.x, o.y + 4, (o.die - .15)/.85, Math.max(w*.8, 46), Math.max(h, 42));
+  if (o.die > .17) { ctx.setTransform(WT); ctx.globalAlpha = o.alpha ?? 1; ctx.translate(o.x, o.y); if (k === 'calango') ctx.scale(CAL.esc, CAL.esc); Poeira.nuvem(ctx, 0, 2 + w*.14, (o.die - .17)/.55, { larg:Math.max(w, h)*(jt.voo ? 1.9 : 1.65), alto:Math.max(h*1.08, w*.65), n:6, forca:1, cobre:true }); }   // poeira.js: o corpo sai de uma vez com ela já fechada na frente
   ctx.restore(); }
-return { virada, TESTE, CAMPANHA, CHAVES, LIBERADOS, livre, daFase, listaMuda, sobe, ultima, tem, substitui, menos, luz, resto, chegou, get F() { return F; }, folc:kind => !!F && F.tem(kind), registra, load, troca, comeca, traco, onda, conta, estreia, poder, larg, draw, golpeFinal, dura, paraAntes, mordida, desloca, noChao, parada, chao, ninhada, nascendo };
+return { virada, TESTE, CAMPANHA, CHAVES, LIBERADOS, livre, daFase, listaMuda, duro, QUEM_VEM, monta, estreiaDe, chama, bandoDe, vemEm, sobe, ultima, tem, substitui, luz, resto, chegou, get F() { return F; }, folc:kind => !!F && F.tem(kind), registra, load, troca, comeca, traco, onda, conta, estreia, poder, larg, draw, golpeFinal, dura, paraAntes, mordida, desloca, noChao, parada, chao, ninhada, nascendo };
 })();

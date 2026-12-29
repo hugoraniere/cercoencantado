@@ -16,10 +16,10 @@ const RODAF = [['fqfront', 1, PI/4], ['ffront', 1, PI/2], ['fqfront', -1, 3*PI/4
 const TOM = [null, [296, .62, 1.06], [200, .62, 1.0]];   // versões 2 e 3: matiz, saturação e luz do corpo (o olho fica como é)
 const TOM_FILHO = { s:1.5, l:1.18 };   // PROVISÓRIO, até a arte própria: o filhote no tom da mãe, mais claro e mais vivo para não sumir nas costas dela
 let TOM_F = 0;   // folha do filhote: no pântano, a mais escura (3), porque o marrom tem a mesma luz da estrada de lá
-let D = null, IM = [], FX = [];
+let D = null, IM = [];
 const VISTAS = new WeakMap();
 const img = REDE.imagem;
-async function load(dir, fx, pantano) { const [d, im, ...t] = await Promise.all([fetch(dir + 'aranha.json?v=2').then(r => r.json()), img(dir + 'aranha.webp?v=2'), ...[0, 2, 4].map(i => img(`${fx}tufo${i}.webp`))]); D = d; FX = t; IM = [im, null, null, null]; folha(1); folha(2); TOM_F = pantano ? 3 : 0; folha(TOM_F); }   // as cores das versões 2 e 3 saem já no carregamento: no meio da partida engasgaria
+async function load(dir, pantano) { const [d, im] = await Promise.all([fetch(dir + 'aranha.json?v=2').then(r => r.json()), img(dir + 'aranha.webp?v=2')]); D = d; IM = [im, null, null, null]; folha(1); folha(2); TOM_F = pantano ? 3 : 0; folha(TOM_F); }   // as cores das versões 2 e 3 saem já no carregamento: no meio da partida engasgaria
 // versões 2 e 3: a mesma folha com o avermelhado do corpo em outra cor. Feita uma vez
 function pinta(v) { const c = document.createElement('canvas'); c.width = IM[0].width; c.height = IM[0].height; const g = c.getContext('2d', { willReadFrequently:true }); g.drawImage(IM[0], 0, 0); const q = g.getImageData(0, 0, c.width, c.height), p = q.data, [h, s, l] = TOM[v] || [];
   if (v === 3) { for (let i = 0; i < p.length; i += 4) { const k = cl((Math.max(p[i], p[i + 1], p[i + 2]) - 80)/50); if (!k || p[i + 1] > 150 && p[i + 1] > 1.5*p[i + 2]) continue; p[i] *= 1 - .3*k; p[i + 1] *= 1 - .34*k; p[i + 2] *= 1 - .34*k; } g.putImageData(q, 0, 0); return c; }   // escurece o corpo; o olho amarelo fica
@@ -46,8 +46,6 @@ function corpo(g, im, nm, w, dx, dy, P, anda, resp, dor) { const V = D.vistas[nm
   if (V.cabeca) { const hy = cy + anda*.9*S(f/2 + 1.6) + (1 - anda)*.6*S(resp + 1); if (dor) { const [a, b] = V.dorEm, [c, d] = V.cabEm; peca(g, im, V.dor, c - a + cx, d - b + hy); } else peca(g, im, V.cabeca, cx, hy); }
   g.restore(); }
 function pose(g, im, nm) { const q = D.poses[nm]; g.drawImage(im, q.q[0], q.q[1], q.q[2], q.q[3], q.q[4] - q.centro[0] + q.em[0], q.q[5] - q.centro[1] + q.em[1], q.q[2], q.q[3]); }
-function tufo(g, j, x, y, r, a) { const im = FX[j % 3], h = r*im.height/im.width; if (!(a > 0)) return; g.save(); g.globalAlpha *= a; g.drawImage(im, x - r/2, y - h/2, r, h); g.restore(); }
-function nuvem(g, x, y, r, t) { for (let j = 0; j < 6; j++) { const a = j*1.05 + .3, v = t - .02*((j*5) % 6) + .06; if (v > 0 && v < .55) tufo(g, j, x + C(a)*r*(.35 + .9*v), y - r*.22 + S(a)*r*.3 - 16*v, r*(.75 + .9*v), .95*Math.min(1, v/.06)*(1 - sm((v - .2)/.35))); } }
 
 const sombra = (g, k, alt, f) => { g.save(); g.translate(0, -5*k); Sombra.chao(g, 20*k, alt, f*.85, .42); g.restore(); };   // pequena, embaixo da barriga, entre as patas
 
@@ -99,10 +97,11 @@ function morre(g, o, z, im, k, e) { const M = MORTE, t = o.ref.t, i = z.i ?? 1, 
   else if (t < M.chao) { q = (t - M.cai)/(M.chao - M.cai); r = -.4*(1 - q); y = -14*(1 - q*q); sy = .7 + .3*sm(q*1.4); }
   else { q = cl((t - M.chao)/.2); sy = 1 - .16*S(PI*q); sx = 1 + .09*S(PI*q); y = -4*S(PI*cl((t - M.chao - .2)/.14)); r = .025*S((t - M.chao)*16)*(1 - cl((t - M.chao)/.6)); }
   if (!vira) y += pousa(t, espera(o.ref));   // sai do giro com os pés no chão e só então sobe
-  const A = 1 - cl((t - M.some)/.12); if (A > 0) { sombra(g, k*1.1, Math.max(0, -y*k), A); g.save(); g.globalAlpha *= A; g.translate(0, y*k); g.rotate(r*mir); g.scale(e*mir*sx, e*sy);
+  const kn = (t - M.some + .08)/(M.dura - M.some + .08);   // a nuvem (poeira.js): o corpo sai inteiro, de uma vez, com ela já fechada na frente
+  if (!(kn > .22)) { sombra(g, k*1.1, Math.max(0, -y*k), 1); g.save(); g.translate(0, y*k); g.rotate(r*mir); g.scale(e*mir*sx, e*sy);
     if (nm) pose(g, im, nm); else corpo(g, im, nm0, o.ref.d*APOIO/(2*PASSO.aranha*e) + z.f, 0, 0, 0, 0, 0, false); g.restore(); }
-  if (t > M.chao && t < M.chao + .4) for (const l of [-1, 1]) { const v = (t - M.chao)/.4; tufo(g, 1, l*(22 + 18*v)*k, 3 - 5*v, (11 + 12*v)*k, .75*(1 - v)); }   // a pancada levanta poeira
-  if (t > M.some - .08) nuvem(g, 0, -8*k, 34*k, t - M.some + .08); }
+  if (t > M.chao && t < M.chao + .4) for (const l of [-1, 1]) { const v = (t - M.chao)/.4; Poeira.tufo(g, l*24*k, 5*k, v, { larg:26*k, lado:l }); }   // a pancada levanta poeira
+  Poeira.nuvem(g, 0, 2*k, kn, { larg:96*k, alto:42*k, n:6, forca:1, cobre:true }); }
 
 // salto do filhote no tempo n.k: [x, y, chão embaixo dele, tamanho]. junta: 1 na beira da estrada, 0 na fila
 function salto(n) { const u = cl(n.k/DESCE), s = sm(u); return [n.x + (n.ax - n.x)*(1 - (1 - u)*(1 - u)), n.y + (n.ay - n.y)*s - n.alto*S(PI*u), n.cy + (n.ay - n.cy)*s, .55 + .45*s]; }
@@ -113,14 +112,14 @@ function filhote(g, o) { const tr = o.ref, v = (o.tier || 1) - 1, tam = o.tam ||
   const ang = o.atk != null ? noPortao(tr) : tr.ang || 0;
   const z = estado(tr), [nm, mir, olhar] = olhaF(z, ang, T), n = tr.nasce; let x = o.x, y = o.y, alt = o.salto || 0, k = 1, w = tr.d*APOIO/(2*PASSO.filhote*e) + z.f, r = 0, sy = 1, A = 1, caido = false;
   if (n && n.ar) { const u = cl(n.k/DESCE), [, , chao, tam] = salto(n); y += pousa(n.mae.t, n.esp)*TAM[(n.mae.tier || 1) - 1]; k = tam; alt = chao - y; w = n.k*5 + z.f; r = .22*S(PI*2*u)*mir; }   // no ar, descendo das costas da mãe ((x, y) já é o do salto)
-  if (tr.state === 'die') { const M = MORTE_F, t = tr.t; if (t >= M.dura) return; const u = cl(t/M.cai); caido = u > .5; z.sx = 1; alt *= 1 - sm(u); if (n && n.ar) y = salto(n)[2] - alt; const h = 15*S(PI*u); alt += h; y -= h; A = 1 - cl((t - M.some)/.1);   // pula com o golpe e, no alto, vira de barriga para cima
+  if (tr.state === 'die') { const M = MORTE_F, t = tr.t; if (t >= M.dura) return; const u = cl(t/M.cai); caido = u > .5; z.sx = 1; alt *= 1 - sm(u); if (n && n.ar) y = salto(n)[2] - alt; const h = 15*S(PI*u); alt += h; y -= h; A = (t - M.some + .06)/(M.dura - M.some + .06) > .22 ? 0 : 1;   // pula com o golpe e, no alto, vira de barriga para cima
     r = (caido ? -.45*(1 - sm(u*2 - 1)) : -.5*sm(u*2))*mir; sy = 1 - .3*S(PI*cl((u - .3)/.4)) - .14*S(PI*cl((t - M.cai)/.16)); }
   else { const q = cl(gira(ang, olhar), -.8, .8)*.32; z.r = z.r == null ? q : z.r + (q - z.r)*Math.min(1, Math.max(0, T - z.T)*12); z.T = T; r += z.r; y -= z.pula; alt += z.pula; }   // inclina o corpo para onde a estrada vai
   let bx = 0; if (o.atk != null) { const q = o.atk; bx = (q < .16 ? -4*sm(q/.16) : q < .31 ? -4 + 16*sm((q - .16)/.15) : 12*(1 - sm((q - .36)/.5)))*(C(tr.ang || 0) < -.2 ? -1 : 1); alt += 6*S(PI*cl((q - .14)/.26)); y -= 6*S(PI*cl((q - .14)/.26)); }
   tr.corpo = [x - o.x + bx, y - o.y];   // onde o corpo está em relação ao ponto do mapa: quem desenha efeito em cima dele lê aqui
   if (A > 0) { g.save(); g.globalAlpha *= A; g.translate(x + bx, y + alt); Sombra.chao(g, 10*k*tam*z.sx, alt, n && n.ar ? cl(n.k/DESCE)*A : A, .42); g.translate(0, -alt); g.rotate(r); g.scale(e*k*mir*z.sx, e*k*sy);
     const a = ang - r; if (caido) pose(g, im, 'fmorta'); else corpo(g, im, nm, w, C(a)*mir, S(a), PASSO.filhote, o.atk != null || tr.state === 'die' || o.lt === 0 ? 0 : 1, T*4 + z.f*6, false); g.restore(); }
-  if (tr.state === 'die' && tr.t > MORTE_F.some - .06) { g.translate(x, y + alt); nuvem(g, 0, -4*tam, 13*tam, tr.t - MORTE_F.some + .06); } }
+  if (tr.state === 'die' && tr.t > MORTE_F.some - .06) { g.translate(x, y + alt); Poeira.nuvem(g, 0, 1*tam, (tr.t - MORTE_F.some + .06)/(MORTE_F.dura - MORTE_F.some + .06), { larg:44*tam, alto:18*tam, n:5, forca:1, cobre:true }); } }
 // a mãe tomba: de onde os filhotes saltam (alto, um lado, outro lado), no mapa. As vistas de andar já trazem os filhotes pintados nas costas; só depois da última troca de vista (espera, em segundos) os que saltam aparecem
 const espera = tr => trocas(estado(tr).i ?? 1).pop() || 0;
 function costas(tr, x, y) { const [nm, mir] = RODA[fim(estado(tr).i ?? 1)], V = D.vistas[nm], e = E.aranha*TAM[(tr.tier || 1) - 1]; return V.filhos.slice(0, 3).map(([a, b]) => [x + (a - V.pe[0])*e*mir, y + (b - V.pe[1])*e + 6]); }

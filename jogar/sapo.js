@@ -118,10 +118,10 @@ function dano1(g, x, y, ang, t, v) { vista(v, ang); const n = cl(t/DANO), k = S(
 const morteDura = () => CAIDO + SOME + .4;
 function morre1(g, x, y, mir, t) { if (t >= morteDura()) return false; const cai = .3, rec = 14*sm(t/cai), X = x - rec*mir;
   if (t < cai) { const k = t/cai, alt = 16*S(PI*k), tomba = sm((k - .45)/.55); sombra(g, X, y, RX, alt); peca(g, 'dano', X, y - alt, mir, 1 + .12*tomba, 1 - .26*tomba + .06*(1 - k), -.95*sm(k)); }
-  else { const n = t - cai, k = 1 - cl(n/.16), quica = n > .1 && n < .3 ? 5*S(PI*(n - .1)/.2) : 0, A = 1 - cl((t - CAIDO - .04)/.2);
-    if (A > 0) { g.save(); g.globalAlpha *= A; sombra(g, X, y, RX*1.3, quica); peca(g, 'caido', X, y - quica, mir, 1 + .2*k, 1 - .24*k); g.restore(); }
-    if (n < .4) for (const l of [-1, 1]) { const v = n/.4; tufo(g, 1, X + l*(18 + 14*v), y - 3 - 5*v, 12 + 12*v, .8*(1 - v)); }
-    [[-17, -4, 22, .03], [0, -9, 27, 0], [16, -5, 23, .06], [-4, 0, 24, .04]].forEach(([dx, dy, r, a], j) => { const v = t - CAIDO - a + .06; if (v > 0 && v < .5) tufo(g, j, X + dx*(.8 + .6*v), y + dy - 14*v, r*.95*(.45 + .55*Math.min(1, v/.15) + .25*v), v < .2 ? 1 : cl(1 - (v - .2)/.3)); }); }
+  else { const n = t - cai, k = 1 - cl(n/.16), quica = n > .1 && n < .3 ? 5*S(PI*(n - .1)/.2) : 0, kn = (t - CAIDO + .06)/(SOME + .46);   // kn: a nuvem (poeira.js); o corpo sai inteiro, de uma vez, com ela já fechada na frente
+    if (!(kn > .22)) { sombra(g, X, y, RX*1.3, quica); peca(g, 'caido', X, y - quica, mir, 1 + .2*k, 1 - .24*k); }
+    if (n < .4) for (const l of [-1, 1]) Poeira.tufo(g, X + l*16, y + 2, n/.4, { larg:22, lado:l });
+    Poeira.nuvem(g, X, y + 2, kn, { larg:66, alto:30, n:6, forca:1, cobre:true }); }
   return true; }
 
 // recuo: o sapo para este tanto antes do ponto de ataque dos outros, para a língua ter caminho até a porta

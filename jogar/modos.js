@@ -10,7 +10,6 @@ const MODO_ARTE = {
   pantano:        { foco:[.678, .40, 1],   rosto:[.57, .26, 400], c:'4,40,48' },
   campanha:       { foco:[.72, .42, 1],   rosto:[.755, .33, 270], c:'30,24,74' },
   sertao:         { foco:[.55, .46, 1],    rosto:[.36, .53, 210], c:'96,48,10' },
-  sacis:          { foco:[.68, .40, 1],    rosto:[.69, .30, 270], c:'26,14,72' },
   cerco_curupira: { foco:[.47, .36, 1],    rosto:[.45, .27, 300], c:'70,10,6' },
   cerco_boitata:  { foco:[.52, .36, 1],    rosto:[.60, .23, 380], c:'70,22,6' },
   cerco_mula:     { foco:[.50, .40, 1],    rosto:[.55, .22, 300], c:'58,12,24' },
@@ -24,12 +23,12 @@ const fundoSrc = () => 'assets/fundo_vila.jpg';   // todos os modos usam a vila 
 // na abertura, só o que o saguão mostra (o fundo e a arte do modo da vez); logo depois, com tudo = true, o resto. Dos chefões, só o deste evento e o do próximo. Imagem que falhar não trava o jogo
 function carregarModos(tudo) { const m = modoAtual(), e = PROG.fds(), L = [], arte = m.arte || arteDoDia(m.des);
   const quer = (k, src, ja) => { if (!IM[k] && (tudo || ja)) L.push(load(k, src).catch(() => {})); };
-  for (const k in MODO_ARTE) if (!k.startsWith('cerco_') || k === chefeArte(e.chefe) || k === chefeArte(e.proxChefe)) quer('modo_' + k, `assets/modos/${k}.jpg`, k === arte);
+  for (const k in MODO_ARTE) if (!k.startsWith('cerco_') || k === chefeArte(e.chefe) || k === chefeArte(e.proxChefe) || k === arte || k === chefeArte(Bichos.QUEM_VEM[MAPA].chefe)) quer('modo_' + k, `assets/modos/${k}.jpg`, k === arte);
   for (const f of MODO_FUNDOS) quer('fundo_' + f, fundoSrc(f), f === m.fundo || new URLSearchParams(location.search).get('fundo') === f);
   return Promise.all(L).then(fundoDoModo); }
 
 // arte de um desafio: o Enxame mostra os monstros deste mapa, o chefão relâmpago um chefão, os outros as artes de assets/desafio
-const arteDoDia = id => id === 'enxame' ? (PANT ? 'pantano' : 'sacis') : id === 'relampago' ? chefeArte(PROG.fds().chefe) : null;   // desafios que usam a arte de um modo
+const arteDoDia = id => id === 'enxame' ? MAPA : id === 'relampago' ? chefeArte(Bichos.QUEM_VEM[MAPA].chefe) : null;   // desafios que usam a arte de um modo
 function arteDesafio(id) { const k = arteDoDia(id); if (k) return { im:IM['modo_' + k], ...MODO_ARTE[k] };
   return { im:ARTE_DESAFIO[DESAFIO_ARTE[id] || id] || ARTE_DESAFIO.magia, foco:[.78, .5, 1], rosto:[.75, .5, 150], c:'30,20,64' }; }
 
