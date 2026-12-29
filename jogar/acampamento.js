@@ -6,7 +6,7 @@ const Acampamento = (() => {
   const TORRES = [{ pe:[1111, 262], spot:0, guarda:[1091.5, 248.7, 40.5, 20.4] }, { pe:[1237, 372], spot:0, guarda:[1216.5, 359.6, 40.5, 20.8] }];
   const PORTAO = { pe:[1163, 331], spot:0, guarda:null };
   const ALTO = 34;   // altura do boneco no mundo, a mesma dos três
-  const nivel = () => { const l = lojaLv('portao'); return l >= 3 ? 3 : l >= 1 ? 2 : 1; };
+  const nivel = () => { const l = Desafio.portao() ?? lojaLv('portao'); return l >= 3 ? 3 : l >= 1 ? 2 : 1; };
   // o fundo e a sobra de cada nível só baixam quando a pessoa chega nele: a partida espera pelo fundo do nível atual (mapaOk, no index.html)
   let base = {}, posto = 1;   // base: mapa e sobra do nível 1; posto: o nível que está na tela
   const mapa = () => nivel() === 1 ? 'mapa' : 'ac_mapa' + nivel(), ext = () => nivel() === 1 ? 'mapa_ext' : 'ac_ext' + nivel();   // as chaves do nível atual

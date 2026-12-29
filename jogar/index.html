@@ -77,14 +77,15 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="fogo.js?v=6"></script>
 <script src="ambiente.js?v=11"></script>
 <script src="som.js?v=7"></script>
-<script src="progresso.js?v=25"></script>
+<script src="progresso.js?v=26"></script>
 <script src="pantano.js?v=17"></script>
 <script src="caipora.js?v=17"></script>
-<script src="bichos.js?v=56"></script>
+<script src="bichos.js?v=57"></script>
 <script src="mapas.js?v=31"></script>
-<script src="loja.js?v=10"></script>
+<script src="loja.js?v=11"></script>
 <script src="modos.js?v=11"></script>
-<script src="tour.js?v=10"></script>
+<script src="desafio.js?v=1"></script>
+<script src="tour.js?v=11"></script>
 <script src="campanha.js?v=7"></script>
 <script src="caixas.js?v=8"></script>
 <script src="guarda.js?v=3"></script>
@@ -101,12 +102,12 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="torres_obra.js?v=21"></script>
 <script src="torres_fx.js?v=21"></script>
 <script src="vida.js?v=2"></script>
-<script src="fim.js?v=2"></script>
+<script src="fim.js?v=3"></script>
 <script src="arco_pecas.js?v=1"></script>
 <script src="arco-torre.js?v=4"></script>
 <script src="logo.js?v=2"></script>
 <script src="sertao.js?v=17"></script>
-<script src="acampamento.js?v=11"></script>
+<script src="acampamento.js?v=12"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -119,7 +120,7 @@ const ARQUEIROS = [[1140,296], [1202,349]];   // dois besteiros fixos na muralha
 const ALTO = new Set([4, 6, 10, 12]), ALCANCE_ALTO = 1.25;
 const FECHADA = { 0:0, 2:1, 4:2, 6:0, 7:1, 9:2, 10:0, 12:1, 13:2 };   // lugar -> desenho do obstáculo
 // mapas (mapas.js): escolhido no saguão, vale ao abrir a página; ?mapa= força (testes). Mapa salvo que ainda não abriu volta para o campo
-const MAPA = (() => { const q = new URLSearchParams(location.search).get('mapa'); let m = q; if (!m) try { m = JSON.parse(localStorage.getItem('spellguard-mapa')); } catch (e) {}
+const MAPA = (() => { const q = Desafio.mapa() || new URLSearchParams(location.search).get('mapa'); let m = q; if (!m) try { m = JSON.parse(localStorage.getItem('spellguard-mapa')); } catch (e) {}
   return MAPAS[m] && (q || mapasLiberados().includes(m)) ? m : 'campo'; })(), MP = MAPAS[MAPA], PANT = !!MP.pantano;   // PANT: os monstros do pântano (pantano.js) moram neste mapa
 if (MP.geo) { const P = MP.geo(); PATH.splice(0, PATH.length, ...P.PATH); SPOTS.splice(0, SPOTS.length, ...P.SPOTS); ALTO.clear(); P.ALTO.forEach(i => ALTO.add(i));
   for (const k in ARMA_SPOT) delete ARMA_SPOT[k]; Object.assign(ARMA_SPOT, P.ARMA_SPOT); for (const k in FECHADA) delete FECHADA[k]; Object.assign(FECHADA, P.FECHADA); }
@@ -201,7 +202,8 @@ const CHEFE_VIDA = [9, 15, 20], chefeVida = (k, i) => cercoD() || PROG.faseD() ?
 const vidaMapa = (k, i) => PANT && Pantano.KINDS.has(k) && MP.vida ? MP.vida(i) : 1;   // os monstros próprios do pântano crescem com as ondas (mapas.js)
 // quem vem na onda i. A lista é sorteada uma vez por partida e guardada: a prévia, a gaveta e a onda mostram os mesmos
 function waveList(i) { return ondaGuardada(i).map(x => ({ ...x })); }
-function ondaGuardada(i) { const f = S && PROG.faseD(), nova = () => { const L = waveListBase(i); return Bichos.daFase(f) ? Bichos.onda(i, L, f, k => vidaMapa(k, i), f.id) : L; };
+const waveSorteada = (i, semente) => Desafio.lista(semente, i, () => waveListBase(i));   // a onda i da Sobrevivência com esta semente (o desafio por link confere por aqui)
+function ondaGuardada(i) { const f = S && PROG.faseD(), nova = () => Desafio.lista(S ? S.semente : 0, i, () => { const L = waveListBase(i); return Bichos.daFase(f) ? Bichos.onda(i, L, f, k => vidaMapa(k, i), f.id) : L; });
   if (!S) return nova(); const G = S.bOndas = S.bOndas || {}, c = i + (S.desafio || '') + (f ? f.fase : ''); return G[c] = G[c] || nova(); }   // só para ler: quem for mexer na lista usa waveList
 const NIVEIS_DE = new Set(['aranha', 'calango', 'capelobo', 'ipupiara']);   // vêm em 3 versões, cada vez mais fortes; os outros têm uma só (o comum muda pela armadura)
 function waveListBase(i) { const L = Bichos.monta(i, { gap:WAVE(i).gap, noite:fase(i).noite, ninho:!!S && !!PROG.regra('enxame'), nivel:k => NIVEIS_DE.has(k) ? tierFor(i) : 1, vida:k => vidaMapa(k, i) });
@@ -456,9 +458,9 @@ const CRISTAL = { onda:3, marco:30, marcoDm:3 }, MARCO = 5;   // onda e marco pa
 // ---- loja: em loja.js ----
 // missões do dia, trilha do mago, desafio do dia e presentes (progresso.js)
 const PROG = criarProgresso({ SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cristais: () => cristais(), S: () => S,
-  tipos: () => ({ todos:TIPOS, faltam:TIPOS.filter(k => LOJA.some(it => it.id === k) && !lojaLv(k)) }), nomeTipo: k => TT[k].nome,
+  tipos: () => ({ todos:TIPOS, faltam:Desafio.meu(() => TIPOS.filter(k => LOJA.some(it => it.id === k) && !lojaLv(k))) }), nomeTipo: k => TT[k].nome,
 
-  torresOk: () => torrePosse(), visto: k => BEST_MON.has(k) && bestTem(k), ondaMax: () => Math.max(SAVE.get('ondaMax', 0), SAVE.get('melhor', {}).onda || 0, ...SAVE.get('placar', []).map(e => e.onda || 0)),
+  torresOk: () => Desafio.meu(torrePosse), visto: k => BEST_MON.has(k) && bestTem(k), ondaMax: () => Math.max(SAVE.get('ondaMax', 0), SAVE.get('melhor', {}).onda || 0, ...SAVE.get('placar', []).map(e => e.onda || 0)),
   completou: m => { if (S && UI.screen === 'game') { if (S.missaoOk) avisar({ tipo:'missao', m:S.missaoOk.m }); S.missaoOk = { m, t:0 }; SFX.play('brilho', { vary:0 }); } } });   /* missão completa no meio da partida: o aviso desce no alto */
 { const b = PLURAL[Bichos.bandoDe(MAPA)]; Object.assign(PROG.DESAFIOS.find(d => d.id === 'enxame'), { regra:`Só ${b}, e em dobro`, nomeFase:`Ninho de ${b}` }); }   // o Enxame com o bando deste mapa
 // ---- loja: em loja.js ----
@@ -474,7 +476,7 @@ const tiposOk = () => { if (S && S.tiposTeste) return TIPOS; const so = PROG.reg
 // build (25/12): o jogador leva até 4 tipos de torre e 3 poderes; só o que está na build aparece na partida
 const VAGAS_T = 4;
 const torrePosse = () => TIPOS.filter(k => !LOJA.some(it => it.id === k) || lojaLv(k));
-function torreMontagem() { const tem = torrePosse(); if (tem.length <= VAGAS_T) return tem; const sv = SAVE.get('montagemTorres', null) || [], esc = sv.filter(k => tem.includes(k)).slice(0, VAGAS_T);
+function torreMontagem() { const k = Desafio.kit(); if (k) return k.torres; const tem = torrePosse(); if (tem.length <= VAGAS_T) return tem; const sv = SAVE.get('montagemTorres', null) || [], esc = sv.filter(k => tem.includes(k)).slice(0, VAGAS_T);
   if (!esc.length) return tem.slice(0, VAGAS_T); return esc; }   /* na ordem das vagas: quem chega fica no lugar de quem saiu; sem escolha salva: as 4 primeiras; com escolha, vaga livre fica livre */
 function torreToggle(k) { const tem = torrePosse(); if (!tem.includes(k)) return false; let esc = torreMontagem();
   if (esc.includes(k)) { if (esc.length <= 1) return false; esc = esc.filter(x => x !== k); } else { if (esc.length >= VAGAS_T) return false; esc = [...esc, k]; } SAVE.set('montagemTorres', esc); return true; }
@@ -560,7 +562,7 @@ function naCupula(x0, y0, x1, y1, cx, cy, rx, ry) {   // primeiro ponto do segme
 let S;
 function reset() { Cam.zera();   /* partida nova começa sem zoom */
   CEU.n = CEU.neve = CEU.rn = CEU.rneve = CEU.queda = 0; FLOCOS.length = 0;
-  S = { gold:OURO_INICIO + 20*lojaLv('ouro'), lives:vidaPortao(), livesMax:vidaPortao(), gateHit:0, gateFall:-1, fechada:new Set(Object.keys(FECHADA).map(Number)), limpos:0, wave:0, mode:'build', next:WAIT.first, trolls:[], extra:[], list:[], pocas:[], towers:SPOTS.map(() => null), shots:[], fire:[], trail:[], fx:[], queue:0, spawnT:0, time:0,
+  S = { gold:OURO_INICIO + 20*lojaLv('ouro'), lives:vidaPortao(), livesMax:vidaPortao(), gateHit:0, gateFall:-1, fechada:new Set(Object.keys(FECHADA).map(Number)), limpos:0, wave:0, mode:'build', next:WAIT.first, trolls:[], extra:[], list:[], pocas:[], towers:SPOTS.map(() => null), shots:[], fire:[], trail:[], fx:[], queue:0, spawnT:0, time:0, duelo:Desafio.pega(), semente:Desafio.semente(), marcado:null,   /* semente: as ondas saem dela; duelo e marcado: desafio.js */
         sel:null, paused:false, speed:1, fila:[], inter:[], banner:{text:MP.chamada || 'Defenda a vila!', sub:'Construa torres', t:0, dur:4.5}, shake:0, hurt:0, heartBump:0, coinBump:0,
         kills:0, perfect:0, waveHurt:false, end:null, chances:0, pagas:0, snap:null, oferta:null, marcoCr:0, marcoUlt:0, danoPortao:0, magias:0, torresMax:0, construidas:0, porTipo:{}, ruinas:0, chuvaT:8, reforcos:0, reparos:0, portaoSel:false, pre:null,
         ondaT:0, killTs:[], metN:0, usouMagia:false, melhorou:false, maxTorres:0, soFogo:true, portaoApanhou:false, torreCaiu:false, missaoOk:null,   /* o que as missões do dia precisam saber da partida */
@@ -570,7 +572,7 @@ reset();
 
 // ---- telas, pontuação e recordes ----
 Object.assign(UI, { screen:'title', t:0, played:false });
-try { if (sessionStorage.getItem('spellguard-saguao')) { sessionStorage.removeItem('spellguard-saguao'); UI.screen = 'menu'; } } catch (e) {}   // trocou de mapa no saguão: volta direto para ele, sem a abertura
+try { if (sessionStorage.getItem('spellguard-saguao')) { sessionStorage.removeItem('spellguard-saguao'); UI.screen = 'menu'; } } catch (e) {} if (Desafio.chegando()) UI.screen = 'duelo';   // trocou de mapa no saguão: volta direto para ele, sem a abertura
 let UIB = [];                                   // botões desenhados neste quadro (coordenadas do mundo)
 // pontuação do modo sem fim: a onda alcançada (a onda em que o portão caiu), ao lado do recorde
 const KM = (k, id = MAPA) => id === 'campo' ? k : k + ':' + id;   // recorde, placar e marco: um de cada por mapa (o campo fica nas chaves antigas)
@@ -578,13 +580,13 @@ const recorde = () => SAVE.get(KM('melhor'), {}).onda || 0;
 const SEM_PARTIDA = new Set(['title', 'menu', 'ajustes', 'scores']);   // telas que abrem antes de a partida terminar de carregar (carga.js); as outras esperam com o progresso
 // a partida só precisa das folhas das torres que a pessoa leva; as outras telas (loja, catálogo...) esperam só o que cada uma mostra (GRUPOS)
 const lutaOk = () => window.__LUTA !== false, folhaDoTipo = k => folhasDe([k]).every(f => IM[f]);   // antes de __LUTA dá para construir: cada torre espera só a folha dela, no toque
-const folhasOk = () => { const T = lutaOk() ? tiposOk() : []; return TorreArte.folhas(T).every(k => IM[k]) && (!ArqueiraNova.ON || !T.includes('mira') || !!IM.aq_folha); };
+const folhasOk = () => { const T = lutaOk() ? Desafio.torres() ?? tiposOk() : []; return TorreArte.folhas(T).every(k => IM[k]) && (!ArqueiraNova.ON || !T.includes('mira') || !!IM.aq_folha); };
 const mapaOk = () => !MP.pantano || Acampamento.temMapa();   // o fundo do nível atual do acampamento
 const telaPronta = s => window.__RESTO || s === 'title' || SEM_PARTIDA.has(s) && !!window.__SAGUAO || !SEM_PARTIDA.has(s) && !!window.__PARTIDA && (s === 'game' ? folhasOk() && mapaOk() : lutaOk() && gruposDa(s).every(g => GRUPO_VEIO.has(g)));
 const DESISTE_TELA = 12000;   // ms: sem internet, a loja ou o catálogo aberto pela pausa não pode prender a partida
 function go(s) { if (!telaPronta(s)) { trazTela(s); Carga.quando(() => go(s), () => telaPronta(s), window.__PARTIDA && s !== 'game' ? DESISTE_TELA : 0); return; }
   if (s === 'game' && MP.pantano) Acampamento.aplica();   /* o fundo do nível do portão pode ter chegado depois do reset */
-  UI.screen = s; UI.t = 0; UI.pego = UI.xpVoo = null; }
+  UI.screen = s; UI.t = 0; UI.pego = UI.xpVoo = null; if (S.duelo) lojaSync(); }   // desafio pausado: nas outras telas vale o que é da pessoa; na volta, os poderes do desafio
 // configurações do jogador (ficam salvas no aparelho): som fica no SFX; o cenário animado pode ser desligado para deixar o jogo mais leve
 const AJUSTE = { cenario: SAVE.get('cenario', true), volta: 'menu' };
 function ajustes(de) { AJUSTE.volta = de; DEBUG.aberto = false; go('ajustes'); }
@@ -641,7 +643,7 @@ function fimFrase(E) { const t = E.tf || 0, b = screenBox(), w = Math.min(820, b
     { h:40, draw: r => label(E.frase[1], r, 30, { fill:'#ffd23f', stroke:'#1b1030', box:b }) },
     { h:30, draw: r => { ctx.save(); ctx.globalAlpha *= cl((t - .8)/.4)*.85; label('Toque para continuar', r, 24, { fill:'#dfe2e8', stroke:'#1b1030', box:b }); ctx.restore(); } }];
   ctx.save(); ctx.globalAlpha *= cl(t/.4); vstack(b, col, SP.lg); ctx.restore(); }
-function finish(won) {
+function finish(won) { Desafio.marca(); if (S.duelo) { Desafio.acaba(); return; }
   S.mode = won ? 'won' : 'lost'; S.speed = 1; S.sel = null; SFX.play(won ? 'vitoria' : 'derrota', { vary:0 });
   const des = S.desafio ? S.desafioD : null, onda = S.wave + (won ? 0 : 1), best = SAVE.get(KM('melhor'), {}), antes = best.onda || 0, recorde = !des && antes > 0 && onda > antes;   /* a 1ª partida não conta como recorde */
   // essência da partida: guardada no aparelho na hora (os marcos já entraram quando a onda foi vencida)
@@ -789,7 +791,7 @@ function mulaExplode(tr, dt) { const F = FOGO_MULA; mulaTeto(tr, dt); tr.espera 
   return true; }
 // o próximo da fila ainda não tem desenho? espera.js decide se ele espera, se outro passa na frente ou quem entra no lugar
 const NA_FILA = { tem:x => temArte(x.kind, x.tier), chefe:k => !!KIND[k]?.chefe, comum:COMUM, chefes:CHEFE, mede:k => medeBicho(k) }, faltaArte = () => Espera.fila(S, NA_FILA, performance.now());
-function spawn() { const e = S.list.shift() || { kind:COMUM, gap:1 }, tr = makeEnemy(e.kind, 0, e.hp ? 1 : e.tier); if (e.hp) { tr.hp = tr.max = e.hp; tr.gold = e.gold; }   /* no lugar de um chefão que não chegou */
+function spawn() { const e = S.list.shift() || { kind:COMUM, gap:1 }, tr = Desafio.nasce(S, e, () => makeEnemy(e.kind, 0, e.hp ? 1 : e.tier)); if (e.hp) { tr.hp = tr.max = e.hp; tr.gold = e.gold; }   /* no lugar de um chefão que não chegou */
   if (KIND[e.kind].chefe && S.chefeAvisado !== e.kind) avisaChefe(e.kind); S.trolls.push(tr); somMonstro(e.kind, 'voz'); return e.gap; }
 
 // 8 vistas, uma a cada 45 graus da direção na tela; a vista atual vale até 8 graus além do seu setor,
@@ -1060,10 +1062,11 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
     { const w = S.wave + 1; if (!S.usouMagia) PROG.marca('semMagia', w); if (!S.melhorou) PROG.marca('semMelhorar', w); if (S.maxTorres <= 4) PROG.marca('poucasTorres', w);   /* limites: vale a onda alcançada */
       if (S.soFogo && S.maxTorres > 0) PROG.marca('soFogo', w); if (!S.portaoApanhou) PROG.marca('portao10', w); } S.mode = 'build'; S.next = PROG.regra('descanso') ? 3 : WAIT.between; SFX.play('onda_vencida', { vary:0 }); const premio = ((perf ? PREMIO.perfeita : PREMIO.vencida) + PREMIO.porOnda*S.wave + 10*lojaLv('premio'))*(PROG.regra('contado') ? 2 : 1); S.gold += premio;
     S.premioFx = { t:0, v:premio, perf }; S.coinBump = .35;   /* o prêmio sobe até o contador de ouro, sem aviso */
-    if (!S.desafio && S.wave % MARCO === 0 && S.wave > SAVE.get(KM('marco'), 0)) { SAVE.set(KM('marco'), S.wave); darEssencia(CRISTAL.marco); darDiamante(CRISTAL.marcoDm); S.marcoCr += CRISTAL.marco; S.marcoUlt = S.wave;   /* marco novo: cristais na hora */
+    if (S.duelo) Desafio.passou();
+    if (!S.desafio && !S.duelo && S.wave % MARCO === 0 && S.wave > SAVE.get(KM('marco'), 0)) { SAVE.set(KM('marco'), S.wave); darEssencia(CRISTAL.marco); darDiamante(CRISTAL.marcoDm); S.marcoCr += CRISTAL.marco; S.marcoUlt = S.wave;   /* marco novo: cristais na hora */
       avisar({ tipo:'marco', onda:S.wave, ess:CRISTAL.marco, dm:CRISTAL.marcoDm }); SFX.play('moedas', { delay:.2 }); }
     const av = avisoFase(FASE(), fase(S.wave - 1)); if (av) avisar({ tipo:'fase', ...av });
-    if (!S.desafio && !Bichos.TESTE) for (const id of MAPA_ORDEM) { const lb = MAPAS[id].libera; if (!lb || lb.de !== MAPA || S.wave < lb.onda || mapasLiberados().includes(id)) continue;   // mapa novo: abre ao vencer a onda marcada (mapas.js)
+    if (!S.desafio && !S.duelo && !Bichos.TESTE) for (const id of MAPA_ORDEM) { const lb = MAPAS[id].libera; if (!lb || lb.de !== MAPA || S.wave < lb.onda || mapasLiberados().includes(id)) continue;   // mapa novo: abre ao vencer a onda marcada (mapas.js)
       SAVE.set('liberados', [...mapasLiberados(), id]); MAPA_NOVO = id; avisar({ tipo:'mapa', nome:MAPAS[id].nome }); }
     if (S.desafio && S.wave >= ondasDes()) { S.avisoFase = null; finish(true); } }   // desafio do dia: 8 ondas e acabou
   // placar do fim: as moedas soam quando o total aparece
@@ -1958,7 +1961,7 @@ function drawDica() { if (!DICA.k || S.paused || S.end) return; const age = (per
   txtV(d.sub, w/2, 12 + 28 + 2 + 14, 22, { align:'center', leve:true, peso:600, sombra:false });   /* texto corrido: Signika, sem contorno */
   ctx.restore(); }
 function painelNovo() { const hb = 1 + .35*Math.sin(cl(S.heartBump/.4)*Math.PI), cb = 1 + .3*Math.sin(cl(S.coinBump/.35)*Math.PI), hs = HUD.s;
-  const vida = String(Math.max(0, Math.ceil(S.lives))), ouro = fmtK(S.gold), rc = recorde(), rcF = rc && S.wave + 1 > rc ? '#ffd23f' : '#ffffff';
+  const vida = String(Math.max(0, Math.ceil(S.lives))), ouro = fmtK(S.gold), rc = S.duelo ? S.duelo.onda : recorde(),   /* no desafio por link, a marca a bater é a do amigo */ rcF = rc && S.wave + 1 > rc ? '#ffd23f' : '#ffffff';
   const onda = S.desafio ? `${Math.min(S.wave + 1, ondasDes())}/${ondasDes()}` : String(S.wave + 1), gap = 20, L1 = 24;
   ctx.save(); ctx.translate(HUD.x, HUD.y); ctx.scale(hs, hs); let h = 48;
   let w1 = valorHud('coracao', vida, 0, L1, { bump:hb }) + gap; w1 += valorHud('moeda', ouro, w1, L1, { bump:cb, fill:'#ffd23f' });
@@ -2895,7 +2898,7 @@ function drawTodos(b, P, k) { const R5 = P.r || (P.r = { L:[...P.todos].sort((a,
 
 function drawScreen() {
   ctx.setTransform(UT); const t = UI.t, b = screenBox(); if (UI.screen === 'modos') { drawModos(b); return; } if (UI.screen === 'fases') { drawFases(b); return; }   /* têm fundo próprio */
-  drawCover(UI.screen === 'title' ? 'titulo' : FUNDO_K && IM[FUNDO_K] ? FUNDO_K : 'abertura', 1.03 + .02*Math.sin(t*.35)); if (UI.screen !== 'title' && UI.screen !== 'menu') dimAll(.42); ctx.setTransform(UT); sparks(t);
+  drawCover(UI.screen === 'title' || UI.screen === 'duelo' ? 'titulo' : FUNDO_K && IM[FUNDO_K] ? FUNDO_K : 'abertura', 1.03 + .02*Math.sin(t*.35)); if (UI.screen !== 'title' && UI.screen !== 'menu') dimAll(.42); ctx.setTransform(UT); sparks(t);
   if (UI.screen === 'title') {
     // abertura: a entrada animada do logo (logo.js). O quadro montado ocupa x 26..558 e y 68..589 de um quadro 600x600
     const e = Math.min(b.w / 620, (b.h - 70) / 525), ox = UW/2 - 292*e, oy = b.y + SP.sm - 68*e;
@@ -2907,6 +2910,7 @@ function drawScreen() {
       ctx.save(); ctx.globalAlpha = a*(.7 + .3*Math.sin(t*3.2)); dlabel('Toque para começar', R(b.x, b.y + b.h - 48, b.w, 48), 38, { box:b }); ctx.restore();
     if (IOS_DICA) { ctx.save(); ctx.globalAlpha = a; label('Tela cheia no iPhone: Compartilhar → Adicionar à Tela de Início', R(b.x, b.y + 6, b.w, 30), 20, { stroke:'#2a1a0e', fill:'#ffe08a', box:b }); ctx.restore(); } }
     return; }
+  if (UI.screen === 'duelo') { Desafio.chegada(b); return; }   // chegou por um link de desafio (desafio.js)
   if (UI.screen === 'menu') { drawSaguao(b); return; }   // saguão: menu principal vivo
   if (UI.screen === 'missoes') { drawMissoes(b); return; }
   if (UI.screen === 'fds') { drawFds(b); return; }
@@ -3302,13 +3306,13 @@ function drawRegra(bn) { ctx.save(); dimAll(.45); ctx.setTransform(UT); const b 
   vstack(b, [Scroll(w, L, SP.sm, 0, SP.lg)], SP.sm); ctx.restore(); }
 function drawPause() { if (!S.paused) return;
   ctx.save(); dimAll(.62); ctx.setTransform(UT); const b = screenBox();
-  const items = [['Continuar', () => { S.paused = false; }], ['Reiniciar', newGame], ['Configurações', () => ajustes('game')], ['Catálogo', () => abrirBestiario('game')], ['Menu', () => { S.paused = false; go('menu'); }]]
+  const items = [['Continuar', () => { S.paused = false; }], ['Reiniciar', S.duelo ? () => Desafio.joga(S.duelo) : newGame], ['Configurações', () => ajustes('game')], ['Catálogo', () => abrirBestiario('game')], S.duelo ? ['Sair do desafio', Desafio.sai] : ['Menu', () => { S.paused = false; go('menu'); }]]
       .map(([l, f], i) => ({ h:BH, draw: (r, box) => btn(l, R(r.x + (r.w - 280)/2, r.y, 280, BH), f, { group:'pausa', box, cor: i ? BT.madeira : BT.amarelo }) }));
   const bp = pausaLista(b) ? R(b.x, b.y, b.w - 300 - SP.lg, b.h) : b;   /* com a lista, os botões vão para a esquerda e sobra um vão */
   vstack(bp, [{ h:62, draw: r => dlabel('Pausado', r, 52, { box:b }) }, Scroll(380, items, SP.md)], SP.md);
   pausaMissoes(b); ctx.restore(); }
 // na pausa, as missões ao lado dos botões (só com tela larga), compactas: sem prêmio; completa = nome riscado e selo verde
-const pausaLista = b => b.w >= 900 && LARG() >= 700 && PROG.missoes().length;   /* celular pequeno: só os botões */
+const pausaLista = b => !S.duelo && b.w >= 900 && LARG() >= 700 && PROG.missoes().length;   /* celular pequeno: só os botões; no desafio por link as missões não contam */
 function pausaMissoes(b) { if (!pausaLista(b)) return; const L = PROG.missoes(), w = 340, rh = 95, x = b.x + b.w - w - 8, topo = b.y + (b.h - 454)/2 + 66, y = topo + (404 - L.length*(rh + SP.xs) + SP.xs)/2;   /* quatro missões: mesmo topo e mesma base do painel dos botões */
   L.forEach((m, i) => { const r = R(x, y + i*(rh + SP.xs), w, rh), cy = r.y + rh/2, ok = m.n >= m.max || m.pega, tx = 76, tw = w - tx - (ok ? 60 : 16);
     painel(r); ctx.save(); if (ok) ctx.globalAlpha *= .55; artMissao(m, r.x + 40 + segue(r, cy), cy, 44, true); ctx.restore();
@@ -3321,6 +3325,7 @@ function pausaMissoes(b) { if (!pausaLista(b)) return; const L = PROG.missoes(),
 function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall > CENA.fim + .4) { ctx.save(); ctx.setTransform(UT); ctx.globalAlpha = .55 + .35*Math.sin(S.time*4); txt('Toque para pular', UW/2, UH - 26, 20, { align:'center', fill:'#fff4d6' }); ctx.restore(); }
   if (!E || E.t < 0) return; const t = E.t, Tm = END_T;
   if (E.frase) { ctx.save(); ctx.setTransform(UT); fimFrase(E); ctx.restore(); return; }
+  if (E.duelo) { ctx.save(); ctx.setTransform(UT); Desafio.fim(E); ctx.restore(); return; }
   if (!E.won && !E.fd) { ctx.save(); ctx.setTransform(UT); fimDerrota(E); ctx.restore(); return; }
   ctx.save(); dimAll(.62*cl(t/.4)); ctx.setTransform(UT); const b = screenBox();
   const s = .8 + .2*backOut(cl(t/.45)); ctx.translate(UW/2, UH/2); ctx.scale(s, s); ctx.translate(-UW/2, -UH/2); ctx.globalAlpha = cl(t/.2);
@@ -3390,7 +3395,7 @@ function espelhoLados(im, escuro) { if (!(VR[0] < -.5) && !(VR[2] > W + .5)) ret
   if (L > .5) ctx.drawImage(D.L, (D.LWL - L)*sl, 0, (L + FL)*sl, D.L.height, -L, 0, L + FL, H);
   if (R > .5) ctx.drawImage(D.R, 0, 0, (R + FR)*sr, D.R.height, W - FR, 0, R + FR, H); }
 
-function draw() { DESENHANDO = true; try { desenha(); } finally { DESENHANDO = false; } }
+function draw() { DESENHANDO = true; try { desenha(); Desafio.desenhaRecado(); } finally { DESENHANDO = false; } }
 function desenha() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 'loja' ? CLOJA : null;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1c2418'; ctx.fillRect(0, 0, cv.width, cv.height);
   if (UI.screen !== 'game') { if (CAPA) soltaCapa();   /* fora da partida a neve não aparece: devolve a memória */ Cam.quadro(); drawScreen(); drawTour(); return; }
@@ -3641,7 +3646,7 @@ const GRUPOS = { torres:() => trazTorres(TIPOS), loja:() => Promise.all(Object.k
 const CHEFES = ['mula', 'boitata', 'curupira'], retratos = L => { L = L.filter(k => CHEFES.includes(k) || Bichos.vemEm(MAPA).includes(k)); for (const k of L) trazBicho(k, 1); return Promise.all([umaVez('minis', carregarMinis), Carga.pede(async () => { while (!L.every(k => temArte(k, 1))) await new Promise(ok => setTimeout(ok, 100)); })]); };
 const DA_TELA = { loja:['torres', 'loja'], bestiario:['catalogo', 'torres'], presente:['caixas'], modos:['modos'], fds:['modos', 'chefe'], fases:['bando'], montar:[], missoes:['missoes'], trilha:[], howto:['torres'] }, GRUPO_VEIO = new Set(), GRUPO_PED = {}, gruposDa = s => DA_TELA[s] || Object.keys(GRUPOS);
 function trazGrupo(g) { return GRUPO_PED[g] || (GRUPO_PED[g] = GRUPOS[g]().then(() => { GRUPO_VEIO.add(g); })); }
-function trazTela(s) { if (SEM_PARTIDA.has(s)) return;   /* o saguão já vem sozinho logo atrás da abertura */ if (!window.__PARTIDA) { codigoDaPartida.then(() => trazTela(s)); return; } if (s !== 'game' && !lutaOk()) { lutaVem.then(() => trazTela(s)); return; } if (s === 'game') { folhasDe(tiposOk()).forEach(k => IM[k] || trazArte(k)); if (!mapaOk()) trazArte(Acampamento.mapa()); } else gruposDa(s).forEach(trazGrupo); }
+function trazTela(s) { if (SEM_PARTIDA.has(s)) return;   /* o saguão já vem sozinho logo atrás da abertura */ if (!window.__PARTIDA) { codigoDaPartida.then(() => trazTela(s)); return; } if (s !== 'game' && !lutaOk()) { lutaVem.then(() => trazTela(s)); return; } if (s === 'game') { folhasDe(Desafio.torres() ?? tiposOk()).forEach(k => IM[k] || trazArte(k)); if (!mapaOk()) trazArte(Acampamento.mapa()); } else gruposDa(s).forEach(trazGrupo); }
 // tudo de uma vez (testes e ferramentas)
 const trazTudo = () => lutaVem.then(() => Promise.all([...Object.keys(GRUPOS).map(trazGrupo), ...Bichos.resto(), VEM_SACI && trazSaci(), ...CHEFES.map(trazChefe), ...daCarga().concat([...TARDE]).map(trazArte)])).then(() => Carga.libera('__RESTO'));
 // enquanto o corpo de um nível não chega, a torre usa o do nível 1; a proteção usa a peça comum
@@ -3657,8 +3662,8 @@ const monstros = [() => MAPA === 'campo' && Mapinguari.load('assets/mapinguari/'
 let lutaVem = Promise.resolve(); const trazLuta = () => TUDO_ANTES ? Promise.resolve() : Promise.all(folhasDe(tiposOk()).map(trazArte)).then(() => Promise.all([...monstros.map(Carga.pede), ...daCarga().filter(k => !adiavel(k)).map(trazArte)]));   // as folhas primeiro: quem já entrou está construindo
 const abre = () => { window.__READY = true; requestAnimationFrame(frame); Carga.some(); };
 // a abertura espera só o que ela mostra: o fundo, o logo e, por pouco tempo, as letras (só o "Toque para começar" as usa). O saguão vem logo atrás; quem toca antes vê o progresso. Quem volta direto para o saguão espera por ele
-const SO_TITULO = !SEM_PRESSA && !Bichos.TESTE && UI.screen === 'title', LETRAS_TITULO = 2000;   // ms
-const doTitulo = [() => load('titulo', ASSETS.titulo), () => Logo.load('assets/logo/'), () => Promise.race([Carga.letras(), new Promise(ok => setTimeout(ok, LETRAS_TITULO))])];
+const SO_TITULO = !SEM_PRESSA && !Bichos.TESTE && (UI.screen === 'title' || UI.screen === 'duelo'), LETRAS_TITULO = 2000;   // ms
+const doTitulo = [() => load('titulo', ASSETS.titulo), ...Desafio.mapa() ? [() => load('mini_' + MAPA, ASSETS['mini_' + MAPA])] : [], () => Logo.load('assets/logo/'), () => Promise.race([Carga.letras(), new Promise(ok => setTimeout(ok, LETRAS_TITULO))])];
 const doSaguao = [...[...SAGUAO].filter(k => k !== 'titulo').map(k => () => load(k, ASSETS[k])), () => carregarModos(SEM_PRESSA), () => { const d = modoAtual().des; return d && !arteDoDia(d) && carregarDesafio(); }];
 const codigoDaPartida = Carga.grupo(SO_TITULO ? doTitulo : [...doTitulo, ...doSaguao, Carga.letras])
   .then(() => { if (SO_TITULO) { abre(); return Carga.grupo(doSaguao).then(() => { Carga.letras().then(() => Carga.libera('__SAGUAO')); }); }   /* as letras seguram só a entrada no saguão: a partida já começa a descer */ window.__SAGUAO = true; })
@@ -3769,7 +3774,8 @@ const bestNovo = id => BEST_MON.has(id) && !!bestSave().n[id];
 const bestNovos = L => (L || BEST_TODOS).filter(e => bestNovo(e.id)).length;
 const BEST = { aba:'monstros', sel:{}, volta:'menu', toast:[], rola:0, rolaMax:0, fr:null, arr:null };   // rola: quanto a ficha da direita desceu
 // conhece algo novo: abre o verbete, põe o selo de novo e dá um aviso discreto (quieto: sem aviso)
-function bestVer(id, quieto) { const e = BEST_TODOS.find(x => x.id === id); if (!e) return false; const s = bestSave(); if (s.v[id]) return false;
+function bestVer(id, quieto) { if (S && S.duelo && !BEST_MON.has(id)) return false;   /* torre ou poder emprestado no desafio não abre o catálogo */
+  const e = BEST_TODOS.find(x => x.id === id); if (!e) return false; const s = bestSave(); if (s.v[id]) return false;
   s.v[id] = 1; if (BEST_MON.has(id)) { s.n[id] = 1; if (!quieto) BEST.toast.push({ e, t:0 }); } SAVE.set('bestiario', s); return true; }   // torre, arma e poder: só abre, em silêncio
 const limBest = v => Math.max(0, Math.min(BEST.rolaMax, v));
 function bestAbrir(id) { const s = bestSave(); if (BEST.sel[BEST.aba] !== id) BEST.rola = 0; BEST.sel[BEST.aba] = id; if (s.n[id]) { delete s.n[id]; SAVE.set('bestiario', s); } }
@@ -3788,7 +3794,7 @@ function trocaMissoes() { const m = SAVE.get('missoes', null); if (!m || !Array.
   SAVE.set('missoes', m); }
 trocaMissoes();
 // quem já tinha comprado antes do bestiário existir: abre o que já é seu, sem aviso
-for (const id in BEST_LOJA) if (lojaLv(id)) bestVer(BEST_LOJA[id], true);
+for (const id in BEST_LOJA) if (SAVE.get('loja', {})[id]) bestVer(BEST_LOJA[id], true);
 // monstro da onda que o jogador nunca viu: ganha a apresentação com a imagem
 const bestIntro = list => { for (const e of list) { const k = e.kind === 'filhote' ? 'aranha' : e.kind; if (BEST_INTRO[k] && !bestTem(k)) return k; } return null; };
 function abrirBestiario(de) { BEST.volta = de; BEST.retoma = false; const L = BEST_ABAS.find(a => a[1] === BEST.aba)[2], novo = BEST_ABAS.find(a => bestNovos(a[2]));
@@ -3973,6 +3979,7 @@ function bestCaminhos(e) { if (!e.tipo || !RUNA[e.tipo]) return []; const R4 = R
   return [...(c ? [`Nível 2: ${c.map(t => TT[t].nome).join(' ou ')}`] : []), `Nível 4: ${R4.A.nome} ou ${R4.B.nome}`]; }
 
 Bichos.registra({ KIND, TIER, GATE, GATE_AT, NOMES, PLURAL, ELEM, INTRO:BEST_INTRO, FICHAS:BEST_MONSTROS, ARMOR, MAPA, jogo:{ TOTAL, STOP, PULO, ESC_RECUO, at, hurt, velK, PASSO, SFX, golpe:GATE.golpe, tapa:(x, y, r) => habBtns().some(b => Math.hypot(b.x - x, b.y - y) < b.r + r) } });
+Desafio.abre();
 window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < n && UI.screen === 'game' && !S.end; i++) update(dt); }, K: { SPOTS, FECHADA, ARMA_SPOT, OBRA, TORRE_HP, PATH, limparCusto, consertoCusto, rangeOf, LVL, TIPOS }, ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused && !(S.banner && S.banner.hold)) { update(dt); ambiente(dt); } } somTela(); draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, GATE, PREMIO, ELEM, RUNA, RUNA_CUSTO, LVL, NIVEL5, ECON, custoTorre, custoSobe, consertoCusto, waveCounts: i => waveList(i).reduce((n, x) => (n[x.kind] = (n[x.kind] || 0) + 1, n), {}), menuBtns, portaoBtn, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
   hab: { usar: (k, x, y) => lancar(k, x, y), ouro: k => habOuro(k), pronta: k => habPronta(k), tocar: k => tocarHab(k), btns: () => habBtns(), HAB,
     nivel: (k, n) => { S.habNivel[k] = n; },

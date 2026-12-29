@@ -77,7 +77,7 @@ function monta(i, { gap, noite, ninho, nivel, vida }) { const Q = daqui0(), [b0,
   if (ninho) return G.flat();
   // especiais: a parte deles, mas nunca mais de 1 a cada 5 monstros (conta os comuns que ainda vão entrar) nem mais de dois tipos
   const nB = G.reduce((a, g) => a + g.length, 0), cabem = Math.max(1, Math.floor((nB + resta/custo(Q.comum, Q.preco))/6)); let ja = 0;
-  const tipos = esp.sort((a, b) => (b.onda === i) - (a.onda === i) || Math.random() - .5).slice(0, 2);
+  const vez = new Map(esp.map(x => [x, Math.random()])), tipos = esp.sort((a, b) => (b.onda === i) - (a.onda === i) || vez.get(a) - vez.get(b)).slice(0, 2);   // sorteia antes de ordenar: cada navegador compara numa ordem, e a mesma semente tem de dar a mesma onda em todos
   tipos.forEach((x, j) => { let b = B*x.parte*(CARA.especial[m] || 1), n = 0; const vaga = j < tipos.length - 1 ? cabem - Math.min(tipos[j + 1].max || 99, Math.floor(cabem/2)) : cabem - ja; while ((b > 0 || !n) && n < Math.min(x.max || 99, vaga)) { const g = []; b -= poe(g, x, .7); G.push(g); n++; ja++; } });
   const n = Math.max(3, Math.min(TETO_ONDA - nB - ja, Math.round(resta/custo(Q.comum, Q.preco)))); for (let j = 0; j < n; j++) L.push({ kind:Q.comum, gap });
   for (const g of G) L.splice(1 + Math.floor(Math.random()*L.length), 0, g);   // cada grupo entra inteiro num ponto da fila; o primeiro da onda é sempre um comum

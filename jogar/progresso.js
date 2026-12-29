@@ -92,7 +92,8 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   // as três do dia e, por último, a da semana (quando há uma que o jogador já pode cumprir)
   function missoes() { const m = dados(), L = m.lista.map(comTexto); if (m.sem && m.sem.id) L.push({ ...comTexto(m.sem), semana:true }); return L; }
   const todas = m => m.sem && m.sem.id ? [...m.lista, m.sem] : m.lista;
-  function soma(id, f) { const m = dados(); let feita = null;
+  function soma(id, f) { if (jogo()?.duelo) return;   /* desafio por link: torres e poderes emprestados não fazem missão, que paga */
+    const m = dados(); let feita = null;
     for (const x of todas(m)) if (x.id === id && !x.pega && x.n < x.max) { const n0 = x.n; x.n = Math.min(x.max, f(x.n)); if (x.n !== n0) { if (x.n >= x.max) feita = x; ultimo = { id, t:Date.now() }; if (J.progrediu) J.progrediu(id); } }
     SAVE.set('missoes', m); if (feita && J.completou) J.completou(comTexto(feita)); }
   let ultimo = null;
