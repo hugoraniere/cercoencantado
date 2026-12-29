@@ -33,6 +33,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     // monstro + torre ou efeito
     { id:'aranhasFogo',  mon:'aranha',  ic:'ic_fogo',   txt:n => `Queime ${n} aranhas no Campo`,                     n:{ f:5 },  ok:viu('aranha') },
     { id:'curandeiros',  mon:'cura',                    txt:n => `Derrote ${n} curandeiros`,                n:{ f:4 },  ok:viu('cura') },
+    { id:'caiporas',     mon:'caipora',                 txt:n => `Afaste ${n} caiporas no Campo`, n:{ f:3 },  ok:viu('caipora') },
     { id:'trollsGelo',                  ic:'ic_gelo',   txt:n => `Derrote ${n} monstros congelados`,          n:{ m:3 },  ok:torre('gelo') },
     { id:'gnomosRaiz',   mon:'gnomo',   ic:'ic_druida', txt:n => `Derrote ${n} gnomos presos na raiz`,      n:{ m:8 },  ok:e(torre('druida'), viu('gnomo')) },
     { id:'jabutiEscudo', mon:'jabuti',  ic:'ic_lanca',  txt:n => `Quebre ${n} escudos de jabuti`,           n:{ m:4 },  ok:viu('jabuti') },
@@ -101,6 +102,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   function morte(o) { const k = o.kind;
     if (k === 'aranha' && o.burn) ev('aranhasFogo');
     if (k === 'cura') ev('curandeiros');
+    if (k === 'caipora') ev('caiporas');
     if (o.lento) ev('trollsGelo');
     if (k === 'gnomo' && o.preso) ev('gnomosRaiz');
     if (k === 'saci') ev('sacis');

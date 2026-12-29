@@ -4,7 +4,7 @@
 // Desenho: uma figura por versão (assets/bichos/<lugar>.webp, feito por frentes/campanha-fases/bichos/atlas.py); o movimento é por código.
 // O sapo usa os poderes que já existem no jogo, só com o desenho novo.
 const Bichos = (() => {
-const LIBERADOS = ['aranha', 'sapo', 'corposeco', 'lobisomem', 'calango', 'ipupiara', 'capelobo'];   // para ligar um bicho: ponha o nome dele aqui e em QUEM_VEM, e mude o estado dele no elenco.json para no_jogo
+const LIBERADOS = ['aranha', 'sapo', 'corposeco', 'lobisomem', 'calango', 'ipupiara', 'capelobo', 'caipora'];   // para ligar um bicho: ponha o nome dele aqui e em QUEM_VEM, e mude o estado dele no elenco.json para no_jogo
 // ---- quem vem em cada mapa (docs/elenco-por-cenario.md): é o ÚNICO lugar que decide isso. Ondas, fases, modos, prévia, estreia, chefão e quem o Curupira chama saem daqui ----
 // Para pôr um monstro novo, acrescente uma linha em `vem` do mapa dele. Campos:
 //   onda: em qual ele estreia (0 é a 1ª), sempre com a apresentação; parte: que parte da vida da onda é dele; max: quantos cabem por onda; cada: só vem a cada tantas ondas depois da estreia
@@ -16,7 +16,8 @@ const LIBERADOS = ['aranha', 'sapo', 'corposeco', 'lobisomem', 'calango', 'ipupi
 const QUEM_VEM = {
   campo:{ comum:'mapinguari', preco:.95, chefe:'curupira', orca:[6, 2, 110, .45], duro:[7, .18], ninho:.55, vem:[
     { k:'aranha', papel:'bando', onda:2, parte:.36, preco:.75 },
-    { k:'capelobo', papel:'especial', onda:5, parte:.22, max:6, preco:1.1 } ] },   // depois: caipora (cura, max 1) e matinta (trava a torre, max 1, cada 3)
+    { k:'capelobo', papel:'especial', onda:5, parte:.22, max:6, preco:1.1 },
+    { k:'caipora', papel:'especial', onda:6, parte:.05, max:1, preco:2 } ] },   // cura quem está em volta, no lugar do curandeiro. Depois: matinta (trava a torre, max 1, cada 3)
   pantano:{ comum:'corposeco', preco:1, chefe:'boitata', orca:[3.4, 2.5, 120, .22], duro:[10, .25], vem:[
     { k:'sapo', papel:'bando', onda:2, parte:.36, preco:.55 },
     { k:'ipupiara', papel:'especial', onda:5, parte:.22, max:7, preco:1 } ] },
@@ -26,7 +27,7 @@ const QUEM_VEM = {
 const CARA = { bando:[1, 1.5, .6], especial:[1, 0, 1.3] };   // as ondas se alternam: misturada, cheia de bando (sem especial) e com mais especiais
 const MAIS_NOITE = 1.35, NINHO = i => (daqui0().ninho || .8)*Math.min(1, .45 + .15*i), TETO_ONDA = 75;   // bando a mais de noite; a regra Enxame usa esta parte da vida da onda, só com o bando (menos nas primeiras, quando há poucas torres); quantos monstros cabem numa onda
 const daqui0 = () => QUEM_VEM[J.MAPA], bandoDe = m => QUEM_VEM[m].vem.find(x => x.papel === 'bando').k, vemEm = m => [QUEM_VEM[m].comum, ...QUEM_VEM[m].vem.map(x => x.k)];
-const CHAVES = ['aranha', 'sapo', 'calango', 'lobisomem', 'corposeco', 'ipupiara', 'capelobo', 'carcara', 'tatu', 'bode', 'jacare', 'rasga', 'queixada'];
+const CHAVES = ['aranha', 'sapo', 'calango', 'lobisomem', 'corposeco', 'ipupiara', 'capelobo', 'caipora', 'carcara', 'tatu', 'bode', 'jacare', 'rasga', 'queixada'];
 const Q = new URLSearchParams(location.search), PEDE = Q.get('bichos'), PEDIDOS = PEDE === '1' ? CHAVES : (PEDE || '').split(',').filter(k => CHAVES.includes(k));
 const TESTE = PEDIDOS.length > 0, CAMPANHA = PEDE === '1', LIVRES = new Set([...LIBERADOS, ...PEDIDOS]), livre = kind => LIVRES.has(kind === 'filhote' ? 'aranha' : kind);   // CAMPANHA: as listas de monstros por fase são as novas
 const MAPA_DE = { sertao:'campo', pantano:'pantano', floresta:'campo' }, LUGARES = ['sertao', 'pantano', 'floresta'];
@@ -77,15 +78,17 @@ function monta(i, { gap, noite, ninho, nivel, vida }) { const Q = daqui0(), [b0,
   // especiais: a parte deles, mas nunca mais de 1 a cada 5 monstros (conta os comuns que ainda vão entrar) nem mais de dois tipos
   const nB = G.reduce((a, g) => a + g.length, 0), cabem = Math.max(1, Math.floor((nB + resta/custo(Q.comum, Q.preco))/6)); let ja = 0;
   const tipos = esp.sort((a, b) => (b.onda === i) - (a.onda === i) || Math.random() - .5).slice(0, 2);
-  tipos.forEach((x, j) => { let b = B*x.parte*(CARA.especial[m] || 1), n = 0; const vaga = j < tipos.length - 1 ? Math.ceil(cabem/2) : cabem - ja; while ((b > 0 || !n) && n < Math.min(x.max || 99, vaga)) { const g = []; b -= poe(g, x, .7); G.push(g); n++; ja++; } });
+  tipos.forEach((x, j) => { let b = B*x.parte*(CARA.especial[m] || 1), n = 0; const vaga = j < tipos.length - 1 ? cabem - Math.min(tipos[j + 1].max || 99, Math.floor(cabem/2)) : cabem - ja; while ((b > 0 || !n) && n < Math.min(x.max || 99, vaga)) { const g = []; b -= poe(g, x, .7); G.push(g); n++; ja++; } });
   const n = Math.max(3, Math.min(TETO_ONDA - nB - ja, Math.round(resta/custo(Q.comum, Q.preco)))); for (let j = 0; j < n; j++) L.push({ kind:Q.comum, gap });
   for (const g of G) L.splice(1 + Math.floor(Math.random()*L.length), 0, g);   // cada grupo entra inteiro num ponto da fila; o primeiro da onda é sempre um comum
   return L.flat(); }
 const duro = i => { const [a, q] = daqui0().duro || [0, 0]; return 1 + q*Math.max(0, i - a); };
 const listaMuda = () => true;   // computador.js pergunta: a gaveta conta quem vem mesmo na onda (waveList)
 const estreiaDe = i => (daqui0().vem.find(x => x.onda === i) || {}).k || null;   // quem estreia nesta onda (0 é a 1ª)
-const chama = j => { const V = daqui0().vem; return V[j % V.length].k; };   // quem o Curupira chama: os deste mapa
-function registra(jogo) { J = jogo; const { KIND, TIER, GATE, NOMES, PLURAL, ELEM, INTRO, MAPA } = J;
+const chama = j => { const V = daqui0().vem.filter(x => x.max !== 1); return V[j % V.length].k; };   // quem o Curupira chama: os deste mapa
+// monstros com arquivo próprio (window.NOVATOS): ficha, desenho e poder ficam lá
+const novatos = () => Object.keys(NOVATOS).filter(k => livre(k) && NOVATOS[k].MAPA === J.MAPA);
+function registra(jogo) { J = jogo; const { KIND, TIER, GATE, NOMES, PLURAL, ELEM, INTRO, MAPA } = J; for (const k of novatos()) NOVATOS[k].registra(J);
   for (const k in DE) { if (!livre(k) || !daqui(DE[k])) continue; const F = FICHA[k], R = REC[k], voo = JEITO[k].voo || 0, h = R[0][5] + voo;
     if (F) { KIND[k] = { hp:F.hp, speed:F.speed, h, gold:F.gold, voa:F.voa }; TIER[k] = { hp:[1, 1.5, 2.2], speed:[1, .9, .8] }; GATE.golpe[k] = F.golpe; NOMES[k] = F.nome; PLURAL[k] = F.pl; ELEM[k] = F.el; INTRO[k] = F.intro; }
     else { KIND[k].h = h; if (k === 'sapo') Object.assign(TIER[k], { hp:[1, 1.5, 2.2], speed:[1, .95, .9] }); }
@@ -116,8 +119,8 @@ async function trazSapo() { if (!window.Sapo) await REDE.script('sapo.js?v=6');
 async function trazCalango() { if (!window.Calango) await REDE.script('calango.js?v=7'); await Calango.load(pasta('calango')); cal = true; }
 async function trazLobo() { if (!window.Lobisomem) await REDE.script('lobisomem.js?v=11'); await Lobisomem.load(pasta('lobisomem')); }   // o monstro comum do Sertão: vem com a partida
 // monstros de ondas adiante: vêm atrás da partida já liberada, o mais leve primeiro, e só a onda que os traz espera (chegou). Do calango: a fuga sem rabo, o chapéu e o gibão
-const resto = () => [substitui('sapo') && trazSapo, substitui('aranha') && trazAranha, cal && (() => Calango.mais(pasta('calango')))].filter(Boolean);
-const chegou = (kind, tier) => kind === 'calango' ? !cal || Calango.tem(tier) : !substitui(kind) || (kind === 'sapo' ? sap : teia);
+const resto = () => [substitui('sapo') && trazSapo, substitui('aranha') && trazAranha, cal && (() => Calango.mais(pasta('calango'))), ...novatos().map(k => () => NOVATOS[k].load(pasta(k)))].filter(Boolean);
+const chegou = (kind, tier) => NOVATOS[kind] ? NOVATOS[kind].pronto : kind === 'calango' ? !cal || Calango.tem(tier) : !substitui(kind) || (kind === 'sapo' ? sap : teia);
 // os monstros do folclore deste mapa. No pântano o arquivo traz dois: quem não está liberado fica como no jogo de hoje
 async function trazFolc(dir) { const nome = J.MAPA === 'campo' ? 'Capelobo' : 'Folclore', arq = nome.toLowerCase(); if (!window[nome]) await REDE.script(`${arq}.js?v=11`);
   if (nome === 'Folclore' && typeof Reacoes === 'undefined') await REDE.script('reacoes.js?v=3');

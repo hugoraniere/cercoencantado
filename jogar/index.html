@@ -77,9 +77,10 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="fogo.js?v=4"></script>
 <script src="ambiente.js?v=11"></script>
 <script src="som.js?v=7"></script>
-<script src="progresso.js?v=22"></script>
+<script src="progresso.js?v=23"></script>
 <script src="pantano.js?v=15"></script>
-<script src="bichos.js?v=47"></script>
+<script src="caipora.js?v=6"></script>
+<script src="bichos.js?v=48"></script>
 <script src="mapas.js?v=30"></script>
 <script src="loja.js?v=8"></script>
 <script src="modos.js?v=11"></script>
@@ -139,7 +140,7 @@ const PREMIO = { vencida:25, perfeita:45, porOnda:3 };   // o prêmio cresce um 
 // os inimigos: vida e ouro relativos ao troll da onda (o ouro conta só a onda e o tamanho, não a vida de chefão); h = altura no mundo (barra de vida e mira)
 // o monstro comum do mapa (quem vem em cada mapa: QUEM_VEM, em bichos.js)
 const COMUM = Bichos.QUEM_VEM[MAPA].comum, GRANDE = k => k === 'troll' || k === 'mapinguari' || k === 'lobisomem';
-const doFolclore = k => k === 'mapinguari' ? Mapinguari : k === 'lobisomem' ? Lobisomem : null;   // monstro com desenho próprio que freia antes da porta (o Lobisomem, só com a chave dele ligada em bichos.js)
+const doFolclore = k => k === 'mapinguari' ? Mapinguari : k === 'lobisomem' ? Lobisomem : NOVATOS[k] || null;   // monstro com desenho próprio que freia antes da porta (o Lobisomem, só com a chave dele ligada em bichos.js)
 const KIND = { troll:{ hp:1, speed:1, h:75, gold:1 }, mapinguari:{ hp:1, speed:1, h:75, topo:84, gold:1 }, aranha:{ hp:.42, speed:1.75, h:30, gold:.5 }, filhote:{ hp:.14, speed:2.1, h:18, gold:0 }, gnomo:{ hp:.38, speed:1.1, h:48, gold:.5 },
   cura:{ hp:.7, speed:.9, h:48, gold:1.2 },               // curandeiro: cura os monstros em volta; quase sempre 1 por onda
   dragao:{ hp:7, speed:.62, h:130, gold:2.5, voa:true },   // dragão: voa por cima da estrada e queima as torres
@@ -836,6 +837,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
     if (tr.kind === 'mula' && alive(tr)) { mulaRecuo(tr, dt); mulaGalope(tr); }
     if (tr.kind === 'mula' && S.mode !== 'lost' && alive(tr) && mulaExplode(tr, dt)) continue;   // parada: avisando ou batendo no chão; morta, o aviso acaba ali e ela cai na hora
     tr.t += dt*(tr.state === 'atk' ? velK(tr) : 1);
+    if (NOVATOS[tr.kind] && NOVATOS[tr.kind].passo(tr, dt, S)) continue;   // monstro com arquivo próprio (Caipora): o poder fica lá
     if (Bichos.F && Bichos.F.passo(tr, dt, S)) continue;   // corpo no chão, mergulho na lagoa (folclore.js)
     if (Bichos.nascendo(tr, dt, S)) continue;   // filhote saltando das costas da aranha
     if (tr.state === 'walk') {
@@ -1027,8 +1029,8 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
   S.gateHit = Math.max(0, S.gateHit - dt);
   // arqueiros da muralha: atiram de leve em quem está batendo no portão (um troll sozinho não derruba o castelo)
   if (S.mode === 'wave' && S.gateFall < 0 && (S.arrowCd = (S.arrowCd || 0) - dt) <= 0) { const alvo = S.trolls.find(t => t.state === 'atk');
-    if (alvo) { S.arrowCd = GATE.flecha.cd; const [x, y] = onde(alvo); const q = S.arqueiro = ((S.arqueiro || 0) + 1) % ARQUEIROS.length, [ax, ay] = ARQUEIROS[q]; S.arcoT = S.arcoT || [0, 0]; S.arcoT[q] = .35; S.arcoAlvo = [x, y];
-      S.fx.push({ kind:'flecha', x0:ax + 6, y0:ay - 24, x1:x, y1:y - hgt(alvo)*.5, t:0 }); SFX.play('besta', { gap:.1, vol:.6 });
+    if (alvo) { S.arrowCd = GATE.flecha.cd; const [x, y] = onde(alvo), [mx, my] = NOVATOS[alvo.kind]?.mira?.(alvo) || [0, -hgt(alvo)*.5]; const q = S.arqueiro = ((S.arqueiro || 0) + 1) % ARQUEIROS.length, [ax, ay] = ARQUEIROS[q]; S.arcoT = S.arcoT || [0, 0]; S.arcoT[q] = .35; S.arcoAlvo = [x, y];
+      S.fx.push({ kind:'flecha', x0:ax + 6, y0:ay - 24, x1:x + mx, y1:y + my, t:0 }); SFX.play('besta', { gap:.1, vol:.6 });
       alvo.arrowHit = .18; alvo.arrowDmg = Math.max(6, GATE.flecha.parte*alvo.max*(KIND[alvo.kind].chefe ? .12 : 1)); } }
   for (const t of S.trolls) if (t.arrowHit > 0 && (t.arrowHit -= dt) <= 0 && alive(t)) { const [x, y] = onde(t); hurt(t, t.arrowDmg, x, y - hgt(t)*.5, 'flecha'); }
   if (S.gateFall < 0 && S.mode === 'wave' && S.queue === 0 && S.trolls.length === 0) {
@@ -1478,7 +1480,7 @@ function preparaClaros() { celN = 0; const L = CLARAO.lado, base = WT; let q = 1
     g.save(); g.beginPath(); g.rect(c.x, c.y, c.n, c.n); g.clip(); WT = new DOMMatrix([q, 0, 0, q, c.x - c.bx*q, c.y - c.by*q]).multiply(base); corpoMonstro(c.tr); g.restore(); }
   ctx = tela; WT = base; Sombra.muda(muda0); soCorpo = false;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = CLARAO.cor; g.fillRect(0, 0, L, fundo);
-  g.globalCompositeOperation = 'source-atop'; for (let i = 0; i < celN; i++) { const c = CELULAS[i]; const cor = Bichos.luz(c.tr) || (quasePreto(c.tr) ? CLARAO.corPreto : c.tr.kind === 'saci' ? CLARAO.corSaci : null); if (cor) { g.fillStyle = cor; g.fillRect(c.x, c.y, c.n, c.n); } } g.globalCompositeOperation = 'source-over'; }
+  g.globalCompositeOperation = 'source-atop'; for (let i = 0; i < celN; i++) { const c = CELULAS[i]; const cor = Bichos.luz(c.tr) || NOVATOS[c.tr.kind]?.LUZ || (quasePreto(c.tr) ? CLARAO.corPreto : c.tr.kind === 'saci' ? CLARAO.corSaci : null); if (cor) { g.fillStyle = cor; g.fillRect(c.x, c.y, c.n, c.n); } } g.globalCompositeOperation = 'source-over'; }
 function drawEnemy(tr, ghost) { corpoMonstro(tr, ghost); const k = celN && claro(tr); if (!k) return;
   for (let i = 0; i < celN; i++) { const c = CELULAS[i]; if (c.tr !== tr) continue;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const a = k*(ghost ?? 1), lado = c.n/c.q, bx = c.bx + WT.e - c.e, by = c.by + WT.f - c.f;   // quem é desenhado fora do lugar (o pulinho do raio move o WT) leva a luz junto
@@ -1602,7 +1604,7 @@ const DES = [0, 0, 0, 1, 0, 0, 0];
 function corpoDes(tr) { const p = posDes(tr), k = tr.kind, atk = tr.state === 'atk' && GATE.golpe[k] ? (tr.t % GATE.golpe[k][1])/GATE.golpe[k][1] : null; let x = p[0], y = p[1], alto = festa(tr); DES[3] = 1; DES[4] = DES[5] = DES[6] = 0;
   const soma = d => { if (!d || d[1] === undefined) return;   /* só vale a lista [x, y, alto, est, incl, eixo, funda] */ x += d[0]; y += d[1]; alto += d[2] || 0; DES[3] = d[3] ?? 1; DES[4] = d[4] || 0; DES[5] = d[5] || 0; DES[6] = d[6] || 0; };
   if (Bichos.folc(k) || Bichos.tem(k)) { if (Bichos.pose) soma(Bichos.pose(tr, atk)); else if (tr.corpo) { x += tr.corpo[0]; alto -= tr.corpo[1]; } }   // tr.corpo (bichos.js): quanto o último desenho saiu do lugar, no pulo ou na investida
-  else if (k === 'mapinguari') x += Mapinguari.desloca(tr);
+  else if (k === 'mapinguari') x += Mapinguari.desloca(tr); else if (NOVATOS[k]) soma(NOVATOS[k].pose(tr));
   else if (k === 'saci') soma(Inimigos.saciDes(tr.walk*.55, atk, tr.view, atk == null ? 0 : (tr.queda || 0)*(1 - cl(tr.t/.14)**2)));
   else if (k === 'jabuti') soma(Inimigos.jabutiInveste(atk, tr.ang, tr.tier));
   else if (k === 'aranha' || k === 'filhote') soma(Inimigos.aranhaBote(atk, tr.ang, tr.tier, k === 'filhote' ? .55 : 1));
@@ -1614,7 +1616,7 @@ const vistaPant = tr => tr.state === 'atk' ? 'right' : tr.pulo > 0 && tr._vPulo 
 // a vista que está sendo desenhada: [nome em corpos.js, lado]; e a virada: [segundos, quanto o corpo estreita]
 const VIRADA = { chefe:[.28, .25], cobra:[0, 0] /* sem tempo de virada: troca no mesmo quadro que o desenho */, pantano:[.24, .3], dragao:[.24, .35], gira:[GIRA.t, GIRA.aperto], seca:[.1, 0] }, VD = ['right', 1];
 const V_MULA = ['front', 'qfront', 'right', 'qback', 'back'];
-function vistaDes(tr) { const k = tr.kind; if (k === 'mapinguari') return Mapinguari.vistaDe(tr);
+function vistaDes(tr) { const k = tr.kind; if (k === 'mapinguari') return Mapinguari.vistaDe(tr); if (NOVATOS[k]) return NOVATOS[k].vistaDe(tr);
   if (k === 'mula' && tr.rumo && tr.rumo.v != null) { VD[0] = V_MULA[Math.round(tr.rumo.v/2)]; VD[1] = tr.rumo.a < 0 ? -1 : 1; return VD; }   // a Mula vira pelo ângulo da estrada e, no portão, fica de costas para ele: vale a vista que ela desenhou
   if (k === 'boitata') { const q = Chefoes.vistaDaCobra(tr); if (q) { VD[0] = q[0]; VD[1] = q[1]; return VD; } }   // ela também vira pelo ângulo da estrada
   if (tr.state === 'atk' && (k === 'lobisomem' || Bichos.tem(k) && (k === 'aranha' || k === 'filhote'))) { const a = tr.ang || 0; VD[0] = k !== 'lobisomem' && Math.sin(a) > .5 ? 'qfront' : 'qback'; VD[1] = k !== 'lobisomem' && Math.cos(a) < -.2 ? -1 : 1; return VD; }   // batendo, eles encaram a madeira, quase de costas para nós
@@ -1811,7 +1813,7 @@ function drawFx(f) { ctx.save(); ctx.setTransform(WT);
         ctx.fillStyle = j ? `rgba(${c},.8)` : `rgb(${c})`; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.beginPath(); for (let m = 0; m < 8; m++) { const aa = m*Math.PI/4 + u*6, rr = m % 2 ? r*.4 : r*1.2; ctx.lineTo(qx + Math.cos(aa)*rr, qy + Math.sin(aa)*rr); } ctx.closePath(); ctx.fill(); if (!j) ctx.stroke(); } }
     else { const b = (k - 1/1.5)/(1 - 1/1.5); ctx.globalAlpha = 1 - b; ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = 3*(1 - b) + 1; ctx.beginPath(); ctx.arc(f.x1, f.y1, 6 + 18*b, 0, 7); ctx.stroke(); }   // estouro
     ctx.globalAlpha = 1; }
-  if (f.kind === 'cura') { const k = f.t/.8, rx = f.r*ease(Math.min(1, k*1.6)), ry = rx/2.3, a = 1 - Math.max(0, (k - .55)/.45);   // o anel fica no chão (drawChaoHab); aqui, só os brilhos
+  if (f.kind === 'cura') { const k = f.t/.8, rx = f.r*Math.max(f.abre || 0, ease(Math.min(1, k*1.6))), ry = rx/2.3, a = 1 - Math.max(0, (k - .55)/.45);   // o anel fica no chão (drawChaoHab); aqui, só os brilhos
     for (let i = 0; i < 10; i++) { const q = i/10*Math.PI*2 + k*2, px = f.x + Math.cos(q)*rx, py = f.y + 4 + Math.sin(q)*ry - 30*k*(.5 + (i % 3)/3);   // brilhos subindo do anel
       ctx.globalAlpha = a; ctx.fillStyle = '#fff6c0'; ctx.beginPath(); ctx.moveTo(px, py - 5); ctx.lineTo(px + 2, py); ctx.lineTo(px, py + 5); ctx.lineTo(px - 2, py); ctx.fill(); } }
   if (f.kind === 'fio') { const k = f.t/.5; ctx.globalAlpha = 1 - k*k; ctx.lineCap = 'round';   // fio dourado do cristal do curandeiro até quem ele cura
@@ -2135,7 +2137,7 @@ function drawChaoHab() { ctx.save(); ctx.setTransform(WT);
       ctx.globalAlpha = (1 - pk)*.9; hSpr('g_poeira', f.x, f.y, f.r*(1.4 + 1.6*pk), .5, .6); ctx.globalAlpha = (1 - pk)*.8; ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 6*(1 - pk) + 1; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r*(.3 + .9*ease(pk)), f.r*(.3 + .9*ease(pk))*.55, 0, 0, 7); ctx.stroke(); }
     if (f.kind === 'escudo') { const k = f.t/.7, c = { 1:'127,230,255', 2:'255,210,90', 3:'215,140,255' }[f.tier || 1]; ctx.globalAlpha = .5*(1 - k); ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = 2*(1 - k) + .8;   // brilho curto de lançar o feitiço (não é escudo no próprio jabuti)
       ctx.beginPath(); ctx.ellipse(f.x, f.y - 6, 18 + 10*ease(k), (18 + 10*ease(k))*.4, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
-    if (f.kind === 'cura') { const k = f.t/.8, e = ease(Math.min(1, k*1.6)), rx = f.r*e, ry = rx/2.3, a = 1 - Math.max(0, (k - .55)/.45);   // anel dourado no chão, com contorno
+    if (f.kind === 'cura') { const k = f.t/.8, e = Math.max(f.abre || 0, ease(Math.min(1, k*1.6))), rx = f.r*e, ry = rx/2.3, a = 1 - Math.max(0, (k - .55)/.45);   // anel dourado no chão, com contorno
       ctx.globalAlpha = .22*a; ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, rx, ry, 0, 0, 7); ctx.fill();
       ctx.globalAlpha = .9*a; ctx.lineWidth = 7; ctx.strokeStyle = '#5a3a08'; ctx.stroke(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffd84a'; ctx.stroke(); }
     if (f.kind === 'terremoto') { const k = f.t, im = IM.h_b_cobra, v = ease(cl((k - .05)/.55))*(1 - ease(cl((k - 1.7)/.45)));   /* a cobra sai do buraco atrás dos monstros */
@@ -3626,6 +3628,7 @@ const BEST_MONSTROS = [
   { id:'mapinguari', nome:'Mapinguari', frase:'Anda pesado pela mata, com um olho só e uma boca na barriga.', forte:'Muita vida; alguns são maiores e mais fortes.', fraco:'Lento: o fogo pega o bando inteiro.', usa:['fogo'] },
   { id:'aranha', nome:'Aranha', frase:'Tece teias nas trilhas da mata, à noite.', forte:'Rápida, com os filhotes nas costas: quando cai, eles correm. Desvia das flechas.', fraco:'Frágil. O fogo queima as teias.', usa:['fogo'] },
   { id:'capelobo', nome:'Capelobo', frase:'Focinho de tamanduá e unhas compridas: vive na mata fechada.', forte:'Cava e segue por baixo da terra, onde os tiros não pegam.', fraco:'Ao sair, a barriga leva dano dobrado. A raiz o prende.', usa:['druida'] },
+  { id:'caipora', nome:'Caipora', frase:'Menino que protege os bichos da mata.', forte:'Bate o cajado no chão e cura quem está ferido em volta.', fraco:'Frágil: derrube-o primeiro.', usa:['mira'] },
   { id:'corposeco', nome:'Corpo-seco', frase:'Nem o céu nem a terra quiseram o corpo dele.', forte:'Cai e volta com metade da vida. Caiu? Toque nele e segure.', fraco:'O fogo o vira em cinza. Resiste ao veneno.', usa:['fogo'] },
   { id:'sapo', nome:'Sapo-cururu', frase:'Canta na beira do brejo e pula mais longe do que parece.', forte:'No pulo longo, passa por cima dos tiros. Resiste ao veneno.', fraco:'O gelo o deixa pesado.', usa:['gelo'] },
   { id:'ipupiara', nome:'Ipupiara', frase:'Homem-peixe que mora no fundo da água.', forte:'Mergulha na lagoa e sai do outro lado. As bolhas avisam onde.', fraco:'O tiro do atirador o derruba. Resiste ao veneno.', usa:['mago'] },
