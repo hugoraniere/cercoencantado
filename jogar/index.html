@@ -70,10 +70,10 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="mapinguari.js?v=10"></script>
 <script src="troll.js?v=15"></script>
 <script src="poeira.js?v=5"></script>
-<script src="inimigos.js?v=59"></script>
-<script src="corpos.js?v=5"></script>
+<script src="inimigos.js?v=60"></script>
+<script src="corpos.js?v=9"></script>
 <script src="estados.js?v=6"></script>
-<script src="chefoes.js?v=64"></script>
+<script src="chefoes.js?v=71"></script>
 <script src="fogo.js?v=6"></script>
 <script src="ambiente.js?v=11"></script>
 <script src="som.js?v=7"></script>
@@ -804,7 +804,7 @@ const alive = tr => tr.state === 'walk' || tr.state === 'cast' || tr.state === '
 const noGelo = tr => !!(Bichos.F && Bichos.F.nadando && Bichos.F.nadando(tr));   // Ipupiara nadando: só o gelo o alcança (folclore.js)
 const firme = tr => !!(tr.nasce && tr.nasce.ar || Bichos.F && Bichos.F.firme && Bichos.F.firme(tr));   // dentro do próprio buraco (capelobo.js) ou no ar, saltando da mãe (bichos.js): o vendaval não arrasta
 let DESENHANDO = false;   // o recuo do mapinguari e da mula na porta vale só no desenho: mira, área e alcance contam o mesmo lugar do troll
-const recuoDes = tr => doFolclore(tr.kind) ? tr.state === 'die' ? tr.recD || 0 : tr.recD = doFolclore(tr.kind).recuo(tr) :   /* quem morre no meio da estrada cai onde estava: o recuo do portão não liga ali */ tr.kind === 'mula' ? tr.rec || 0 : 0;
+const recuoDes = tr => doFolclore(tr.kind) ? tr.state === 'die' ? tr.recD || 0 : tr.recD = doFolclore(tr.kind).recuo(tr) :   /* quem morre no meio da estrada cai onde estava: o recuo do portão não liga ali */ tr.kind === 'mula' ? tr.rec || 0 : tr.kind === 'boitata' ? Chefoes.recua(tr, GATE.golpe.boitata[1], tr.stop - (S.escPortao > 0 ? ESC_RECUO : 0) - tr.d, S.escPortao > 0, S.time) : 0;
 const saiu = (tr, p) => tr.desvio ? [p[0] + tr.desvio[0], p[1] + tr.desvio[1]] : p;   // a Caipora sai da fila para curar
 const onde = tr => tr.fora || saiu(tr, at(tr.d - (DESENHANDO ? recuoDes(tr) : 0)));   // lugar do monstro no mapa: na estrada ou, no teste da Campanha, fora dela (folclore.js)
 function hurt(tr, dmg, x, y, src) { if (Bichos.F && Bichos.F.fora(tr) && src !== 'dedo') return;   /* corpo no chão ou monstro debaixo d'água (folclore.js) */
@@ -1570,14 +1570,13 @@ function drawTroll(tr, ghost) {
 // quem anda aos saltos só avança no ar: o desenho corre um pouco atrás ou à frente do ponto real (d), que segue em velocidade constante
 const VIRA_CHEFE = .3;   // s: espera entre duas vistas do chefão (maior que o giro, GIRO.t em chefoes.js)
 const saciP = tr => ((tr.walk*.55) % 1 + 1) % 1, PASSO = 202*TROLL_K;
-function deslSalto(tr) { if (doFolclore(tr.kind) || tr.kind === 'mula') return -recuoDes(tr); const q = Bichos.desloca(tr, PULO.dura, PULO.dist, velK(tr)); if (q != null) return q; if (!(tr.saltoK > 0)) return 0; if (tr.kind === 'saci') { const p = saciP(tr); return tr.saltoK*PASSO/.55*(Inimigos.saciAnda(p) - p); }
+function deslSalto(tr) { if (doFolclore(tr.kind) || tr.kind === 'mula' || tr.kind === 'boitata') return -recuoDes(tr); const q = Bichos.desloca(tr, PULO.dura, PULO.dist, velK(tr)); if (q != null) return q; if (!(tr.saltoK > 0)) return 0; if (tr.kind === 'saci') { const p = saciP(tr); return tr.saltoK*PASSO/.55*(Inimigos.saciAnda(p) - p); }
   const p = Pantano.sapoCiclo(tr.walk); return tr.saltoK*PASSO/.62*(Pantano.sapoAnda(p) - p + .28); }   // .28: centra o vaivém do sapo no ponto real
 const topoDes = tr => hgt(tr)*(KIND[tr.kind].topo || KIND[tr.kind].h)/KIND[tr.kind].h + Bichos.sobe(tr);   // até onde o desenho sobe (a chama da mula passa do corpo): barra de vida e gelo
 const posDes = tr => { const p = tr.fora || saiu(tr, at(tr.d + deslSalto(tr))); return tr.tonto > 0 && alive(tr) ? [p[0] + 7*Math.sin(S.time*10), ...p.slice(1)] : p; };   // tonto balança   // onde o corpo aparece (barra, escudo e efeitos presos nele)
 function drawFolclore(tr, ghost) {
   const [x, y0] = onde(tr), salto = festa(tr); ghost = (ghost ?? 1)*sumir(tr); if (ghost <= 0) return;
   doFolclore(tr.kind).draw(ctx, WT, { tr, x, y:y0 - salto, salto, T:S.time, alpha:ghost, parado:S.mode === 'lost' && S.gateFall < CENA.entra }); }
-const rumoCobra = (o, tr) => { o.ang = tr.ang; o.chega = tr.state === 'walk' && tr.d > tr.stop - 30; return o; };
 function corpoMonstro(tr, ghost) { if (tr.kind === 'troll') return drawTroll(tr, ghost); if (doFolclore(tr.kind)) return drawFolclore(tr, ghost);
   ghost = (ghost ?? 1)*sumir(tr); if (ghost <= 0) return;
   const [x, y0] = posDes(tr), salto = festa(tr), y = y0 - salto, o = { x, y, salto, tier: tr.tier, lt: S.mode === 'lost' && tr.state === 'walk' && S.gateFall < CENA.entra ? 0 : tr.walk };
@@ -1595,7 +1594,6 @@ function corpoMonstro(tr, ghost) { if (tr.kind === 'troll') return drawTroll(tr,
     if (tr.state === 'caido') { o.caido = Math.max(0, tr.t)/CAIDO.dura; o.dura = CAIDO.dura; } if (tr.state === 'levanta') o.levanta = tr.t/CAIDO.levanta; if (tr.pulo > 0) o.pulo = 1 - tr.pulo/PULO.dura;
     if (tr.state === 'atk') { const per = GATE.golpe[tr.kind][1]; o.atk = (tr.t % per)/per; } Pantano.draw(ctx, WT, o); }
   else if (KIND[tr.kind].chefe) { o.kind = tr.kind; o.ref = tr; o.tempo = S.time; o.vivo = tr.vivo || 0; o.view = tr.view; o.corre = tr.corre > 0 ? 1 : 0; o.k = 1 + .08*(chefeK(S.wave) - 1);
-    if (tr.kind === 'boitata') rumoCobra(o, tr);   /* vira seguindo a estrada */
     if (tr.kind === 'mula') { o.nivel = mulaNivel(tr); o.pulos = tr.pulos || 0; o.lt = tr.walk - (tr.rec || 0)/(202*TROLL_K); o.carga = tr.carga || 0; o.apagada = tr.fria > 0; o.ang = tr.ang; o.raio = soCorpo ? 0 : FOGO_MULA.raio; /* as brasas do aviso não acendem com o corpo */ o.raioY = FOGO_MULA.raio/ALCANCE_Y; o.teto = tr.teto; if (tr.baque > 0) o.baque = FOGO_MULA.baque - tr.baque; else if (tr.aviso > 0) o.aviso = 1 - tr.aviso/FOGO_MULA.aviso; }
     if (tr.state === 'atk') { const per = GATE.golpe[tr.kind][1]; o.atk = (tr.t % per)/per; } Chefoes.chefe(ctx, WT, o); }
   else if (tr.kind === 'dragao') { o.ang = tr.ang; if (tr.state === 'die') o.view = tr.dv = tr.dv || (tr.mira ? tr.mira.nm === 'right' ? tr.mira.mir > 0 ? 'right' : 'left' : tr.mira.nm + (tr.mira.mir > 0 ? '_r' : '_l') : Inimigos.drVista(tr.ang)); /* cai sem virar */ else { const q = dragaoO(tr); o.lt = q.lt; o.mira = q.mira; o.sopro = q.sopro; o.ref = tr; o.tempo = S.time; } Inimigos.dragao(ctx, WT, o); }
@@ -1619,12 +1617,11 @@ function corpoDes(tr) { const p = posDes(tr), k = tr.kind, atk = tr.state === 'a
   DES[0] = x; DES[1] = y; DES[2] = alto; return DES; }
 const vistaPant = tr => tr.state === 'atk' ? 'right' : tr.pulo > 0 && tr._vPulo || tr.view;
 // a vista que está sendo desenhada: [nome em corpos.js, lado]; e a virada: [segundos, quanto o corpo estreita]
-const VIRADA = { chefe:[.28, .25], cobra:[0, 0] /* sem tempo de virada: troca no mesmo quadro que o desenho */, pantano:[.24, .3], dragao:[.24, .35], gira:[GIRA.t, GIRA.aperto], seca:[.1, 0] }, VD = ['right', 1];
+const VIRADA = { chefe:[.28, .25], pantano:[.24, .3], dragao:[.24, .35], gira:[GIRA.t, GIRA.aperto], seca:[.1, 0] }, VD = ['right', 1];
 const V_MULA = ['front', 'qfront', 'right', 'qback', 'back'];
 function vistaDes(tr) { const k = tr.kind; if (k === 'mapinguari') return Mapinguari.vistaDe(tr); if (NOVATOS[k]) return NOVATOS[k].vistaDe(tr);
   if (k === 'mula' && tr.rumo && tr.rumo.v != null) { VD[0] = V_MULA[Math.round(tr.rumo.v/2)]; VD[1] = tr.rumo.a < 0 ? -1 : 1; return VD; }   // a Mula vira pelo ângulo da estrada e, no portão, fica de costas para ele: vale a vista que ela desenhou
-  if (tr.visto) { VD[0] = tr.visto[0]; VD[1] = tr.visto[1]; return VD; }   // Aranha, filhote e Capelobo viram por desenhos: vale a vista que está na tela (Inimigos.giro)
-  if (k === 'boitata') { const q = Chefoes.vistaDaCobra(tr); if (q) { VD[0] = q[0]; VD[1] = q[1]; return VD; } }   // ela também vira pelo ângulo da estrada
+  if (tr.visto) { VD[0] = tr.visto[0]; VD[1] = tr.visto[1]; return VD; }   // Aranha, filhote, Capelobo e Boitatá viram por desenhos: vale a vista que está na tela (Inimigos.giro)
   if (tr.state === 'atk' && (k === 'lobisomem' || Bichos.tem(k) && (k === 'aranha' || k === 'filhote'))) { const a = tr.ang || 0; VD[0] = k !== 'lobisomem' && Math.sin(a) > .5 ? 'qfront' : 'qback'; VD[1] = k !== 'lobisomem' && Math.cos(a) < -.2 ? -1 : 1; return VD; }   // batendo, eles encaram a madeira, quase de costas para nós
   if (k === 'dragao') { const q = Inimigos.dragaoPose(dragaoO(tr)); VD[0] = typeof q.fr === 'string' ? 's_' + q.nm : q.nm; VD[1] = q.mir; return VD; }
   const v = Pantano.KINDS.has(k) || Bichos.tem(k) ? vistaPant(tr) : tr.view || 'right', n = v.replace(/_[lr]$/, ''); VD[0] = n === 'left' ? 'right' : k === 'boitata' && tr.state === 'atk' && /back/.test(n) ? 'right' : n; VD[1] = v === 'left' || /_l$/.test(v) ? -1 : 1; const bate = tr.state === 'atk' && GATE.golpe[k] ? (tr.t % GATE.golpe[k][1])/GATE.golpe[k][1] : null;
@@ -1635,11 +1632,10 @@ function vistaDes(tr) { const k = tr.kind; if (k === 'mapinguari') return Maping
 // fogo, gelo, lento e veneno presos ao corpo (estados.js). Um pedido por quadro: tras, gelado e frente usam o mesmo
 const FXC = new WeakMap(), friozinho = tr => tr.lentoT > 0 && !tr.semGelo, ligado = tr => tr.burn > 0 || tr.gelo > 0 || friozinho(tr) || tr.venT > 0 || tr.corroi > 0;   // semGelo: óleo, chão rachado e areia do tempo deixam lento sem gelo no pé
 function corpoDe(tr) { let i = FXC.get(tr); if (!i) { if (!ligado(tr)) return null; FXC.set(tr, i = { q:-1 }); } if (i.q === QUADRO_FX && i.e !== undefined) return i.e;
-  const k = tr.kind, vivo = alive(tr) && S.mode !== 'lost' && tr.state !== 'caido' && tr.state !== 'levanta'; if (k === 'boitata' && vivo) { const per = GATE.golpe.boitata[1]; Chefoes.forma(rumoCobra({ kind:k, ref:tr, tempo:S.time, vivo:tr.vivo || 0, view:tr.view, lt:tr.walk, k:1 + .08*(chefeK(S.wave) - 1), atk:tr.state === 'atk' ? (tr.t % per)/per : null }, tr)); }
+  const k = tr.kind, vivo = alive(tr) && S.mode !== 'lost' && tr.state !== 'caido' && tr.state !== 'levanta';
   const [x, y, alto, est, incl, eixo, funda] = corpoDes(tr), v = vistaDes(tr), n = i.troca = i.troca === i.a ? i.b || (i.b = {}) : i.a || (i.a = {});
   n.nome = Bichos.tem(k) || Bichos.folc(k) ? k === 'sapo' && tr.tier > 1 ? 'b_sapo2' : 'b_' + k : k; n.vista = v[0]; n.mir = v[1]; n.x = x; n.y = y; n.alto = alto; n.u = hgt(tr); n.est = est; n.incl = incl; n.eixo = eixo/n.u; n.larg = wid(tr); n.t = S.time; n.voa = !!KIND[k].voa;
-  n.prende = k === 'boitata' && tr.cobra && tr.cobra.forma ? tr.prende || (tr.prende = (vista, P, lado, L) => Chefoes.prendeCobra(tr, vista, P, hgt(tr), lado, L)) : null;
-  n.giro = n.prende ? VIRADA.cobra : tr.visto ? VIRADA.seca : KIND[k].chefe ? VIRADA.chefe : Bichos.tem(k) || Bichos.folc(k) ? VIRADA.seca : Pantano.KINDS.has(k) ? VIRADA.pantano : k === 'dragao' ? VIRADA.dragao : k === 'troll' || k === 'gnomo' || k === 'cura' || k === 'jabuti' ? VIRADA.gira : VIRADA.seca;
+  n.giro = tr.visto ? VIRADA.seca : KIND[k].chefe ? VIRADA.chefe : Bichos.tem(k) || Bichos.folc(k) ? VIRADA.seca : Pantano.KINDS.has(k) ? VIRADA.pantano : k === 'dragao' ? VIRADA.dragao : k === 'troll' || k === 'gnomo' || k === 'cura' || k === 'jabuti' ? VIRADA.gira : VIRADA.seca;
   n.fogo = vivo && tr.burn > 0 && k !== 'mula'; n.gelo = vivo && tr.gelo > 0 ? tr.gelo : 0; n.lento = vivo && friozinho(tr); n.veneno = vivo && (tr.venT > 0 || tr.corroi > 0); n.some = sumir(tr)*(1 - funda)*(1 - cl((tr.invis || 0)*2));
   const anda = tr.state === 'walk' && !(tr.gelo > 0) && !(S.parado > 0), vel = anda ? tr.speed*velK(tr)*(tr.corre > 0 ? DISPARADA.vel : 1)*(tr.pulo > 0 ? 2 : 1) : 0;
   if (vel > 0 && !tr.fora) { const a = at(tr.d), b = at(tr.d + 14), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; n.vx = vel*(b[0] - a[0])/l; n.vy = vel*(b[1] - a[1])/l; } else { n.vx = vel*Math.cos(tr.ang || 0); n.vy = vel*Math.sin(tr.ang || 0); }   // para onde ele anda agora, sem o atraso do giro do corpo

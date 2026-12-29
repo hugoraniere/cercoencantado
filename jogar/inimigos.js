@@ -304,12 +304,12 @@ function escudo(ctx, WT, x, y, h, w, k, tier = 1, t = 0) {
   ctx.globalAlpha = .8*k; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, cy, rx*.8, ry*.8, 0, 3.6, 4.4); ctx.stroke();   // reflexo
   ctx.restore(); }
 
-// virada por desenhos (Aranha, filhote e Capelobo): R é a volta em ordem de ângulo, [graus, desenho, espelho, pousa, peso]; peso, em graus, faz uma vista ser menos escolhida. Só para nas vistas que pousam; os desenhos do meio passam um por vez, VISTA_T cada um. FOLGA: quanto a vista nova tem que estar mais perto que a de agora, para não ficar indo e voltando.
+// virada por desenhos (Aranha, Capelobo e Boitatá): R é a volta em ordem de ângulo, [graus, desenho, espelho, pousa, peso]; peso, em graus, faz uma vista ser menos escolhida. Só para nas vistas que pousam; os desenhos do meio passam um por vez, VISTA_T cada um. FOLGA: quanto a vista nova tem que estar mais perto que a de agora, para não ficar indo e voltando.
 // z guarda o giro do monstro: g (onde está), alvo, gira (ainda virando), passada (0 a 1 dentro do desenho do meio), sent (1 ou -1: para onde roda). ang em radianos, T em segundos, tr o monstro.
 const VISTA_T = .08, FOLGA = 14, dif = (a, b) => ((a - b + 540) % 360 + 360) % 360 - 180;
 function giro(z, R, ang, T, tr) { if (tr && tr.state === 'walk' && !(tr.olha && tr.olha.t > 0) && z.d0 === tr.d && z.tg != null) z.tg += Math.max(0, T - z.tu); z.d0 = tr && tr.d; z.tu = T;   // parado no meio do caminho (gelo, raiz, Uirapuru): o giro também espera
    const longe = i => Math.abs(dif(ang/RAD, R[i][0])) + (R[i][4] || 0); let j = z.alvo ?? R.findIndex(r => r[3]); for (let i = 0; i < R.length; i++) if (R[i][3] && longe(i) < longe(j) - .01) j = i;
-  if (z.g == null) { z.g = z.alvo = j; z.tg = -9; } else if (longe(z.alvo) > longe(j) + FOLGA) z.alvo = j;
+  if (z.g == null) { z.g = z.alvo = j; z.tg = -9; } else if (longe(z.alvo) > longe(j) + (R.folga || FOLGA)) z.alvo = j;
   if (z.g !== z.alvo && T - z.tg >= (z.t || R.t || VISTA_T)) { const a = R[z.g][0], s = dif(R[z.alvo][0], a), mais = Math.abs(s) > 175 ? Math.cos(a*RAD) > 0 : s > 0; z.g = (z.g + (mais ? 1 : R.length - 1)) % R.length; z.tg = T; z.sent = mais ? 1 : -1; }   // meia-volta: passa pela frente
   const [a, , m] = R[z.g], v = z.visto || (z.visto = ['right', 1]), s = Math.asin(Math.sin(a*RAD))/RAD; v[0] = Math.abs(s) < 28 ? 'right' : (Math.abs(s) < 80 ? 'q' : '') + (s > 0 ? 'front' : 'back'); v[1] = m || 1;   // visto: a vista de corpos.js mais perto do desenho que está na tela, para fogo, gelo e veneno (vistaDes, no index.html)
   z.gira = z.g !== z.alvo; z.passada = z.gira ? cl((T - z.tg)/(z.t || R.t || VISTA_T)) : 0; return R[z.g]; }
