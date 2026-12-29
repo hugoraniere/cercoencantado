@@ -89,7 +89,7 @@
     <li><div><svg class="ic" viewBox="0 0 512 512" aria-hidden="true"><use href="#ic-play"/></svg><span><small>Em breve no</small>Google Play</span></div></li>
   </ul>
   <p id="contato" hidden><b>Imprensa, criadores e dúvidas:</b> <a></a></p>
-  <p class="pequeno">Cerco Encantado. Jogo em desenvolvimento.</p>
+  <p class="pequeno">Cerco Encantado. Jogo em desenvolvimento. <a href="/jogar/privacidade.html">Privacidade</a></p>
 </footer>
 <script>const M=[["saci", "Saci", "Travesso, de uma perna só, anda num redemoinho.", "Some no vento e desvia das flechas."], ["curupira", "Curupira", "Guardião da mata, com os pés virados para trás.", "Assovia e chama os bichos."], ["boitata", "Boitatá", "A cobra de fogo que vigia os campos à noite.", "Queima torres com o olhar."], ["mula", "Mula sem cabeça", "Galopa soltando fogo nas noites de lua.", "Dispara correndo e deixa brasas."], ["mapinguari", "Mapinguari", "Gigante peludo da Amazônia, com um olho só e a boca na barriga.", "Vem pela estrada e soca o portão."], ["corposeco", "Corpo-seco", "Nem o céu nem a terra quiseram o seu corpo.", "Cai e às vezes levanta de novo."]],R=[...document.querySelectorAll(".ret button")];function ver(i){const m=M[i];const v=R[i].querySelector("img"),f=R[i].querySelector("source");gi.previousElementSibling.srcset=f?f.srcset:v.src;gi.src=v.src;gi.width=v.width;gi.height=v.height;gi.alt=m[1];gn.textContent=m[1];gd.textContent=m[2];gj.textContent=m[3];R.forEach((b,k)=>b.setAttribute("aria-pressed",k==i))}R.forEach(b=>b.onclick=()=>ver(+b.dataset.i));ver(2);comp.onclick=async e=>{e.preventDefault();const d={title:"Cerco Encantado",url:"https://cercoencantado.com.br/"};try{navigator.share?await navigator.share(d):(await navigator.clipboard.writeText(d.url),comp.firstChild.textContent="Link copiado!")}catch(x){}}</script>
 <script>
@@ -125,5 +125,6 @@ if (LISTA) { document.getElementById('lista').action = LISTA; document.querySele
 if (CONTATO) { const p = document.getElementById('contato'); p.hidden = false; Object.assign(p.querySelector('a'), { textContent:CONTATO, href:'mailto:' + CONTATO }); }
 </script>
 <script src="opiniao.js?v=1"></script>
+<script src="medir.js?v=1" defer></script>
 </body>
 </html>
