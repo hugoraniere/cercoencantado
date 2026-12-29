@@ -5,7 +5,7 @@
 // Divide o escopo global com o index.html e roda ANTES dele: no topo, nada de lá.
 const Online = (() => {
 const TEM = !window.Capacitor && window.parent === window && /(^|\.)cercoencantado\.com\.br$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || /[?&]online=1/.test(location.search);   // só no site: o app das lojas e o artifact não têm a página da partida. ?online=1: testes de tela
-const MODOS = TEM ? { online_horda:{ nome:'Horda', sub:'Sua vila contra outra, ao mesmo tempo', arte:'campo' } } : {};
+const MODOS = TEM ? { online_horda:{ nome:'Horda', sub:'Sua vila contra a de um amigo', arte:'campo' } } : {};
 const AMIGO = '../pvp/online/', SALA = 'cerco-sala', DEMORA = 12000;   // DEMORA: ms até oferecer o voltar enquanto a partida carrega
 const Q = new URLSearchParams(location.search), LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), codigo = TEM ? (Q.get('sala') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) : ''; let aberta = false;
 try { aberta = TEM && !!sessionStorage.getItem(SALA); } catch (e) {}   // a página recarregou com a sala aberta: volta para ela
@@ -31,11 +31,22 @@ async function capa(k) { if (IM['modo_' + k]) return; const a = MODOS[k].arte; i
     const lw = M + T, q = lw/im.width; g.drawImage(im, 0, -im.height*q*.2, lw, im.height*q); g.fillStyle = cor; for (const [modo, a] of [['color', .5], ['multiply', .3]]) { g.globalCompositeOperation = modo; g.globalAlpha = a; g.fillRect(0, 0, lw, h); } g.restore(); }
   g.beginPath(); g.moveTo(M + T, 0); g.lineTo(M - T, h); g.strokeStyle = '#1c1440'; g.lineWidth = 12; g.stroke(); IM['modo_' + k] = c; }
 
+// ---- a porta na vila: um toque vai direto para criar ou entrar numa sala, sem trocar o modo escolhido. Os dois lados da capa, um em cada ponta, e o texto no meio ----
+const PORTA = 'online_horda', ALT = 80; let pedida = false;
+const porta = () => !!MODOS[PORTA] && !MODOS[modoAtual().chave];   // com a Horda já escolhida, o cartão do modo e o Jogar levam ao mesmo lugar
+function botao(r, b) { const im = IM['modo_' + PORTA], t = 8, m = r.x + r.w/2, pts = [[r.x + t, r.y], [r.x + r.w, r.y], [r.x + r.w - t, r.y + r.h], [r.x, r.y + r.h]]; if (!im && !pedida && window.__PARTIDA) { pedida = true; capa(PORTA); }   /* a arte vem depois da partida, para não atrasar quem só quer jogar */
+  ctx.save(); ctx.save(); ctx.translate(0, 5); traco(pts); ctx.fillStyle = 'rgba(6,3,14,.45)'; ctx.fill(); ctx.restore(); traco(pts); ctx.clip();
+  const F = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0); F.addColorStop(0, '#1b3fae'); F.addColorStop(1, '#a51a38'); ctx.fillStyle = F; ctx.fillRect(r.x, r.y, r.w, r.h);
+  if (im) { const lado = 330, d = 112; ctx.imageSmoothingQuality = 'high'; for (const e of [0, 1]) { const fx = (e ? .79 : .21)*im.width, w = d*1.25; ctx.save(); ctx.beginPath(); ctx.rect(e ? m : r.x, r.y, r.w/2, r.h); ctx.clip(); ctx.drawImage(im, fx - lado*.625, im.height*.31 - lado/2, lado*1.25, lado, (e ? r.x + r.w - 40 : r.x + 40) - w/2, r.y + r.h/2 - d/2, w, d); ctx.restore(); } }
+  const g = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0); [[0, 0], [.16, .1], [.37, 1], [.63, 1], [.84, .1], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgba(24,20,40,${a})`)); ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h); traco(pts); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 5; ctx.stroke(); ctx.restore();
+  nomeM('Online', m, r.y + 29, 150, 32, b); subM('Contra um amigo', m, r.y + 58, 176, 22, b);
+  reg('btn', r, { box:b, hit:true, label:'botão Online' }); addHit(m, r.y + r.h/2, r.w, r.h, () => { UI.rival = PORTA; go('rival'); }); }
+
 // ---- a escolha: criar a sala ou entrar nela (medidas em unidades da interface) ----
-function desenha(b) { const k = modoAtual().chave, m = MODOS[k]; if (!m) { go('menu'); return; } const im = IM['modo_' + k], g = SP.lg, y = b.y + TB + SP.md, h = b.y + b.h - y - 6, w = (b.w - g)/2, sem = navigator.onLine === false; fundoModos(); topo(b, m.nome);
+function desenha(b) { const k = MODOS[modoAtual().chave] ? modoAtual().chave : UI.rival, m = MODOS[k]; if (!m) { go('menu'); return; } const im = IM['modo_' + k], g = SP.lg, y = b.y + TB + SP.md, h = b.y + b.h - y - 6, w = (b.w - g)/2, sem = navigator.onLine === false; fundoModos(); topo(b, 'Online');
   const nega = () => { UI.semToque = true; SFX.play('nega'); };
-  [['Criar sala', 'Mande o link para um amigo', [.21, .42, 1.12], '14,30,84', BT.amarelo, 'criar'], ['Entrar na sala', 'Digite as 5 letras que recebeu', [.79, .42, 1.12], '84,12,30', BT.madeira, 'entrar']].forEach(([n, d, foco, c, cor, acao], i) => {
+  [['Criar sala', 'Mande o link para um amigo', [.16, .42, 1.25], '14,30,84', BT.amarelo, 'criar'], ['Entrar na sala', 'Digite as 5 letras da sala', [.84, .42, 1.25], '84,12,30', BT.madeira, 'entrar']].forEach(([n, d, foco, c, cor, acao], i) => {
     const r = R(b.x + i*(w + g), y, w, h), t = 16, pts = [[r.x + t, r.y], [r.x + r.w, r.y], [r.x + r.w - t, r.y + r.h], [r.x, r.y + r.h]], bw = r.w - 72, cx = r.x + r.w/2, by = r.y + r.h - 24 - 80;
     arteForma(pts, im, foco, c, { veu:.7, sombra:true }); subM(sem ? 'Sem internet agora' : d, cx, by - 30, bw, 26, b);
     btn(n, R(cx - bw/2, by, bw, 80), sem ? nega : () => abre(`${AMIGO}?acao=${acao}`), { box:b, group:'rival', cor:sem ? BT.cinza : cor, size:36 }); }); }
-return { MODOS, direto, aberta:() => !!camada, abre, fecha, comeca, capa, desenha }; })();
+return { MODOS, ALT, porta, botao, direto, aberta:() => !!camada, abre, fecha, comeca, capa, desenha }; })();

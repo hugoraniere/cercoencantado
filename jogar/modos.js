@@ -6,7 +6,7 @@
 
 // foco = onde fica o rosto na lâmina [x, y, zoom]; rosto = no botão do saguão [x, y, altura da imagem]; c = cor do modo, no pé da arte
 const MODO_ARTE = {
-  campo:          { foco:[.40, .44, 1.12], rosto:[.38, .35, 400], c:'20,44,12' },
+  campo:          { foco:[.46, .42, 1], rosto:[.38, .38, 340], c:'20,44,12' },
   pantano:        { foco:[.678, .40, 1],   rosto:[.57, .26, 400], c:'4,40,48' },
   campanha:       { foco:[.72, .42, 1],   rosto:[.755, .33, 270], c:'30,24,74' },
   sertao:         { foco:[.55, .46, 1],    rosto:[.36, .53, 210], c:'96,48,10' },
@@ -24,14 +24,14 @@ const fundoSrc = () => 'assets/fundo_vila.jpg';   // todos os modos usam a vila 
 // na abertura, só o que o saguão mostra (o fundo e a arte do modo da vez); logo depois, com tudo = true, o resto. Dos chefões, só o deste evento e o do próximo. Imagem que falhar não trava o jogo
 function carregarModos(tudo) { const m = modoAtual(), e = PROG.fds(), L = [], arte = m.arte || arteDoDia(m.des);
   const quer = (k, src, ja) => { if (!IM[k] && (tudo || ja)) L.push(load(k, src).catch(() => {})); };
-  for (const k in MODO_ARTE) if (Online.MODOS[k]) { if (tudo || k === arte) L.push(Online.capa(k)); } else if (!k.startsWith('cerco_') || k === chefeArte(e.chefe) || k === chefeArte(e.proxChefe) || k === arte || k === chefeArte(Bichos.QUEM_VEM[MAPA].chefe)) quer('modo_' + k, `assets/modos/${k}.jpg`, k === arte);
+  for (const k in MODO_ARTE) if (Online.MODOS[k]) { if (tudo || k === arte) L.push(Online.capa(k)); } else if (k.startsWith('online_')) continue;   /* sem o modo online aqui (app, quadro da partida): essa arte não existe */ else if (!k.startsWith('cerco_') || k === chefeArte(e.chefe) || k === chefeArte(e.proxChefe) || k === arte || k === chefeArte(Bichos.QUEM_VEM[MAPA].chefe)) quer('modo_' + k, `assets/modos/${k}.jpg`, k === arte);
   for (const f of MODO_FUNDOS) quer('fundo_' + f, fundoSrc(f), f === m.fundo || new URLSearchParams(location.search).get('fundo') === f);
   return Promise.all(L).then(fundoDoModo); }
 
 // arte de um desafio: o Enxame mostra os monstros deste mapa, o chefão relâmpago um chefão, os outros as artes de assets/desafio
 const arteDoDia = id => id === 'enxame' ? MAPA : id === 'relampago' ? chefeArte(Bichos.QUEM_VEM[MAPA].chefe) : null;   // desafios que usam a arte de um modo
 function arteDesafio(id) { const k = arteDoDia(id); if (k) return { im:IM['modo_' + k], ...MODO_ARTE[k] };
-  return { im:ARTE_DESAFIO[DESAFIO_ARTE[id] || id] || ARTE_DESAFIO.magia, foco:[.78, .5, 1], rosto:[.75, .5, 150], c:'30,20,64' }; }
+  const a = DESAFIO_ARTE[id] || id; return { im:ARTE_DESAFIO[a] || ARTE_DESAFIO.magia, foco:[.78, .5, 1], rosto:[a === 'pressa' ? .82 : .75, .5, 150], c:'30,20,64' }; }
 
 // ---- o modo da vez ----
 const emPartida = () => UI.played && !UI.largou && !S.end && S.mode !== 'won' && S.mode !== 'lost';
@@ -52,7 +52,7 @@ function trocarMapa(id) { SAVE.set('mapa', id); try { sessionStorage.setItem('sp
 const marcarMapas = () => SAVE.set('mapasVistos', [...new Set([...mapasVistos(), ...mapasLiberados()])]);
 const marcarEvento = () => { const e = PROG.fds(); if (eventoVivo(e)) SAVE.set('eventoVisto', e.chave); };
 const modoNovo = () => { const e = PROG.fds(); return mapasLiberados().some(id => !mapasVistos().includes(id)) || (eventoVivo(e) && SAVE.get('eventoVisto', '') !== e.chave); };
-function abrirModos() { UI.modosNovo = modoNovo() ? mapasLiberados().filter(id => !mapasVistos().includes(id)) : []; marcarMapas(); marcarEvento(); carregarModos(true);   /* o que falhou ao carregar tenta de novo */
+function abrirModos() { UI.modosNovo = modoNovo() ? mapasLiberados().filter(id => !mapasVistos().includes(id)) : []; marcarMapas(); marcarEvento(); carregarModos(true); Carga.pede(carregarDesafio);   /* o que falhou ao carregar tenta de novo */
   UI.modosConf = UI.modosMsg = null; MROLA.v = 0; UI.modosX = 0; UI.modosAlvo = null; UI.modosVer = modoAtual().chave === 'desafio'; UI.modosLado = Online.MODOS[modoAtual().chave] ? 'online' : 'offline'; go('modos'); }
 function escolherModo(k) { const e = PROG.fds();
   if (MAPAS[k] && !mapasLiberados().includes(k)) { const l = MAPAS[k].libera; UI.modosMsg = `Vença a onda ${l.onda} no ${MAPAS[l.de].nome} para abrir`; UI.semToque = true; SFX.play('nega'); return; }
@@ -73,7 +73,7 @@ function arteForma(pts, im, foco, c, o = {}) { const xs = pts.map(p => p[0]), ys
   ctx.save(); ctx.lineJoin = 'round';
   if (o.sombra) { ctx.save(); ctx.translate(0, 6); traco(pts); ctx.fillStyle = 'rgba(6,3,14,.5)'; ctx.fill(); ctx.restore(); }
   if (o.borda) { traco(pts); ctx.strokeStyle = o.borda; ctx.lineWidth = o.lb || 12; ctx.stroke(); }
-  traco(pts); ctx.clip(); ctx.fillStyle = '#1c1440'; ctx.fillRect(x, y, w, h); ctx.save(); if (o.fechado) ctx.globalAlpha *= .5; cobre(im, x, y, w, h, foco); ctx.restore();
+  traco(pts); ctx.clip(); ctx.fillStyle = im || o.fechado ? '#1c1440' : `rgb(${c})`;   /* a arte ainda não chegou: a cor do modo */ ctx.fillRect(x, y, w, h); ctx.save(); if (o.fechado) ctx.globalAlpha *= .5; cobre(im, x, y, w, h, foco); ctx.restore();
   const g = ctx.createLinearGradient(0, y + h, 0, y + h*(1 - (o.veu || .5))); g.addColorStop(0, `rgba(${c},.96)`); g.addColorStop(.45, `rgba(${c},.8)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); ctx.restore(); }
 const SOMBRA_M = 'rgba(6,2,16,.75)';
 function nomeM(s, x, y, w, z, b, al = 'center') { ctx.font = `400 ${z}px ${FD}`; const l = ctx.measureText(s).width; txtV(s, x, y, Math.max(24, Math.min(z, Math.floor(z*w/l))), { align:al, sombra:SOMBRA_M, box:b }); }

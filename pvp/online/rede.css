@@ -11,3 +11,16 @@
 .teclas button{height:58px;background:var(--placa);border-radius:7px;font:400 24px/1 var(--li);text-align:center}
 
 .volta.certeza{background:var(--verm,#7c1530);color:#fff}   /* o primeiro toque em Sair pede confirmação, do mesmo tamanho */
+.tela.jogo .meio3{left:calc(var(--e) + 220px);translate:none;display:flex;gap:8px;align-items:center}
+.relogio{min-width:34px;height:34px;padding:0 9px;display:grid;place-items:center;border-radius:6px;background:var(--preto,#2a2730);font:400 17px/1 var(--li);color:#fff}.relogio.pouco{color:var(--am)}
+.mande{position:absolute;right:calc(var(--d) + 180px);bottom:18px;padding:5px 8px;border-radius:6px;background:rgba(22,20,26,.72);color:#fff;font:700 13px/1.15 var(--si);text-align:right;pointer-events:none}
+.placar td.m{padding:0 8px}@media (max-width:640px){.placar td{font-size:24px}}
+.casas{display:flex;justify-content:center;gap:8px;margin:0 0 6px}.casas i{width:52px;height:48px;display:grid;place-items:center;border-radius:7px;background:var(--preto,#2a2730);border:2px solid #57515f;font:400 30px/1 var(--li);color:var(--am)}.casas i.vez{border-color:var(--am)}
+[data-t=codigo] .teclas button{height:48px}
+.tela.jogo .meio3{top:8px}.tray{bottom:8px}
+@media (min-width:641px){.placar td.m{white-space:nowrap}}
+#gire{align-content:center;gap:16px}#gire button{min-height:48px;min-width:240px;padding:0 20px;border-radius:7px;background:#4b4753;color:#fff;font:400 19px/1 var(--li)}#gire .vira{background:var(--am);color:#2a2028}
+.meio3:has(.certeza) [data-frases]{display:none}.canto .volta.certeza,.meio3 .volta.certeza{min-width:118px}   /* ocupa o lugar dos dois botões: o relógio não anda */
+.corpo.sala .rot{font:600 15px/1 var(--si);color:#e9e3da;margin-bottom:-8px}
+[data-t=horda] .bicho:not(.on){filter:brightness(.82)}
+.sim{bottom:8px}.menu{padding-bottom:30px}.fim .pe .painel span{text-wrap:balance}

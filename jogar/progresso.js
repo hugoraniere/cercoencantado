@@ -28,7 +28,7 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     { id:'magias',    ic:'ic_raio',  txt:n => `Use ${n} poderes`,                       n:{ f:3, m:5 }, ok:() => HAB_LIBERADAS.length > 0 },
     { id:'torres',    ic:'ic_obra',  txt:n => `Construa ${n} torres`,                  n:{ f:6, m:10, s:40 } },
     { id:'melhorias', ic:'ic_reparo', txt:n => `Melhore torres ${n} vezes`,             n:{ f:4, m:8, s:30 } },
-    { id:'desafio',   ic:'m_noite',  txt:() => 'Jogue o desafio do dia',               n:{ f:1 } },
+    { id:'desafio',   ic:'ic_desafio', txt:() => 'Jogue o desafio do dia',               n:{ f:1 } },
     { id:'perfeitas', ic:'coracao',  txt:n => `Vença ${n} ondas sem o portão apanhar`, n:{ d:5 } },
     // monstro + torre ou efeito
     { id:'aranhasFogo',  mon:'aranha',  ic:'ic_fogo',   txt:n => `Queime ${n} aranhas no Campo`,                     n:{ f:5 },  ok:viu('aranha') },
@@ -44,23 +44,23 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
     { id:'boitata',      mon:'boitata',                 txt:() => 'Vença o Boitatá, no Pântano, sem perder torres', n:{ s:1 }, ok:viu('boitata') },
     // com limite: vale a onda alcançada cumprindo a regra
     { id:'poucasTorres', ic:'ic_obra',  tipo:'marca', txt:n => `Onda ${n} com até 4 torres`,   n:{ d:8 },  ok:onda(8) },
-    { id:'semMagia',     ic:'ic_raio',  tipo:'marca', apaga:true, txt:n => `Chegue à onda\u00a0${n} sem usar poderes`, n:{ m:6 }, ok:e(onda(6), () => HAB_LIBERADAS.length > 0) },
+    { id:'semMagia',     ic:'ic_sem_poder', tipo:'marca', apaga:true, txt:n => `Chegue à onda\u00a0${n} sem usar poderes`, n:{ m:6 }, ok:e(onda(6), () => HAB_LIBERADAS.length > 0) },
     { id:'soFogo',       ic:'ic_fogo',  tipo:'marca', txt:n => `Chegue à onda ${n} só com torres de Fogo`,    n:{ d:8 },  ok:onda(8) },
-    { id:'semMelhorar',  ic:'bandeira', tipo:'marca', txt:n => `Onda ${n} sem melhorar torres`, n:{ m:6 }, ok:onda(6) },
+    { id:'semMelhorar',  ic:'ic_sem_melhorar', tipo:'marca', txt:n => `Onda ${n} sem melhorar torres`, n:{ m:6 }, ok:onda(6) },
     { id:'portao10',     ic:'coracao',  tipo:'marca', txt:n => `Onda ${n} com o portão intacto`,     n:{ s:10 }, ok:onda(10) },
     // tempo e poderes
     { id:'raio3',       ic:'ic_raio',    txt:() => 'Acerte 3 monstros com um Corisco só',          n:{ m:1 }, ok:hab('raio') },
     { id:'meteoro4',    ic:'ic_meteoro', txt:() => 'Derrote 4 com um Foguetório',  n:{ d:1 }, ok:hab('meteoro') },
     { id:'tempo6',      ic:'ic_tempo',   txt:n => `Segure ${n} monstros com o Uirapuru`,       n:{ f:6 }, ok:hab('tempo') },
     { id:'escudoSalva', ic:'ic_escudo',  txt:() => 'Escudo numa torre quase caindo', n:{ m:1 }, ok:hab('escudo') },
-    { id:'rapida',      ic:'m_onda',     txt:() => 'Vença uma onda em 25 segundos',    n:{ m:1 } },
+    { id:'rapida',      ic:'ic_relogio',    txt:() => 'Vença uma onda em 25 segundos',    n:{ m:1 } },
     { id:'combo',       ic:'espadas',    txt:() => 'Derrote 5 monstros em 3 segundos',          n:{ m:1 } },
     // modos (passo 5 da pontuação): levam o jogador às fases, ao desafio do dia e ao evento do fim de semana
     { id:'fase',         ic:'m_fase',     txt:() => 'Vença uma fase',                            n:{ f:1 } },
     { id:'estrelasFase', ic:'estrelas3',   txt:n => `Ganhe ${n} estrelas novas nas fases`,       n:{ m:4 } },
     { id:'fase3',        ic:'estrelas3',   txt:() => 'Vença uma fase com as 3 estrelas',          n:{ d:1 }, ok:() => totalEst() > 0 },
-    { id:'desafio3',     ic:'m_noite',   txt:() => '3 estrelas no desafio do dia',     n:{ d:1 } },
-    { id:'evento',       ic:'espadas',   txt:() => 'Vença no evento do fim de semana', n:{ m:1 }, ok:() => { const e = fds(); return e.aberto && !e.acabou && e.ms > 12*36e5; } } ];   /* evento: só com ele aberto e tempo para jogar */
+    { id:'desafio3',     ic:'ic_desafio',  txt:() => '3 estrelas no desafio do dia',     n:{ d:1 } },
+    { id:'evento',       ic:'ic_evento',  txt:() => 'Vença no evento do fim de semana', n:{ m:1 }, ok:() => { const e = fds(); return e.aberto && !e.acabou && e.ms > 12*36e5; } } ];   /* evento: só com ele aberto e tempo para jogar */
   const NIVEIS = ['f', 'm', 'd'];
   // semanais fixas, em rodízio a partir do domingo 27/12/2026: nada de desbloqueio, para sempre haver uma
   const SEMANAIS = ['mortes', 'ondas', 'torres', 'melhorias'], SEMANA0 = Date.UTC(2026, 11, 27), semanaN = () => Math.floor((BR() - SEMANA0)/(7*864e5));

@@ -1,10 +1,11 @@
 // O lado do aparelho: fala com o servidor e anda a partida só com os turnos que chegaram. Os dois aparelhos fazem as mesmas contas na mesma ordem.
-import { PASSOS, TURNO, VERSAO } from './regras/comum.mjs?v=1facae7e';
+import { PASSOS, TURNO, VERSAO } from './regras/comum.mjs?v=2492096a';
 const PROVA = 10, CALADO = 2000, CALADO_FILA = 5000, CALADO_SALA = 12000;   // turnos entre provas; ms sem ouvir nada até religar, na partida e na procura
 const FOLGA_MAX = 8, CORRE = 15, dorme = ms => new Promise(r => setTimeout(r, ms));   // turnos: maior folga; atraso em que o jogo corre para alcançar
 // o lugar na sala, enquanto esta aba viver: o celular pode descartar a página quando a pessoa vai mandar o link
-const LUGAR = 'cerco-sala', PASSA = ['calma', 'lotado', 'fora-do-ar'];   // PASSA: recusas que se resolvem tentando de novo
+const LUGAR = 'cerco-sala'; export const PASSA = ['calma', 'lotado', 'fora-do-ar'];   // PASSA: recusas que se resolvem tentando de novo
 const lembra = x => { try { if (x) sessionStorage.setItem(LUGAR, JSON.stringify({ codigo:x.codigo, chave:x.chave, em:Date.now() })); else sessionStorage.removeItem(LUGAR); } catch { /* sem memória: só não volta */ } };
+export const guardaCodigo = codigo => lembra({ codigo });   // ainda sem lugar na sala: recarregar antes de entrar não perde o convite
 export const lembrado = () => { try { const x = JSON.parse(sessionStorage.getItem(LUGAR)); return x && Date.now() - x.em < 22*60000 ? x : null; } catch { return null; } };
 const sorteio = () => Math.floor(Math.random()*4294967296);
 export class Rede {
@@ -20,7 +21,7 @@ export class Rede {
   estou() { if (this.chave && (!this.valendo || this.acabou) && !this.morto && !document.hidden && innerWidth >= innerHeight) this.manda({ o:'aqui' }); }
   olha() {
     if (this.morto) return; if (this.longe) { const ws = this.ws; this.ws = null; ws?.close(); return; } if (document.hidden) return;
-    if (this.acabou) { this.ouvi = performance.now(); if (this.ws?.readyState === 1) this.ws.send('ping'); } else if (this.semente == null) { if (!this.ws) this.religa(); else this.estou(); }
+    if (this.acabou) { this.ouvi = performance.now(); if (this.ws?.readyState === 1) this.ws.send('ping'); this.estou(); } else if (this.semente == null) { if (!this.ws) this.religa(); else this.estou(); }
   }
   ouve(f) { this.avisos.add(f); return () => this.avisos.delete(f); }
   proxima(...os) { return new Promise(ok => { const tira = this.ouve(m => { if (os.includes(m.o)) { tira(); ok(m); } }); }); }   // a próxima mensagem de um destes tipos
@@ -36,6 +37,8 @@ export class Rede {
   // quem sou eu? O dono de um lugar mostra a chave; quem chega pede para entrar. novo: esta página ainda não tem a partida
   apresenta() { this.manda(this.chave ? { o:'volta', chave:this.chave, t:this.chegou, ...(this.semente == null ? { novo:true } : {}) } : this.pedido); }
   denovo(horda) { this.manda({ o:'denovo', horda, n:sorteio() }); }
+  // sair no meio: guardado, para ir de novo se a ligação cair bem nessa hora
+  sai() { this.saindo = true; this.manda({ o:'sai' }); }
   fecha() { lembra(null); this.manda({ o:'sai' }); this.acabou = this.morto = true; this.ws?.close(); }
   // Uma tentativa por vez, cada vez mais espaçadas; só volta ao começo quando o servidor responde. Sem sala ainda, pede para entrar na fila de novo
   async religa() {
@@ -63,17 +66,17 @@ export class Rede {
     this.conta(m);
   }
   // a sala acabou para este aparelho. No meio da partida vira um fim, para a tela nunca ficar presa
-  acabaMal(m) { const meio = this.semente != null && !this.acabou; this.acabou = this.morto = true; lembra(null); return meio ? { o:'fim', v:-1, por:m.por === 'outra' ? 'outra' : 'expirou' } : m; }
+  acabaMal(m) { const meio = this.semente != null && !this.acabou; this.acabou = this.morto = true; if (!meio && this.codigo && PASSA.includes(m.por)) guardaCodigo(this.codigo); else lembra(null); return meio ? { o:'fim', v:-1, por:m.por === 'outra' ? 'outra' : 'expirou' } : m; }
   // partida nova, a primeira ou a revanche: tudo da anterior é esquecido
   nova(m) {
-    lembra(this.servidor ? { codigo:this.codigo, chave:m.chave } : null); Object.assign(this, { semente:m.semente, chave:m.chave, lado:m.lado, ritmo:m.ritmo, jogo:null, valendo:false, acabou:false, preparado:null, final:null });
+    lembra(this.servidor ? { codigo:this.codigo, chave:m.chave } : null); Object.assign(this, { semente:m.semente, chave:m.chave, lado:m.lado, ritmo:m.ritmo, jogo:null, valendo:false, acabou:false, saindo:false, preparado:null, final:null });
     Object.assign(this, { turnos:new Map(), chegou:0, feito:0, sub:0, sobra:0, q:0, pend:[], atrasos:[], folga:1, buraco:0, log:[], esperas:[], parado:0, buracos:0, maiorBuraco:0 });
   }
   pronto(h = this.preparado) { this.preparado = h; if (h != null) this.manda({ o:'pronto', h }); }
   alcanca(m) {
     this.falhas = 0; for (const [t, L] of m.j) this.guarda(t, L); this.chegou = Math.max(this.chegou, m.ate); this.atrasos = [];
     this.pend = this.pend.filter(x => x.q > m.q || [...this.turnos.values()].some(L => L.some(([p, q]) => p === this.lado && q === x.q)));   // as que o servidor já tem ficam até a partida passar por elas
-    for (const x of this.pend) if (x.q > m.q) this.manda({ o:'j', q:x.q, j:x.j }); if (this.final) this.manda(this.final);
+    for (const x of this.pend) if (x.q > m.q) this.manda({ o:'j', q:x.q, j:x.j }); if (this.final) this.manda(this.final); if (this.saindo) this.manda({ o:'sai' });
   }
   guarda(t, L) { if (L && t > this.feito) this.turnos.set(t, L); }
   joga(j) { if (!this.valendo || this.acabou || !this.online) return false; const x = { q:++this.q, j, em:performance.now() }; this.pend.push(x); this.manda({ o:'j', q:x.q, j }); return true; }

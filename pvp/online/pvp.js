@@ -7,8 +7,9 @@ const $ = (s, r = document) => r.querySelector(s), el = (h, pai) => { const t = 
 // ---- relógio: tudo passa por aqui, para o vídeo poder andar quadro a quadro ----
 const Rel = (() => { let virt = null, ant = null; const fs = new Set(), esperas = [];
   const agora = () => virt ?? performance.now();
-  function passo(t) { const dt = ant == null ? 0 : Math.min(.05, (t - ant)/1000); ant = t; for (const f of [...fs]) f(dt, t/1000); for (let i = esperas.length; i--;) if (esperas[i].t <= t) esperas.splice(i, 1)[0].ok(); }
-  const real = () => { if (virt != null) return; passo(performance.now()); requestAnimationFrame(real); }; requestAnimationFrame(real);
+  function passo(t) { const dt = ant == null ? 0 : Math.min(.05, (t - ant)/1000); ant = t; for (const f of [...fs]) try { f(dt, t/1000); } catch (e) { console.error(e); }   /* um erro num quadro não pode parar o relógio de todos */
+     for (let i = esperas.length; i--;) if (esperas[i].t <= t) esperas.splice(i, 1)[0].ok(); }
+  const real = () => { if (virt != null) return; requestAnimationFrame(real); passo(performance.now()); }; requestAnimationFrame(real);
   // gravação: os quadros do jogo, a página e as transições andam juntos, dt em milésimos
   window.__v = { liga() { virt = performance.now(); for (const a of Arena.todas) a.J.__v.liga(); }, passo(dt) { virt += dt; for (const a of Arena.todas) a.J.__v.passo(dt); passo(virt);
     for (const an of document.getAnimations()) { if (an.playState === 'finished') continue; an.pause(); const n = (+an.currentTime || 0) + dt; if (n >= an.effect.getComputedTiming().endTime) an.finish(); else an.currentTime = n; } } };
@@ -31,7 +32,7 @@ const ENT = +Q.get('entalhe') || 0, U = { u:1, W:568, H:320 }, metadeW = m => m 
 const mapas = el('<div id="mapas"></div>', document.body);
 class Arena { static todas = [];
   constructor(mapa, semente = 7, metade = 0) { Object.assign(this, { semente, metade, x:0, y:0, z:1, vivos:new Map(), metros:0, troco:0 }); Arena.todas.push(this); this.caixa = el('<div class="arena"></div>', mapas);
-    this.f = el(`<iframe src="jogo.html?v=1facae7e&mapa=${mapa}" title="partida"></iframe>`, this.caixa); this.mede(); addEventListener('resize', () => this.mede()); }
+    this.f = el(`<iframe src="jogo.html?v=2492096a&mapa=${mapa}" title="partida"></iframe>`, this.caixa); this.mede(); addEventListener('resize', () => this.mede()); }
   mede() { this.w = metadeW(this.metade); this.f.style.width = this.w + 'px'; this.f.style.height = innerHeight + 'px'; }
   get J() { return this.f.contentWindow; } ev(s) { return this.J.__T.ev(s); } get S() { return this.J.__T.S(); }
   async pronta() { while (!this.J?.__READY || !this.J.__T) await new Promise(r => setTimeout(r, 100));
@@ -81,7 +82,7 @@ class Arena { static todas = [];
   time(torre, bicho) { this.T = [torre, bicho]; this.cor(); }
   cor() { if (this.T) this.J.__time = { nivel:NIVEL, torre:this.T[0], bicho:this.T[1], e:this.px(0, 0)[2]*this.z }; }
   // maior lugar vazio do mapa para o quadro pequeno: não cobre estrada, plataforma (com a torre em pé) nem os botões. usados = retângulos em pixels da tela
-  livre(usados, prop = .6, max = 250, justo = false) { const P = [], H = 26*U.u, m = 6 + ENT; for (let d = 0; d < this.TOTAL; d += 14) { const [x, y] = this.J.__T.at(d); for (let i = 0; i < 8; i++) P.push(this.px(x + 38*Math.cos(i*.785), y + 34*Math.sin(i*.785))); }
+  livre(usados, prop = .6, max = 250, justo = false) { const P = [], H = 26*U.u, m = 8 + Math.max(ENT, window.__borda || 0); for (let d = 0; d < this.TOTAL; d += 14) { const [x, y] = this.J.__T.at(d); for (let i = 0; i < 8; i++) P.push(this.px(x + 38*Math.cos(i*.785), y + 34*Math.sin(i*.785))); }
     this.SPOTS.forEach(([x, y], i) => { if (this.ARMA[i]) return P.push(this.px(x, y)); for (let u = justo ? -46 : -76; u <= 76; u += 16) for (let v = justo ? -70 : -104; v <= 48; v += 20) P.push(this.px(x + u, y + v)); });
     const bate = (x, y, w, h) => usados.some(([l, t, L, A]) => x < l + L && x + w > l && y < t + A && y + h > t) || P.some(([p, q]) => p > x && p < x + w && q > y && q < y + h);
     for (let w = max*U.u; w >= 84*U.u; w -= 6) { const h = w*prop; for (let y = 8; y + h + H < innerHeight - 8; y += 6) for (let x = innerWidth - m - w; x >= m; x -= 6) if (!bate(x, y, w, h + H)) return [x, y + H, w, h]; } return justo ? null : this.livre(usados, .5, max, true); }

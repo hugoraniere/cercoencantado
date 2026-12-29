@@ -25,7 +25,7 @@ const LOJA = [
   { id:'portao',   aba:1, nome:'Portão forte', desc:'+20 de vida no portão',      preco:[300, 800, 1600], ic:'coracao' },
   { id:'premio',   aba:1, nome:'Prêmio extra',  desc:'Na partida, +10 de ouro por onda',     preco:[500, 1200],      ic:'moedas' },
   { id:'desconto', aba:1, nome:'Desconto',        desc:'Torres 10% mais baratas',     preco:[600, 1500],     ic:'ic_desconto' },
-  { id:'nivel3',   aba:2, nome:'Níveis das torres',  desc:'Mais um nível de melhoria',  preco:[800, 2000, 4000],          ic:'torre', selo:n => String(Math.min(5, 3 + n)) },
+  { id:'nivel3',   aba:2, nome:'Níveis das torres',  desc:'Mais um nível de melhoria',  preco:[800, 2000, 4000],          ic:'ic_niveis', selo:n => String(Math.min(5, 3 + n)) },
   { id:'obra',     aba:2, nome:'Obra rápida',     desc:'Obras 25% mais rápidas',      preco:[600],          ic:'ic_obra' },
   { id:'hab_raio',    aba:3, nome:'Corisco',       desc:'Nuvem que solta um raio em área', preco:[400, 1200, 2800],  ic:'ic_raio',    hab:'raio' },
   { id:'hab_meteoro', aba:3, nome:'Foguetório',    desc:'Três rojões numa área',     preco:[400, 1200, 2800],  ic:'ic_meteoro', hab:'meteoro' },
@@ -79,7 +79,7 @@ const reais = v => v.toFixed(2).replace('.', ',');
 const milhar = n => n.toLocaleString('pt-BR');
 const fmtSaldo = n => milhar(n);
 // pacote de início: uma vez só, depois de 4 partidas; antes e depois disso a vaga é do Saco da sorte
-const INICIO = { id:'inicio', nome:'Pacote de início', qtd:400, preco:9.90, ic:3, oferta:'pacote', inicio:true };
+const INICIO = { id:'inicio', nome:'Pacote de início', qtd:400, preco:9.90, ic:'pac_inicio', oferta:'pacote', inicio:true };
 const SACO = { id:'oferta', nome:'Saco da sorte', qtd:180, preco:9.90, ic:3, oferta:'pacote' };
 // ÚNICO PONTO DE PAGAMENTO. Hoje é simulado: não cobra nada e devolve true.
 // Para publicar: trocar o corpo por StoreKit (App Store) ou Play Billing (Google Play), pelo plugin do app nativo,
@@ -216,13 +216,12 @@ function precoReais(v, f, o = {}) { const a = 'R$', n = reais(v); ctx.font = `40
   dlabel(a, R(x0, f.y, wa, f.h), 22, { box:f, parent:true }); dlabel(n, R(x0 + wa + 4, f.y, wn*k, f.h), 34*k, { box:f, parent:true }); }
 
 // ---- arte dos pacotes: ilustrações pintadas (Gemini), soltas, com brilho atrás e sombra no chão ----
-const PAC_BASE = { pac0:.3, pac1:.4, pac2:.47, pac3:.47, pac4:.43, pac5:.47, presente:.47 };   /* onde o desenho encosta no chão (fração do tamanho) */
+const PAC_BASE = { pac0:.3, pac1:.42, pac_inicio:.45, pac2:.47, pac3:.47, pac4:.43, pac5:.47, presente:.47 };   /* onde o desenho encosta no chão (fração do tamanho) */
 const PAC_ESCALA = [.8, .84, .88, .92, .96, 1];   /* a arte cresce do menor ao maior pacote */
 function pacoteIcon(k, x, y, s) { const nm = typeof k === 'number' ? 'pac' + k : k; ctx.save();
   const gl = ctx.createRadialGradient(x, y, 0, x, y, s*.72); gl.addColorStop(0, 'rgba(255,255,255,.55)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, s*.72, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(20,10,40,.32)'; ctx.beginPath(); ctx.ellipse(x, y + s*(PAC_BASE[nm] || .45), s*.34, s*.08, 0, 0, 7); ctx.fill();
-  if (nm === 'pac1') { const g = s*.4; for (const [dx, dy, k] of [[-.12, -.1, .95], [.15, -.12, .9], [-.27, .14, 1], [.27, .14, 1], [0, .2, 1.1]]) iconFit('diamante', x + dx*s, y + dy*s, g*k); }   /* punhado: diamantes soltos do mesmo corte */
-  else iconFit(nm, x, y, s); ctx.restore(); }
+  iconFit(nm, x, y, s); ctx.restore(); }
 
 // ---- loja: barra do topo (voltar, título, relógio das ofertas, saldo), abas na 2ª linha e o conteúdo da aba ----
 const ABAS_V = [['Ofertas', 'ofertas'], ['Torres', 0], ['Bônus', 1], ['Vila', 2], ['Poderes', 3], ['Armas', 4], ['Diamantes', 'diamantes']];
