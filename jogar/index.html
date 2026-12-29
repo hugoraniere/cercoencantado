@@ -79,7 +79,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="som.js?v=7"></script>
 <script src="progresso.js?v=25"></script>
 <script src="pantano.js?v=17"></script>
-<script src="caipora.js?v=6"></script>
+<script src="caipora.js?v=17"></script>
 <script src="bichos.js?v=53"></script>
 <script src="mapas.js?v=31"></script>
 <script src="loja.js?v=9"></script>
@@ -789,7 +789,8 @@ const noGelo = tr => !!(Bichos.F && Bichos.F.nadando && Bichos.F.nadando(tr));  
 const firme = tr => !!(tr.nasce && tr.nasce.ar || Bichos.F && Bichos.F.firme && Bichos.F.firme(tr));   // dentro do próprio buraco (capelobo.js) ou no ar, saltando da mãe (bichos.js): o vendaval não arrasta
 let DESENHANDO = false;   // o recuo do mapinguari e da mula na porta vale só no desenho: mira, área e alcance contam o mesmo lugar do troll
 const recuoDes = tr => doFolclore(tr.kind) ? tr.state === 'die' ? tr.recD || 0 : tr.recD = doFolclore(tr.kind).recuo(tr) :   /* quem morre no meio da estrada cai onde estava: o recuo do portão não liga ali */ tr.kind === 'mula' ? tr.rec || 0 : 0;
-const onde = tr => tr.fora || at(tr.d - (DESENHANDO ? recuoDes(tr) : 0));   // lugar do monstro no mapa: na estrada ou, no teste da Campanha, fora dela (folclore.js)
+const saiu = (tr, p) => tr.desvio ? [p[0] + tr.desvio[0], p[1] + tr.desvio[1]] : p;   // a Caipora sai da fila para curar
+const onde = tr => tr.fora || saiu(tr, at(tr.d - (DESENHANDO ? recuoDes(tr) : 0)));   // lugar do monstro no mapa: na estrada ou, no teste da Campanha, fora dela (folclore.js)
 function hurt(tr, dmg, x, y, src) { if (Bichos.F && Bichos.F.fora(tr) && src !== 'dedo') return;   /* corpo no chão ou monstro debaixo d'água (folclore.js) */
   const k = efeito(tr.kind, src)*(tr.corroi > 0 ? 1.25 : 1)*(tr.eletro > 0 ? 1.2 : 1)*(Bichos.F && Bichos.F.exposto && Bichos.F.exposto(tr) ? Bichos.F.DOBRO : 1); dmg *= k; if (tr.escudo > 0) { const a = Math.min(tr.escudo, dmg); tr.escudo -= a; dmg -= a; tr.escudoHit = .2;   // o escudo do jabuti segura primeiro
     if (tr.escudo <= 0) { tr.escudoT = 0; S.fx.push({ kind:'lasca', x, y, t:0, n:3 }); SFX.play('escudo_quebra', { gap:.08 }); PROG.ev('jabutiEscudo'); } if (dmg <= 0) return; }
@@ -913,7 +914,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
         somMonstro(tr.kind, 'golpe');
         const [gx, gy] = GATE_AT; S.fx.push(noPe({ kind:'lasca', x:gx + (Math.random() - .5)*30, y:gy - 20 - Math.random()*40, t:0, n:GRANDE(tr.kind) ? 6 : 3 }, onde(tr)[1]));
         if (tr.kind === 'saci' || tr.kind === 'jabuti') { const [x, y] = onde(tr); S.fx.push(noPe({ kind:'lasca', x:(x + gx)/2, y:y - hgt(tr)*.4, t:0, n:5 }, y), noPe({ kind:'pow', x:tr.kind === 'jabuti' ? x + Math.cos(tr.ang)*34 : x + 42, y:tr.kind === 'jabuti' ? y - 14 + Math.sin(tr.ang)*20 : y - 36, t:0 }, y)); }   // impacto no portão: lascas e estrela
-        if ((Bichos.tem(tr.kind) && tr.kind !== 'jabuti' && !(tr.kind === 'sapo' && Bichos.mordida(tr))) || doFolclore(tr.kind)) S.fx.push(noPe({ kind:'pow', x:gx - 6 + (tr.lado ? tr.lado[0] : 0), y:gy - 22 + (tr.lado ? tr.lado[1] : 0), t:0 }, onde(tr)[1]));
+        if ((Bichos.tem(tr.kind) && tr.kind !== 'jabuti' && !(tr.kind === 'sapo' && Bichos.mordida(tr))) || doFolclore(tr.kind)) { const p = NOVATOS[tr.kind]?.ponta?.(tr) || [gx - 6 + (tr.lado ? tr.lado[0] : 0), gy - 22 + (tr.lado ? tr.lado[1] : 0)]; S.fx.push(noPe({ kind:'pow', x:p[0], y:p[1], t:0 }, onde(tr)[1])); }
         if (tr.kind === 'gnomo') { const [x, y] = onde(tr), [x0, y0] = Inimigos.gnomoGem({ x, y, view:tr.view, tier:tr.tier }); S.fx.push({ kind:'zap', x0, y0, x1:gx, y1:gy - 30, t:0, tier:tr.tier }); } }
     } else if (tr.state === 'caido') {   // corpo-seco no chão: o gelo atrasa a volta; a raiz do pajé afunda o corpo de vez
       if (tr.lentoT > 0) tr.t -= dt*.5; if (tr.preso > 0) { const [x, y] = onde(tr); hurt(tr, tr.hp/efeito(tr.kind, 'druida') + 1, x, y - 10, 'druida'); continue; }
@@ -1017,8 +1018,8 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
   if (S.temp) { const T = S.temp; T.t += dt; if ((T.next -= dt) <= 0) { T.next = .42; const c = S.trolls.filter(o => alive(o) && Math.hypot(onde(o)[0] - T.x, (onde(o)[1] - T.y)*1.2) <= T.r); if (c.length) { { const o2 = c[Math.floor(Math.random()*c.length)]; raioEm(o2, habDano(T.dano), null); o2.choque = .4; }   /* pisca curto: com muitos atingidos, o branco não toma a tela */ S.shake = Math.max(S.shake, .1); SFX.play('zap', { gap:.15 }); } } if (T.t >= T.dur) S.temp = null; }
   if (PROG.regra('meteoros') && S.mode === 'wave' && S.gateFall < 0 && (S.chuvaT -= dt) <= 0) { S.chuvaT = 15; meteoroDesafio(); }
   for (const p of S.trail) { p.t += dt; if (p.t < 0) continue; p.x += p.vx*dt; p.y += p.vy*dt; if (p.poeira) { const f = Math.exp(-3.5*dt); p.vx *= f; p.vy *= f; } } S.trail = S.trail.filter(p => p.t < (p.dur ?? (p.ember ? .35 : .55)));
-  for (const f of S.fx) { if (f.kind === 'jato' && segueJato(f, dt)) continue; f.t += dt; if (f.kind === 'golpe' && !f.feito && f.t >= 0) { f.feito = true; if (alive(f.o)) hurt(f.o, f.dmg, f.x, f.y); } }   // dano do pulo do raio chega junto com o desenho
-  S.fx = S.fx.filter(f => f.t < (FXT[f.kind] ?? (f.kind === 'aqimp' ? .7 : null) ?? (f.kind === 'gold' ? 1 : f.kind === 'fogo' ? FOGO_T : f.kind === 'zap' ? .4 : f.kind === 'lasca' ? .6 : f.kind === 'poeira' ? .7 : f.kind === 'flecha' ? .2 : f.kind === 'neve' ? .5 : f.kind === 'veneno' ? .7 : f.kind === 'raizes' || f.kind === 'impacto' ? f.dur : f.kind === 'foco' ? f.dur + Chefoes.FOCO_FUMO : f.kind === 'crit' ? (f.txt ? 1.2 : .7) : f.kind === 'cura' ? .8 : f.kind === 'fio' ? .5 : f.kind === 'escudo' ? .7 : f.kind === 'elo' ? .45 : f.kind === 'pow' ? .3 : f.kind === 'mais' ? .9 : f.kind === 'sopro' ? .9 : f.kind === 'dano' ? .8 : .32)));
+  for (const f of S.fx) { if (f.kind === 'jato' && segueJato(f, dt)) continue; f.t += dt; if (f.passa) f.passa(); if (f.kind === 'golpe' && !f.feito && f.t >= 0) { f.feito = true; if (alive(f.o)) hurt(f.o, f.dmg, f.x, f.y); } }   // dano do pulo do raio chega junto com o desenho
+  S.fx = S.fx.filter(f => f.t < (f.vida ?? FXT[f.kind] ?? (f.kind === 'aqimp' ? .7 : null) ?? (f.kind === 'gold' ? 1 : f.kind === 'fogo' ? FOGO_T : f.kind === 'zap' ? .4 : f.kind === 'lasca' ? .6 : f.kind === 'poeira' ? .7 : f.kind === 'flecha' ? .2 : f.kind === 'neve' ? .5 : f.kind === 'veneno' ? .7 : f.kind === 'raizes' || f.kind === 'impacto' ? f.dur : f.kind === 'foco' ? f.dur + Chefoes.FOCO_FUMO : f.kind === 'crit' ? (f.txt ? 1.2 : .7) : f.kind === 'cura' ? .8 : f.kind === 'fio' ? .5 : f.kind === 'escudo' ? .7 : f.kind === 'elo' ? .45 : f.kind === 'pow' ? .3 : f.kind === 'mais' ? .9 : f.kind === 'sopro' ? .9 : f.kind === 'dano' ? .8 : .32)));
   if (S.extra.length) { S.trolls.push(...S.extra); S.extra = []; }
   // fim de onda / de jogo
   if (S.mode === 'wave' && S.lives <= 0) { if (S.gateFall < 0) { S.gateFall = 0; S.shake = .6; SFX.play('portao_cai'); SFX.play('portao'); } }   // o portão cai, e só depois vem a derrota
@@ -1467,7 +1468,8 @@ function preparaClaros() { celN = 0; const L = CLARAO.lado, base = WT; let q = 1
   ctx = tela; WT = base; Sombra.muda(muda0); soCorpo = false;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = CLARAO.cor; g.fillRect(0, 0, L, fundo);
   g.globalCompositeOperation = 'source-atop'; for (let i = 0; i < celN; i++) { const c = CELULAS[i]; const cor = Bichos.luz(c.tr) || NOVATOS[c.tr.kind]?.LUZ || (quasePreto(c.tr) ? CLARAO.corPreto : c.tr.kind === 'saci' ? CLARAO.corSaci : null); if (cor) { g.fillStyle = cor; g.fillRect(c.x, c.y, c.n, c.n); } } g.globalCompositeOperation = 'source-over'; }
-function drawEnemy(tr, ghost) { corpoMonstro(tr, ghost); const k = celN && claro(tr); if (!k) return;
+const reacao = tr => tr.curado == null ? null : Caipora.reage(tr);   // o jeitinho de quem acabou de ser curado: serve a qualquer monstro
+function drawEnemy(tr, ghost) { const q = reacao(tr); if (q) { const W0 = WT, [x, y] = onde(tr); WT = WT.translate(x, y).scale(q[0], q[1]).translate(-x, -y); try { corpoMonstro(tr, ghost); } finally { WT = W0; } } else corpoMonstro(tr, ghost); const k = celN && claro(tr); if (!k) return;
   for (let i = 0; i < celN; i++) { const c = CELULAS[i]; if (c.tr !== tr) continue;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const a = k*(ghost ?? 1), lado = c.n/c.q, bx = c.bx + WT.e - c.e, by = c.by + WT.f - c.f;   // quem é desenhado fora do lugar (o pulinho do raio move o WT) leva a luz junto
     for (const [modo, forca] of quasePreto(tr) ? CLARAO.modosPreto : CLARAO.modos) { ctx.globalCompositeOperation = modo; ctx.globalAlpha = forca*a; ctx.drawImage(telaClaro, c.x, c.y, c.n, c.n, bx, by, lado, lado); } ctx.restore(); return; } }
@@ -1554,7 +1556,7 @@ const saciP = tr => ((tr.walk*.55) % 1 + 1) % 1, PASSO = 202*TROLL_K;
 function deslSalto(tr) { if (doFolclore(tr.kind) || tr.kind === 'mula') return -recuoDes(tr); const q = Bichos.desloca(tr, PULO.dura, PULO.dist, velK(tr)); if (q != null) return q; if (!(tr.saltoK > 0)) return 0; if (tr.kind === 'saci') { const p = saciP(tr); return tr.saltoK*PASSO/.55*(Inimigos.saciAnda(p) - p); }
   const p = Pantano.sapoCiclo(tr.walk); return tr.saltoK*PASSO/.62*(Pantano.sapoAnda(p) - p + .28); }   // .28: centra o vaivém do sapo no ponto real
 const topoDes = tr => hgt(tr)*(KIND[tr.kind].topo || KIND[tr.kind].h)/KIND[tr.kind].h + Bichos.sobe(tr);   // até onde o desenho sobe (a chama da mula passa do corpo): barra de vida e gelo
-const posDes = tr => { const p = tr.fora || at(tr.d + deslSalto(tr)); return tr.tonto > 0 && alive(tr) ? [p[0] + 7*Math.sin(S.time*10), ...p.slice(1)] : p; };   // tonto balança   // onde o corpo aparece (barra, escudo e efeitos presos nele)
+const posDes = tr => { const p = tr.fora || saiu(tr, at(tr.d + deslSalto(tr))); return tr.tonto > 0 && alive(tr) ? [p[0] + 7*Math.sin(S.time*10), ...p.slice(1)] : p; };   // tonto balança   // onde o corpo aparece (barra, escudo e efeitos presos nele)
 function drawFolclore(tr, ghost) {
   const [x, y0] = onde(tr), salto = festa(tr); ghost = (ghost ?? 1)*sumir(tr); if (ghost <= 0) return;
   doFolclore(tr.kind).draw(ctx, WT, { tr, x, y:y0 - salto, salto, T:S.time, alpha:ghost, parado:S.mode === 'lost' && S.gateFall < CENA.entra }); }
@@ -1694,7 +1696,7 @@ const atrasDe = (t, tr) => onde(tr)[1] < SPOTS[t.spot][1] - 60, temTorre = o => 
 const sobMula = f => f.kind === 'impacto' && S.trolls.find(m => m.kind === 'mula' && (m.aviso > 0 || m.baque > 0) && alive(m) && Math.hypot(onde(m)[0] - f.x, onde(m)[1] - f.y) < 130);   // avisando, ela fica na frente dos estouros
 // quem fica na frente: efeito que está em pé no mundo guarda em pe o y do chão do alvo e entra na fila (naOrdem) 1 ponto à frente dele. Sem pe (golpe em quem voa, raio, jato, texto, ouro), sai por cima de tudo
 const noPe = (f, y) => { f.pe = y + 1; return f; }, noAlvo = (f, tr, y) => tr && KIND[tr.kind].voa ? f : noPe(f, y);
-const peDe = f => { const o = f.tr || f.o; return o && alive(o) ? onde(o)[1] + 1 : f.pe; };   // raiz e estrelas de tonto seguem o monstro
+const peDe = f => { const o = f.tr || f.o; return o && alive(o) ? onde(o)[1] + (f.atrasDele ? -1 : 1) : f.pe; };   // raiz e estrelas de tonto seguem o monstro
 // tiro em voo: o y do chão embaixo dele vai do pé da torre até o pé do alvo; perto da própria torre fica sempre na frente dela. Tiro em quem voa não tem pe0 e passa por cima
 const TIRO_SAI = 80;
 function peTiro(o, x0, y0, x, y, k) { const p = o.pe0 + ((o.chao ?? o.pe1) - o.pe0)*k; return Math.hypot(x - x0, y - y0) < TIRO_SAI ? Math.max(o.pe0 + 1, p) : p; }
@@ -1744,7 +1746,8 @@ function olhar(f, L, a, on, off) { const w = 1 - Math.max(0, (f.t - .6)/.3);   /
   if (f.t > .3) for (let i = 0; i < 4; i++) { const q = (f.t*2.5 + i/4) % 1, im = IM['chama' + ((Math.floor(f.t*14) + i) % 4)], h = (30 + 10*(i % 2))*(1 - q*.4)*w, fw = h*im.width/im.height;   // labaredas desenhadas na torre
     ctx.save(); ctx.translate(LL + Math.cos(i*2.4)*12, Math.sin(i*2.4)*12); ctx.rotate(-a); ctx.drawImage(im, -fw/2, -h*.85, fw, h); ctx.restore(); }
   ctx.restore(); }
-function drawFx(f) { ctx.save(); ctx.setTransform(WT);
+function drawFx(f) { if (f.kind === 'mata' && !f.desenha) return; ctx.save(); ctx.setTransform(WT); if (f.desenha) { f.desenha(ctx); ctx.restore(); return; }   // efeito que traz o próprio desenho (caipora.js): chao fica embaixo de todos; desenha, na ordem de quem está na frente
+ 
   if (f.kind === 'impacto') { TorreFx.cima(ctx, f); ctx.restore(); return; }
   if (f.kind === 'aqimp') { ArqueiraNova.efeito(ctx, f); ctx.restore(); return; }
   if (f.kind === 'cadeia' && IM.bala_chumbo) { const P = f.pts, D = .13;   // ricochete (caminho A): o mesmo chumbo quica de um monstro para o outro
@@ -1800,7 +1803,7 @@ function drawFx(f) { ctx.save(); ctx.setTransform(WT);
         ctx.fillStyle = j ? `rgba(${c},.8)` : `rgb(${c})`; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.beginPath(); for (let m = 0; m < 8; m++) { const aa = m*Math.PI/4 + u*6, rr = m % 2 ? r*.4 : r*1.2; ctx.lineTo(qx + Math.cos(aa)*rr, qy + Math.sin(aa)*rr); } ctx.closePath(); ctx.fill(); if (!j) ctx.stroke(); } }
     else { const b = (k - 1/1.5)/(1 - 1/1.5); ctx.globalAlpha = 1 - b; ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = 3*(1 - b) + 1; ctx.beginPath(); ctx.arc(f.x1, f.y1, 6 + 18*b, 0, 7); ctx.stroke(); }   // estouro
     ctx.globalAlpha = 1; }
-  if (f.kind === 'cura') { const k = f.t/.8, rx = f.r*Math.max(f.abre || 0, ease(Math.min(1, k*1.6))), ry = rx/2.3, a = 1 - Math.max(0, (k - .55)/.45);   // o anel fica no chão (drawChaoHab); aqui, só os brilhos
+  if (f.kind === 'cura') { const k = f.t/.8, rx = f.r*ease(Math.min(1, k*1.6)), ry = rx/2.3, a = 1 - Math.max(0, (k - .55)/.45);   // o anel fica no chão (drawChaoHab); aqui, só os brilhos
     for (let i = 0; i < 10; i++) { const q = i/10*Math.PI*2 + k*2, px = f.x + Math.cos(q)*rx, py = f.y + 4 + Math.sin(q)*ry - 30*k*(.5 + (i % 3)/3);   // brilhos subindo do anel
       ctx.globalAlpha = a; ctx.fillStyle = '#fff6c0'; ctx.beginPath(); ctx.moveTo(px, py - 5); ctx.lineTo(px + 2, py); ctx.lineTo(px, py + 5); ctx.lineTo(px - 2, py); ctx.fill(); } }
   if (f.kind === 'fio') { const k = f.t/.5; ctx.globalAlpha = 1 - k*k; ctx.lineCap = 'round';   // fio dourado do cristal do curandeiro até quem ele cura
@@ -2122,7 +2125,7 @@ function drawChaoHab() { ctx.save(); ctx.setTransform(WT);
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; if (n3) { ctx.lineWidth = 6; ctx.strokeStyle = '#ffd34a'; ctx.beginPath(); ctx.ellipse(x, y - 40, 62, 90, 0, 0, 7); ctx.stroke(); } ctx.lineWidth = 18; ctx.strokeStyle = n3 ? '#d9a93a' : '#6f9cc4'; ctx.beginPath(); ctx.ellipse(x, y - 40, 50, 74, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 11; ctx.strokeStyle = '#cfefff'; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.save(); ctx.beginPath(); ctx.ellipse(x, y - 40, 48, 72, 0, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(225,242,255,.6)'; for (let b = 0; b < 3; b++) { const bx = x - 90 + ((S.time*70 + b*70) % 210); ctx.beginPath(); ctx.moveTo(bx, y - 120); ctx.lineTo(bx + 26, y - 120); ctx.lineTo(bx - 34, y + 40); ctx.lineTo(bx - 60, y + 40); ctx.closePath(); ctx.fill(); } ctx.restore(); for (let i = 0; i < 6; i++) { const q = S.time*1.6 + i*1.05; hSpr('g_choque', x + Math.cos(q)*50, y - 40 + Math.sin(q)*74 - 20*Math.abs(Math.sin(q*.5)), 52, .5, .5); } ctx.restore(); }   /* N2 e N3: reflexos de espelho girando em volta da torre protegida */
   if (S.parado > 0 && S.tempoRapido) { const a = Math.min(1, S.parado/.4, (S.paradoMax - S.parado)/.3); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a*(.9 + .1*Math.sin(S.time*8)); for (const t of S.towers) if (t && !TT[t.type].arma) { const [x, y] = SPOTS[t.spot]; hSpr('g_aura', x, y + 12, 170); hSpr('g_aura', x, y - 20, 120); } ctx.restore(); }   // N3 da ampulheta: aura dourada nas torres que atiram em dobro
   // marcas no chão: queimado do raio e cratera da chuva de fogo, com brasas que apagam
-  for (const f of S.fx) { if (f.t < 0) continue;
+  for (const f of S.fx) { if (f.t < 0) continue; if (f.chao) { ctx.save(); f.chao(ctx); ctx.restore(); }
     // rachadura do terremoto, anel do curandeiro e do jabuti: riscados no chão, embaixo de quem anda
     if (f.kind === 'terremoto') { const k = f.t, dur = Math.max(1.4, f.rach + .8), fade = 1 - cl((k - (dur - .8))/.8), pk = cl(k/.7);
       if (f.rach || f.buraco) { ctx.globalAlpha = fade*cl(k/.12); hSpr('g_rachadura', f.x, f.y, f.r*1.3, .5, .5); if (f.buraco) { ctx.globalAlpha = fade*cl((k - .1)/.3); hSpr('g_buraco', f.x, f.y, f.buraco*1.8, .5, .5); } }
@@ -2130,7 +2133,7 @@ function drawChaoHab() { ctx.save(); ctx.setTransform(WT);
       ctx.globalAlpha = (1 - pk)*.9; hSpr('g_poeira', f.x, f.y, f.r*(1.4 + 1.6*pk), .5, .6); ctx.globalAlpha = (1 - pk)*.8; ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 6*(1 - pk) + 1; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r*(.3 + .9*ease(pk)), f.r*(.3 + .9*ease(pk))*.55, 0, 0, 7); ctx.stroke(); }
     if (f.kind === 'escudo') { const k = f.t/.7, c = { 1:'127,230,255', 2:'255,210,90', 3:'215,140,255' }[f.tier || 1]; ctx.globalAlpha = .5*(1 - k); ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = 2*(1 - k) + .8;   // brilho curto de lançar o feitiço (não é escudo no próprio jabuti)
       ctx.beginPath(); ctx.ellipse(f.x, f.y - 6, 18 + 10*ease(k), (18 + 10*ease(k))*.4, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
-    if (f.kind === 'cura') { const k = f.t/.8, e = Math.max(f.abre || 0, ease(Math.min(1, k*1.6))), rx = f.r*e, ry = rx/2.3, a = 1 - Math.max(0, (k - .55)/.45);   // anel dourado no chão, com contorno
+    if (f.kind === 'cura') { const k = f.t/.8, e = ease(Math.min(1, k*1.6)), rx = f.r*e, ry = rx/2.3, a = 1 - Math.max(0, (k - .55)/.45);   // anel dourado no chão, com contorno
       ctx.globalAlpha = .22*a; ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, rx, ry, 0, 0, 7); ctx.fill();
       ctx.globalAlpha = .9*a; ctx.lineWidth = 7; ctx.strokeStyle = '#5a3a08'; ctx.stroke(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffd84a'; ctx.stroke(); }
     if (f.kind === 'terremoto') { const k = f.t, im = IM.h_b_cobra, v = ease(cl((k - .05)/.55))*(1 - ease(cl((k - 1.7)/.45)));   /* a cobra sai do buraco atrás dos monstros */
