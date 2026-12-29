@@ -1,5 +1,5 @@
 // Horda contra Horda ao vivo, em rede. As regras estão em regras/horda.mjs; aqui só telas e toques. Um toque nunca muda a partida na hora: vira pedido.
-import { Horda } from './regras/horda.mjs?v=ed866e61'; import { PRECO, DT } from './regras/comum.mjs?v=ed866e61'; import { VILA } from './endereco.js?v=ed866e61'; import { EU, etiquetas, procurando, vilasProntas, procura, prepara, revanche, limpo, AMIGO, servidor, codigoDoLink, telaAmigo, telaSala, telaCodigo, telaErro, digita, salaPorCodigo, lembrado, avisosDaRede, fantasmas, custoPedido, meio, vejo, textoFim, titulo, PROVA } from './tela.mjs?v=ed866e61';
+import { Horda } from './regras/horda.mjs?v=a8e79643'; import { PRECO, DT } from './regras/comum.mjs?v=a8e79643'; import { VILA } from './endereco.js?v=a8e79643'; import { EU, etiquetas, procurando, vilasProntas, procura, prepara, revanche, limpo, AMIGO, servidor, codigoDoLink, telaAmigo, telaSala, telaCodigo, telaErro, digita, salaPorCodigo, lembrado, avisosDaRede, fantasmas, custoPedido, meio, vejo, textoFim, titulo, PROVA } from './tela.mjs?v=a8e79643';
 const T = {}, FRASES = ['Boa jogada!', 'Quase!', 'Que defesa!', 'Valeu!']; let minha = ['mapinguari', 'aranha', 'capelobo'];
 try {
 T.sag = saguao({ nome:'Horda contra Horda', estado:'Uma vila contra a outra, ao vivo', arte:'modos/campo.webp', cor:'#3d3a12', pos:'50% 46%', selo:'Novo' });
