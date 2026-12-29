@@ -7,10 +7,14 @@ const Acampamento = (() => {
   const PORTAO = { pe:[1163, 331], spot:0, guarda:null };
   const ALTO = 34;   // altura do boneco no mundo, a mesma dos três
   const nivel = () => { const l = lojaLv('portao'); return l >= 3 ? 3 : l >= 1 ? 2 : 1; };
-  let base = null;   // mapa e sobra do nível 1
-  function aplica() { const n = nivel(); if (!base) base = { mapa:IM.mapa, ext:IM.mapa_ext };
-    IM.mapa = n === 1 ? base.mapa : IM['ac_mapa' + n] || base.mapa;
-    const ext = n === 1 ? base.ext : IM['ac_ext' + n]; if (ext) IM.mapa_ext = ext;
+  // o fundo e a sobra de cada nível só baixam quando a pessoa chega nele: a partida espera pelo fundo do nível atual (mapaOk, no index.html)
+  let base = {}, posto = 1;   // base: mapa e sobra do nível 1; posto: o nível que está na tela
+  const mapa = () => nivel() === 1 ? 'mapa' : 'ac_mapa' + nivel(), ext = () => nivel() === 1 ? 'mapa_ext' : 'ac_ext' + nivel();   // as chaves do nível atual
+  const temMapa = () => !!(nivel() === 1 ? base.mapa || posto === 1 && IM.mapa : IM[mapa()]);
+  function aplica() { const n = nivel(); if (posto === 1) { base.mapa = base.mapa || IM.mapa; base.ext = base.ext || IM.mapa_ext; }
+    const fundo = n === 1 ? base.mapa : IM[mapa()] || base.mapa; if (fundo) IM.mapa = fundo;
+    const sobra = n === 1 ? base.ext : IM[ext()]; if (sobra) IM.mapa_ext = sobra; else if (n !== posto) { IM.mapa_ext = undefined; EXT_PEDIDO = false; }
+    posto = n;
     for (const e of [1, 2]) IM['portao' + e] = IM['ac_porta' + n + '_' + e];
     IM.ac_folha = IM['ac_porta' + n + '_f'];
     for (const e of [0, 1, 2]) IM['p_portao' + e] = IM['ac_escudo' + n + '_' + e]; }
@@ -54,5 +58,5 @@ const Acampamento = (() => {
     const arma = drawArma; drawArma = t => { if (t.spot === PORTAO.spot) return oleoDoIndio(t);
       const [x, y] = SPOTS[t.spot], w = WT; WT = w.translate(x, y).scale(.46).translate(-x, -y); arma(t); WT = w; };
   }
-  return { liga, aplica, defensores };
+  return { liga, aplica, mapa, ext, temMapa, defensores };
 })();

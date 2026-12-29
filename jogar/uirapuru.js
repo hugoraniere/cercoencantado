@@ -13,7 +13,7 @@
   let IMG = null, J = null, pedida = false, falhas = 0;
   function carrega() { if (pedida) return; pedida = true; const P = window.__UIRAPURU_PASTA || 'assets/fx/uirapuru/', im = new Image(); let j; const falhou = () => { pedida = ++falhas > 2; };
     im.onload = () => { if (j) { J = j; IMG = im; } }; im.onerror = falhou; fetch(P + 'uirapuru.json').then(r => r.json()).then(d => { j = d; im.src = P + 'uirapuru.webp'; }).catch(falhou); }
-  const vigia = setInterval(() => { if (IMG) return clearInterval(vigia); if (window.__UIRAPURU_PASTA || window.__PARTIDA && HAB_LIBERADAS.includes('tempo')) carrega(); }, 400);
+  const vigia = setInterval(() => { if (IMG) return clearInterval(vigia); if (window.__UIRAPURU_PASTA || window.__PARTIDA && lutaOk() && HAB_LIBERADAS.includes('tempo')) carrega(); }, 400);
   function peca(n, x, y, e, g = 0, a = 1, ex = e) { const p = J[n]; if (!p || a <= .01 || !(e > 0)) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.translate(x, y); if (g) ctx.rotate(g); ctx.scale(ex, e); if (!p[6]) ctx.drawImage(IMG, p[0], p[1], p[2], p[3], -p[4], -p[5], p[2], p[3]); else for (const t of p[6]) ctx.drawImage(IMG, t[0], t[1], t[2], t[3], t[4] - p[4], t[5] - p[5], t[2], t[3]); ctx.restore(); }   // peça grande pode vir em tiras (encaixe.py)
 
   // ---- som: o canto é composto aqui, no mesmo jeito dos sons do jogo (som.js), e entra na mesa dele. Assobio de flauta em saltos, como o do uirapuru ----

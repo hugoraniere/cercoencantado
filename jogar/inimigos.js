@@ -16,12 +16,12 @@ function recolor(img, T) { const c = document.createElement('canvas'); c.width =
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 // load: os das primeiras ondas; loadResto: os que só aparecem adiante (RESTO), baixados com a partida já liberada, um tipo por vez: a onda espera só pelos dela (tem)
 const RESTO = new Set(['dragao', 'saci', 'jabuti']), tipoDe = n => (/^(dragao|saci|jabuti)(34)?_/.exec(n) || [])[1], adiante = n => !!tipoDe(n), CHEGOU = new Set(), tem = k => !RESTO.has(k) || CHEGOU.has(k); let NOMES_IMG = [];
-async function load(base = 'assets/inimigos/', semAranha = false) {   // semAranha: outro desenho toma o lugar dela (bichos.js)
+async function load(base = 'assets/inimigos/', semComuns = false) {   // semComuns: sem aranha, gnomo e curandeiro, que saíram do jogo (só as páginas de teste ainda os mostram)
   [AR, GN, DR, SA, JB] = await Promise.all([fetch(base + 'aranha34.json?v=1').then(r => r.json()), fetch(base + 'gnomo.json?v=4').then(r => r.json()), fetch(base + 'dragao34.json?v=3').then(r => r.json()),
     fetch(base + 'saci.json?v=6').then(r => r.json()), fetch(base + 'jabuti34.json?v=2').then(r => r.json())]);
   await Promise.all(['c', 'a', 'h'].map(k => fetch(base + 'saci_' + k + '.json?v=4').then(r => r.json()).then(j => { SP[k] = j; })));
   const POSES_SACI = ['c', 'a', 'h'].flatMap(k => Object.keys(SP[k]).map(v => 'saci_' + k + '_' + v));
-  const names = [...semAranha ? [] : ['aranha34'], ...Object.keys(GN).map(n => /^(gnomo\d|cura)_/.test(n) ? n : 'gnomo_' + n), 'gnomo_perna_f', 'gnomo_perna_t', ...Object.keys(DR).flatMap(v => [0, 1, 2, 3, 's0', 's1', 's2'].map(k => 'dragao34_' + v + '_' + k)),
+  const names = [...semComuns ? [] : ['aranha34', ...Object.keys(GN).map(n => /^(gnomo\d|cura)_/.test(n) ? n : 'gnomo_' + n), 'gnomo_perna_f', 'gnomo_perna_t'], ...Object.keys(DR).flatMap(v => [0, 1, 2, 3, 's0', 's1', 's2'].map(k => 'dragao34_' + v + '_' + k)),
     ...Object.keys(SA).map(n => 'saci_' + n), ...POSES_SACI, ...Object.keys(JB).map(n => 'jabuti34_' + n)];
   NOMES_IMG = names; await baixa(base, names.filter(n => !adiante(n)));
   for (const t of [2, 3]) for (const n of names.filter(n => n === 'aranha34')) { IMG[n + '_t' + t] = recolor(IMG[n], AR_TIER[t]); }

@@ -18,7 +18,7 @@
   let IMG = null, J = null, pedida = false, falhas = 0;
   function carrega() { if (pedida) return; pedida = true; const P = window.__FOGUETORIO_PASTA || 'assets/fx/foguetorio/', folha = n => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = P + n; });
     Promise.all([fetch(P + 'foguetorio.json').then(r => r.json()), folha('foguetorio.webp'), folha('foguetorio2.webp')]).then(([j, im, im2]) => { J = prepara(j, im, im2); IMG = im; }).catch(() => { pedida = ++falhas > 2; }); }
-  const vigia = setInterval(() => { if (IMG) return clearInterval(vigia); if (window.__FOGUETORIO_PASTA || window.__PARTIDA && (HAB_LIBERADAS.includes('meteoro') || S.met.length)) carrega(); }, 400);
+  const vigia = setInterval(() => { if (IMG) return clearInterval(vigia); if (window.__FOGUETORIO_PASTA || window.__PARTIDA && lutaOk() && (HAB_LIBERADAS.includes('meteoro') || S.met.length)) carrega(); }, 400);
   // uma vez, ao carregar: os quadros que são o espelho de outro, a fumaça cinza (o tufo de poeira sem a cor) e os contornos do fogo que apaga
   let AFINA = [];
   function prepara(j, im, im2) { for (const n of j.folha2) j[n].folha = im2; for (const n in j.espelho) { j[n] = [...j[j.espelho[n]]]; j[n].vira = true; } j.X0 = j.X1; j.soltas.X0 = j.soltas.X1;

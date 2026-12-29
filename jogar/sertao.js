@@ -203,8 +203,9 @@ function menu(i, x, y) { const hs = HUD.s, oy = Math.max(VR[1] + 150*hs, Math.mi
 const DEFESA = [null, { nome:'Cerca' }, { nome:'Paliçada', cost:120, vida:30 }, { nome:'Muralha', cost:220, vida:50 }];
 // onde fica cada lugar do muro em cada nível: quem já está lá continua, só acompanha o desenho
 const NO_MURO = { 1:{}, 2:{ 13:[938,162], 14:[1100,449], 16:[1022,277] }, 3:{ 13:[922,188], 14:[1086,465], 15:[1127,552], 16:[1006,296] } };
-let MURALHA = null;   // o fundo do nível 3 é o mapa que o jogo carregou
-function arte() { if (!MURALHA && IM.mapa) MURALHA = IM.mapa; const a = S.defesa === 3 ? MURALHA : IM['s_mapa' + S.defesa]; if (a && IM.mapa !== a) IM.mapa = a; }
+// um fundo por nível. A partida abre só com o da cerca; os outros vêm logo atrás, e a melhoria espera pelo dela (temFundo)
+const temFundo = n => !!IM['s_mapa' + n];
+function arte() { const a = IM['s_mapa' + (S.defesa || 1)]; if (a && IM.mapa !== a) IM.mapa = a; }
 function aplica(n) { S.defesa = n; PORTA = PORTAS[n]; for (const [i, [x, y]] of Object.entries(NO_MURO[n])) { SPOTS[i][0] = x; SPOTS[i][1] = y; } arte(); }
 const tem = i => i < 13 || !!(S && NO_MURO[S.defesa || 3][i]);   // o lugar existe no nível atual?
 const proximo = () => S && S.mode !== 'lost' && S.mode !== 'won' && S.gateFall < 0 ? DEFESA[S.defesa + 1] : null;
@@ -274,6 +275,7 @@ function liga() {
   ligaVento();
   const zera = reset; reset = (...a) => { zera(...a); aplica(1); };   // toda partida começa na cerca
   for (const n of [1, 2]) ASSETS['s_mapa' + n] = DIR + 'mapa' + n + '.jpg?v=3x';
+  ASSETS.s_mapa3 = ASSETS.mapa; delete ASSETS.mapa;   // o da muralha é o que está em mapas.js
   for (const n of [2, 3]) ASSETS['ic_def' + n] = DIR + 'ic_def' + n + '.png';
   POCA.splice(0, 2, 945, 440);   // o óleo cai na frente do portão da vila
   GATE_AT.splice(0, 2, 962, 428); GATE_BOX.splice(0, 4, 938, 310, 48, 150); ARQUEIROS.splice(0, 2, [1046, 262], [1150, 420]);   // as flechas que defendem o portão saem de dentro da vila
@@ -293,5 +295,5 @@ function porCima() { if (!S) return;
   arte(); selo(); cacos(); tontos();
   const i = S.sel; if (typeof i === 'number' && MAPA.ARMA_SPOT[i] === 'morador' && !S.towers[i]) { const [x, y] = SPOTS[i], q = .5 + .5*Math.sin(S.time*5);
     ctx.save(); ctx.setTransform(WT); ctx.beginPath(); ctx.ellipse(x, y + 2, 33 + 3*q, 20 + 2*q, 0, 0, 7); ctx.lineWidth = 8; ctx.strokeStyle = '#4a2a08'; ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffe25a'; ctx.stroke(); ctx.restore(); } for (const t of S.towers) if (t && t.type === 'oleo') jorro(t); for (const p of S.pedras || []) projetil(p); }
-return { MAPA, liga, menu, porCima, tem, melhora, melhoraBtn, aplica, matoNaOrdem, matoSolto, _vento:{ matos, rajadas, secos, pos } };
+return { MAPA, arte, temFundo, liga, menu, porCima, tem, melhora, melhoraBtn, aplica, matoNaOrdem, matoSolto, _vento:{ matos, rajadas, secos, pos } };
 })();

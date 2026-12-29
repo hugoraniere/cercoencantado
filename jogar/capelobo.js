@@ -11,11 +11,11 @@ let J = null, D = null, IM = {}, FX = {}, solo = null, pronto = false, tela = nu
 async function load(dir, jogo) { J = jogo; const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(src); i.src = src; }), fx = dir.replace('capelobo/', 'fx/');
   const [dm, d, ret, terra, chao, poeira, ...tufos] = await Promise.all(['virada.json?v=2', 'capelobo.json?v=5'].map(n => fetch(dir + n).then(r => r.json())).concat([ img(dir + 'retrato.webp?v=1'), ...['terra', 'solo'].map(n => img(`${dir}${n}.webp?v=3`)), img(fx + 'hab2/poeira.webp'), ...[0, 2, 4].map(i => img(`${fx}tufo${i}.png?v=3`))]));
   D = d; D.meio = dm; RET = ret; const inteira = im => [im, 0, 0, im.width, im.height]; for (const n in d.terra) FX[n] = [terra, ...d.terra[n]]; Object.assign(FX, { poeira:inteira(poeira), tufo0:inteira(tufos[0]), tufo2:inteira(tufos[1]), tufo4:inteira(tufos[2]) }); solo = chao; pronto = true;
-  // as duas folhas dele (2 MB) não seguram o começo: ele só entra na Floresta (fases 21 a 30). Vêm com a partida já liberada, e a onda que o traz espera por elas (veio). Dentro de iframe (testes, revisor) tudo chega antes, como sempre
+  // as duas folhas dele (2 MB) não seguram o começo: ele só entra na Floresta (fases 21 a 30). Vêm uma onda antes dele (trazOnda, no index.html), e a onda que o traz espera por elas (veio). Dentro de iframe (testes, revisor) tudo chega antes, como sempre
   pede = () => pedido ||= Promise.all(['anda', 'atos', 'virada'].map(n => img(`${dir}${n}.webp?v=5`))).then(([anda, atos, meio]) => { IM = { anda, atos, meio }; }).catch(e => { pedido = null; throw e; });
-  if (window.parent !== window) await pede(); else { const depois = () => window.__PARTIDA ? quer() : setTimeout(depois, 500); depois(); } }
+  if (window.parent !== window) await pede(); }
 let pede = null, pedido = null, querida = false;
-const quer = () => { if (!querida && pede) { querida = true; Carga.insiste(pede); } };
+const quer = () => { if (!querida && pede) { querida = true; Carga.pede(pede); } };
 // a arte dele já chegou? (startWave espera; pedir de novo não baixa duas vezes)
 const veio = kind => { if (kind !== 'capelobo') return true; quer(); return !!IM.anda; };
 

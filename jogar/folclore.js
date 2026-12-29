@@ -211,20 +211,21 @@ async function load(dir, jogo) { J = jogo; if (typeof Reacoes === 'undefined') a
   const [D, a, tufos, chamas] = await Promise.all([fetch(dir + 'folclore.json?v=5').then(r => r.json()), img(dir + 'corposeco.webp?v=2'), serie('tufo', 7), serie('chama', 4)]);
     const q = corta(a, D.corposeco.atlas); CorpoSeco.carrega(D.corposeco, q); CorpoFx.carrega(tufos, chamas, q); IPU = D.ipupiara; BASE = dir; await Reacoes.load(fx + 'estados/'); pronto = true;
   // o Ipupiara só entra a partir da 3ª fase: a folha dele não segura o começo, e a onda que o traz espera por ela (veio). Dentro de iframe (testes, revisor) tudo chega antes, como sempre
-  if (window.parent !== window) { await pede(1); await pede(2); } else { const depois = () => window.__PARTIDA ? quer(1) : setTimeout(depois, 500); depois(); } }
+  if (window.parent !== window) { await pede(1); await pede(2); } }
 const corta = (im, A) => n => { const [x, y, w, h] = A[n], c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently:/_cab$/.test(n) }).drawImage(im, x, y, w, h, 0, 0, w, h); return c; };
 // folhas do Ipupiara: 1 = nível 1 e o que todos usam (água, respingos); 2 = níveis 2 e 3, pedida só se um deles aparecer (até chegar, ele usa o desenho do nível 1 no tamanho dele)
 const FOLHAS = { 1:'ipupiara.webp?v=5', 2:'ipupiara_23.webp?v=1' }, PEDIDA = {}, QUER = {}, VEIO = new Set(), maior = n => /^(?:[fpc]\d+|pose_.+|fx_(?:crista|cabeca))_[23](?:_|$)/.test(n);
 let IPU = null, BASE = '';
 // a folha é cortada aos poucos, poucas peças por quadro: de uma vez travava o jogo por mais de um décimo de segundo. Só entra em VEIO (e a onda só libera) com tudo cortado.
 // Dentro de iframe (testes, revisor) e com a aba escondida não há quadro para travar: corta direto
-const LOTE = 4, FOLGA = 6;   // no máximo tantas peças por quadro, e para antes se passar de tantos ms
+// O limite é por tempo, não por peça: 4 peças por quadro davam 55 quadros para as duas folhas, 5,5 s num aparelho a 10 quadros por segundo, para só 50 a 160 ms de trabalho (medido em 29/12)
+const LOTE = 24, FOLGA = 6, FOLGA_ONDA = 16;   // no máximo tantas peças por quadro, e para antes se passar de tantos ms; com a onda parada esperando este desenho, pode gastar mais
 const outroQuadro = () => window.parent !== window || document.hidden ? null : new Promise(ok => { requestAnimationFrame(() => setTimeout(ok)); setTimeout(ok, 100); });
 async function cortaEmLotes(im, f) { const c = corta(im, IPU.atlas), L = Object.keys(IPU.atlas).filter(n => maior(n) === (f === 2)); await im.decode().catch(() => {});
-  for (let i = 0; i < L.length;) { await outroQuadro(); const ini = performance.now(); let q = 0; do Ipupiara.carrega(IPU, c, [L[i++]]); while (i < L.length && ++q < LOTE && performance.now() - ini < FOLGA); }
+  for (let i = 0; i < L.length;) { await outroQuadro(); const ini = performance.now(); let q = 0; const pressa = Carga.esperando; do Ipupiara.carrega(IPU, c, [L[i++]]); while (i < L.length && (++q < LOTE || pressa) && performance.now() - ini < (pressa ? 80 : typeof S !== 'undefined' && Espera.parada(S) ? FOLGA_ONDA : FOLGA)); }   // com a tela de carregando na frente não há jogo para travar: corta depressa
   for (const n of f === 1 ? [0] : [1, 2]) { await outroQuadro(); vulto(n); } }
 function pede(f) { return PEDIDA[f] ||= img(BASE + FOLHAS[f]).then(im => cortaEmLotes(im, f)).then(() => { VEIO.add(f); }).catch(e => { delete PEDIDA[f]; throw e; }); }
-const quer = f => { if (!QUER[f]) { QUER[f] = true; Carga.insiste(() => pede(f)); } };
+const quer = f => { if (!QUER[f]) { QUER[f] = true; Carga.pede(() => pede(f)); } };
 // a arte deste monstro já chegou? (startWave espera; pedir de novo não baixa duas vezes)
 function veio(kind, tier) { if (kind !== 'ipupiara') return true; quer(1); if (tier > 1) quer(2); return VEIO.has(1) && (!(tier > 1) || VEIO.has(2)); }
 const arte = n => { if (n && !VEIO.has(2)) { quer(2); return 0; } return n; };   // nível do desenho que dá para usar agora

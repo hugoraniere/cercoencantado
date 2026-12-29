@@ -6,21 +6,22 @@
 // Sem ctx.filter (o Safari do iPhone não tem): a versão branca do acerto é pré-calculada.
 const Chefoes = (() => {
 const cl = k => Math.max(0, Math.min(1, k)), ease = k => k < .5 ? 2*k*k : 1 - ((-2*k + 2) ** 2)/2;
-const FOLHAS = ['mula', 'boitata', 'curupira', 'chama', 'mulafogo', 'mulaefeitos'];
 const VIEW = { right:['right', 1], left:['right', -1], front:['front', 1], back:['back', 1], qfront_r:['qfront', 1], qfront_l:['qfront', -1], qback_r:['qback', 1], qback_l:['qback', -1] };
-const IMG = {}, J = {}; let pronto = false;   // a arte baixa com o jogo já aberto: até chegar, o chefão é só a sombra
+const IMG = {}, J = {};   // a arte baixa com o jogo já aberto: até chegar, o chefão é só a sombra
 const vista = (n, v) => { const r = VIEW[v] || VIEW.right; return r[0] === 'front' ? ['qfront', 1] : r[0] === 'back' ? ['qback', 1] : r; };   // boitatá (só no bote) e curupira não têm frente nem costas puras
 function contorno(img, d, cor) { const c = document.createElement('canvas'); c.width = img.width + 2*d; c.height = img.height + 2*d; const g = c.getContext('2d');
   for (let a = 0; a < 16; a++) g.drawImage(img, d + d*Math.cos(a*Math.PI/8), d + d*Math.sin(a*Math.PI/8));
   g.globalCompositeOperation = 'source-in'; g.fillStyle = cor; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; g.drawImage(img, d, d); c.pad = d; return c; }
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 // morte: 3 poses de frente 3/4 (atingido, caindo, caído) antes da nuvem.
-async function load(base = 'assets/chefoes/') {
-  await Promise.all([0, 1, 2, 3, 4, 5, 6].map(async i => { const im = await loadImg(base.replace('chefoes/', 'fx/') + 'tufo' + i + '.png?v=3'), c = contorno(im, 5, '#4a3f38'), sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
+// cada chefão tem as folhas dele, pedidas uma onda antes de ele vir (trazOnda, no index.html); a nuvem da morte é de todos e de alguns monstros também
+const DE_QUEM = { mula:['mula', 'chama', 'mulafogo', 'mulaefeitos'], boitata:['boitata', 'chama'], curupira:['curupira'] }, PEDIDA = {}, CHEGOU = new Set(), tem = k => CHEGOU.has(k);
+const umaVez = (n, f) => PEDIDA[n] || (PEDIDA[n] = f().catch(e => { delete PEDIDA[n]; throw e; }));
+const nuvem = (base = 'assets/fx/') => umaVez('nuvem', () => Promise.all([0, 1, 2, 3, 4, 5, 6].map(async i => { const im = await loadImg(base + 'tufo' + i + '.png?v=3'), c = contorno(im, 5, '#4a3f38'), sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
     const g = sil.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#4a3f38'; g.fillRect(0, 0, c.width, c.height); sil.pad = 5;
-    IMG['tufo' + i] = im; IMG['tufoS' + i] = sil; }));   /* tufos do Gemini: a silhueta escura vai numa camada de baixo para todos, e só a borda de fora da nuvem fica contornada */
-  await Promise.all(FOLHAS.map(async n => { [IMG[n], J[n]] = await Promise.all([loadImg(base + n + '.png?v=21'), fetch(base + n + '.json?v=14').then(r => r.json())]); }));
-  pronto = true; }
+    IMG['tufo' + i] = im; IMG['tufoS' + i] = sil; })));   /* tufos do Gemini: a silhueta escura vai numa camada de baixo para todos, e só a borda de fora da nuvem fica contornada */
+const trazFolha = (base, n) => umaVez(n, async () => { const [im, j] = await Promise.all([loadImg(base + n + '.png?v=21'), fetch(base + n + '.json?v=14').then(r => r.json())]); IMG[n] = im; J[n] = j; });
+const load = (base = 'assets/chefoes/', quais = Object.keys(DE_QUEM)) => Promise.all([nuvem(base.replace('chefoes/', 'fx/')), ...quais.map(async k => { await Promise.all(DE_QUEM[k].map(n => trazFolha(base, n))); CHEGOU.add(k); })]);
 // escala de cada folha: todas as poses no mesmo tamanho, para o chefão não encolher quando vira
 const ESC = { mula:.598, boitata:.66, curupira:.435 };
 const NITIDEZ = { mula:.9 };   // a folha da Mula guarda 90% dos pixels do desenho (o que a tela do celular mostra); W, H e âncoras do json seguem no tamanho cheio
@@ -156,7 +157,7 @@ const calor = (ctx, x, y, rx, ry, a) => { const I = J.mulaefeitos.H; ctx.save();
 // a explosão: a onda nasce nas patas e corre rente ao chão até o raio, freando; depois o anel se rompe e cada pedaço encolhe no seu tempo. O fogo é sempre cheio.
 // lado: -1 a metade de trás do anel (vai antes do corpo); 1 a 3, faixas da metade da frente, de cima para baixo: cada uma entra na fila pelo seu chão, e torre ou monstro no meio fica na frente do fogo de trás e atrás do da frente
 const ONDA = { abre:.32, rompe:.34, some:.9 }, FAIXA = [0, .35, .7, 2];
-function explosao(ctx, f, lado) { if (!pronto || f.t >= ONDA.some) return; const E = J.mulaefeitos; ctx.save(); ctx.translate(f.x, f.y - 10);
+function explosao(ctx, f, lado) { if (!tem('mula') || f.t >= ONDA.some) return; const E = J.mulaefeitos; ctx.save(); ctx.translate(f.x, f.y - 10);
   if (f.t < ONDA.rompe) { const R = f.r*(.14 + .86*(1 - (1 - cl(f.t/ONDA.abre)) ** 1.8)); let i = 0; while (i < 3 && R > Math.sqrt(E['O' + i][6]*E['O' + (i + 1)][6])) i++;
     if (i || lado < 0) { if (i) { const h = R*.87, y0 = lado < 0 ? -400 : h*FAIXA[lado - 1] - 1;   /* 1 de sobra: sem risco entre as faixas */ ctx.beginPath(); ctx.rect(-400, y0, 800, (lado < 0 ? 0 : h*FAIXA[lado]) - y0); ctx.clip(); } solto(ctx, 'O' + i, 0, 0, R/E['O' + i][6]); } }
   else { const e = f.t - ONDA.rompe; for (let i = 0; E['Q' + i]; i++) { const [,,,,,, x, y] = E['Q' + i], q = e/(.18 + .36*rnd(i + 3)), k = f.r/170*1.5*(1 - q*q); if (q >= .92 || (y < 0 ? -1 : y < 148*.35 ? 1 : y < 148*.7 ? 2 : 3) !== lado) continue; const px = x*f.r/170*(1 + .1*e), py = y*f.r/170*(1 + .1*e); solto(ctx, 'Q' + i, px, py, k);
@@ -164,7 +165,7 @@ function explosao(ctx, f, lado) { if (!pronto || f.t >= ONDA.some) return; const
   ctx.restore(); }
 // foco que fica queimando no chão: k tamanho, m espelho, fase; no fim encolhe e solta um fio de fumaça
 const FOCO_FUMO = .9;
-function foco(ctx, f) { if (!pronto || f.t < 0) return; const v = Math.min(1, f.t/.16)*cl((f.dur - f.t)/.55), I = J.mulafogo[(f.fase % 1 < .5 ? 'M' : 'G') + Math.floor((f.t*11 + f.fase*8) % 8)];
+function foco(ctx, f) { if (!tem('mula') || f.t < 0) return; const v = Math.min(1, f.t/.16)*cl((f.dur - f.t)/.55), I = J.mulafogo[(f.fase % 1 < .5 ? 'M' : 'G') + Math.floor((f.t*11 + f.fase*8) % 8)];
   if (v > .05) { calor(ctx, f.x, f.y, 34*f.k*2.4*v, 17*f.k*2.4*v, .55); const h = f.k*v*(1 + .1*Math.sin(f.t*9 + f.fase*20)); ctx.save(); ctx.translate(f.x, f.y); ctx.transform(1, 0, .1*Math.sin(f.t*4 + f.fase*9), 1, 0, 0); ctx.scale(f.m*f.k*(.5 + .5*v), h); ctx.drawImage(IMG.mulafogo, I[0], I[1], I[2], I[3], -I[4], -I[5], I[2], I[3]); ctx.restore(); }
   for (let i = 0; i < 3; i++) { const q = (f.t - f.dur + .5 - i*.16)/FOCO_FUMO; if (q > 0 && q < 1) tufo(ctx, FUMO, 5 + i % 3, f.x + f.m*(3 + 9*q) + 3*Math.sin(q*5 + i), f.y - 10 - 46*q, f.m*(.1 + .22*q)*(.7 + f.k), .5*Math.min(1, q*5)*(1 - q)); } }
 // poeira: a arte é branca; cada cor de chão vira uma folha guardada, pintada uma vez
@@ -172,14 +173,14 @@ const FUMO = '#6d625a', TINTA = {}; function tinta(cor) { if (TINTA[cor]) return
   A.forEach((a, i) => g.drawImage(IMG.mulaefeitos, a[0], a[1], a[2], a[3], X[i], 0, a[2], a[3])); g.globalCompositeOperation = 'source-in'; g.fillStyle = cor; g.fillRect(0, 0, c.width, c.height); return TINTA[cor] = { c, X, A }; }
 function tufo(ctx, cor, i, x, y, k, a) { const { c, X, A } = tinta(cor), I = A[i]; ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y); ctx.scale(k, Math.abs(k)); ctx.drawImage(c, X[i], 0, I[2], I[3], -I[4], -I[5], I[2], I[3]); ctx.restore(); }
 // um tufo: nasce no casco varrido para trás (m), cresce, abre em nuvem e some
-function poeira(ctx, p) { if (!pronto) return; const q = p.t/p.dur, e = 1 - (1 - q) ** 2, k = p.k*(.45 + .75*e), a = Math.min(1, p.t/.04)*(p.a ?? 1), v = cl((q - .22)/.4);
+function poeira(ctx, p) { if (!tem('mula')) return; const q = p.t/p.dur, e = 1 - (1 - q) ** 2, k = p.k*(.45 + .75*e), a = Math.min(1, p.t/.04)*(p.a ?? 1), v = cl((q - .22)/.4);
   if (v < 1) tufo(ctx, p.cor, Math.min(3, Math.floor(q*7)), p.x, p.y, p.m*k, a*(1 - v)); if (v > 0) tufo(ctx, p.cor, Math.min(7, 4 + Math.floor((q - .22)*5.2)), p.x + p.m*8*k, p.y - 20*k, p.m*k*(.75 + .4*e), a*v*(1 - q*q)); }
 // quais cascos tocaram o chão desde a última vez: 1 os da frente, -1 os de trás, 0 um de cada par (passo), null nenhum
 function pisa(o, lt, corre, k) { const gal = corre && o.galope0 != null, f = gal ? (lt - o.galope0)/(MULA.galope*k) : lt/(MULA.passo*k), n = Math.floor(f*2 + (gal ? .5 : 0)), antes = o.pisaG === gal ? o.pisaN : null; o.pisaG = gal; o.pisaN = n; return antes == null || n === antes ? null : gal ? (n % 2 ? 1 : -1) : 0; }
 // o aviso no chão, embaixo de todos: o calor cresce até o alcance de verdade (a mesma conta da explosão, ALCANCE_Y no index.html)
-function aviso(ctx, x, y, r, ry, k, t) { if (!pronto) return; const e = 1 - (1 - cl(k/.2)) ** 3; calor(ctx, x, y, r*e, ry*e, Math.min(1, .55 + .45*k)*(1 - .12*Math.abs(Math.sin(t*(7 + 9*k))))); }
+function aviso(ctx, x, y, r, ry, k, t) { if (!tem('mula')) return; const e = 1 - (1 - cl(k/.2)) ** 3; calor(ctx, x, y, r*e, ry*e, Math.min(1, .55 + .45*k)*(1 - .12*Math.abs(Math.sin(t*(7 + 9*k))))); }
 // torre que a explosão vai pegar: o pé esquenta (frente = false, antes dela) e solta brasas (depois dela)
-function marca(ctx, x, y, k, t, frente) { if (!pronto) return; if (!frente) { calor(ctx, x, y + 6, 74, 47, k); return; }
+function marca(ctx, x, y, k, t, frente) { if (!tem('mula')) return; if (!frente) { calor(ctx, x, y + 6, 74, 47, k); return; }
   for (let i = 0; i < 6; i++) { const q = (t*1.5 + rnd(i)) % 1; solto(ctx, 'B' + i % 4, x + (rnd(i + 9) - .5)*96 + 5*Math.sin(q*6 + i), y + 18 - 74*q, 1.1*k*Math.sin(Math.PI*Math.min(1, .15 + q*.85)), undefined, q*2 + i); } }
 // no aviso, as brasas saem do chão e são puxadas para a chama, em (hx, hy)
 function puxadas(ctx, r, ry, hx, hy, av, t) { const n = 8 + Math.round(14*av); for (let i = 0; i < n; i++) { const v = t*(1.5 + .7*av) + rnd(i + 40), q = v % 1, s = Math.floor(v)*31 + i, a = 2*Math.PI*rnd(s), d = .35 + .6*rnd(s + 7), e = q*q*(.6 + .4*q), x0 = Math.cos(a)*r*d, y0 = Math.sin(a)*ry*d, sobe = 26*Math.sin(Math.PI*q);
@@ -226,7 +227,7 @@ function fagulhas(ctx, WT, x, y, t, k, vento, alpha) { ctx.save(); ctx.setTransf
 // lado da queda (1 direita, -1 espelho): a Mula cai para onde estava virada, que no portão é o contrário da vista; o Boitatá cai para o lado em que o corpo está desenhado; o Curupira segue a vista
 const ladoMorte = o => o.kind === 'mula' && o.ref && o.ref.rumo ? o.ref.rumo.lado : o.kind === 'boitata' && o.ref && o.ref.cobra ? (o.ref.cobra.L < 0 ? -1 : 1) : vista(o.kind, o.view)[1];
 function chefe(ctx, WT, o) {
-  if (!pronto) { ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); Sombra.chao(ctx, 40, 0, o.alpha ?? 1, .4); ctx.restore(); return; }
+  if (!tem(o.kind)) { ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); Sombra.chao(ctx, 40, 0, o.alpha ?? 1, .4); ctx.restore(); return; }
   if (o.die != null) return morte(ctx, WT, o, ladoMorte(o), o.die);
   if (o.kind === 'curupira') return curupira(ctx, WT, o); if (o.kind === 'mula') return mula(ctx, WT, o); if (o.kind !== 'boitata') return folha(ctx, WT, o);
   const z = o.ref && o.ref.cobra; o.entra = null; if (o.atk == null) { if (z) z.chegou = null; return cobra(ctx, WT, o); }
@@ -237,7 +238,7 @@ function chefe(ctx, WT, o) {
   folha(ctx, WT, o);
 }
 // a forma da cobra neste quadro, sem desenhar: o fogo de trás do corpo é pintado antes dele e já precisa saber por onde ele vai passar
-const forma = o => { if (pronto) { o.soForma = true; chefe(null, null, o); } };
+const forma = o => { if (tem(o.kind)) { o.soForma = true; chefe(null, null, o); } };
 // curupira andando: as pernas já vêm desenhadas quadro a quadro (ferramentas/pernas_curupira.py), com o pé SEMPRE virado para trás, reto no chão e sem patinar. Aqui só se escolhe o quadro de cada uma.
 const QUAL_LONGE = { right:0, qback:0, qfront:1 }, CABELO = 66;   // QUAL_LONGE: perna que fica atrás; CABELO: altura do fogo que balança, em px da folha
 function curupira(ctx, WT, o) {
@@ -286,7 +287,7 @@ function morte(ctx, WT, o, mir, die) {
 // ponto da cabeça/chama no mundo (de onde sai o olhar de fogo e o assovio)
 const HEAD = { boitata:{ qfront:[.79, .24], right:[.88, .2], qback:[.78, .2] },
   curupira:{ qfront:[.42, .1], right:[.4, .1], qback:[.3, .1] } };
-function cabeca(o, nm, mir, giro = 1) { if (!pronto) return [o.x, o.y - 110]; const n = o.kind; if (n === 'mula') { const r = RUMO[o.view] ?? 4, I = J.mula[Math.abs(r) + '_0'], s = escala(n, o.k); return [o.x + (r < 0 ? -1 : 1)*(I[6][0] - I[4])*s, o.y + (I[6][1] - I[5] - 30)*s]; }
+function cabeca(o, nm, mir, giro = 1) { if (!tem(o.kind)) return [o.x, o.y - 110]; const n = o.kind; if (n === 'mula') { const r = RUMO[o.view] ?? 4, I = J.mula[Math.abs(r) + '_0'], s = escala(n, o.k); return [o.x + (r < 0 ? -1 : 1)*(I[6][0] - I[4])*s, o.y + (I[6][1] - I[5] - 30)*s]; }
   const c = n === 'boitata' && o.ref && o.ref.cobra; if (c && c.rosto) return [o.x + c.rosto[0], o.y + c.rosto[1]];
   if (!nm) [nm, mir] = vista(n, o.view); const s = escala(n, o.k), h = HEAD[n][nm], q = J[n][nm + (n === 'boitata' ? '_E' : '_0')], I = { w:q[2], ax:q[4], ay:q[5], top:0 };
   return [o.x + mir*(h[0]*I.w - I.ax)*s*giro, o.y + (I.top + h[1]*(I.ay - I.top) - I.ay)*s]; }
@@ -316,5 +317,5 @@ function fumaca(ctx, WT, x, y, k, larg, alt) { ctx.save(); ctx.setTransform(WT);
     if (r < .8) continue; ctx.fillStyle = '#5a1a08'; ctx.beginPath(); ctx.arc(ex, ey, r + 1.2, 0, 7); ctx.fill();
     ctx.fillStyle = f < .6 ? '#ff9a2a' : '#e8501c'; ctx.beginPath(); ctx.arc(ex, ey, r, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(ex - r*.2, ey - r*.2, r*.45, 0, 7); ctx.fill(); }
   ctx.restore(); }
-return { load, chefe, forma, vistaDaCobra, prendeCobra, ladoMorte, cabeca, fumaca, explosao, foco, poeira, pisa, aviso, marca, GALOPE:{ arranca:MULA.arranca, ciclo:MULA.galope }, X_DURA:ONDA.some, FOCO_FUMO };
+return { load, nuvem, tem, chefe, forma, vistaDaCobra, prendeCobra, ladoMorte, cabeca, fumaca, explosao, foco, poeira, pisa, aviso, marca, GALOPE:{ arranca:MULA.arranca, ciclo:MULA.galope }, X_DURA:ONDA.some, FOCO_FUMO };
 })();

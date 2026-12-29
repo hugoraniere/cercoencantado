@@ -65,7 +65,7 @@ const daqui = l => MAPA_DE[l] === J.MAPA || l === J.MAPA;   // o lugar é jogado
 const lugarDe = n => LUGARES[(Math.ceil(n/10) - 1) % 3], ultima = 30;
 const IMG = {};
 let teia = false; const NOVA = new Set(['aranha', 'filhote']), nova = kind => teia && NOVA.has(kind);   // aranha dos filhotes nas costas (aranha.js): no teste, toma o lugar da antiga
-const tem = kind => livre(kind) && (!!IMG[DE[kind]] || nova(kind) || kind === 'calango' && cal);
+const tem = kind => livre(kind) && (!!IMG[DE[kind]] || nova(kind) || kind === 'sapo' && substitui('sapo') || kind === 'calango' && cal);
 let J = null, F = null;   // J: tabelas do jogo, entregues por registra(); F: os monstros do folclore deste mapa (folclore.js no pântano, capelobo.js no campo)
 
 // monta a onda i do mapa: gasta a vida da onda (QUEM_VEM) com o comum, o bando e os especiais. ninho: a regra Enxame; nivel: sorteia a versão (1 a 3); vida: quanto o mapa engorda cada um
@@ -114,22 +114,28 @@ async function trazAranha() { if (!window.Aranha) await REDE.script('aranha.js?v
   await Aranha.load(pasta('aranha'), J.MAPA === 'pantano'); const { KIND, TIER, GATE } = J;
   for (const k of NOVA) KIND[k].h = Aranha.ALTO[k];
   TIER.aranha.size = Aranha.TAM; GATE.golpe.aranha = [ARANHA.golpe, Aranha.BOTE.dura]; teia = true; }
+const folha = (dir, l) => IMG[l] ? Promise.resolve() : new Promise((ok, no) => { const i = new Image(); i.onerror = () => no(i.src); i.src = `${dir}${l}.webp?v=2`; i.onload = () => { IMG[l] = i; ok(); }; });
 async function trazSapo() { if (!window.Sapo) await REDE.script('sapo.js?v=6');
-  await Sapo.load(pasta('sapo'), pasta('fx')); const { KIND, TIER } = J, R = REC.sapo;
+  await Promise.all([Sapo.load(pasta('sapo'), pasta('fx')), folha(pasta('bichos'), 'pantano')]);   // o desenho novo é só do nível 1: os níveis 2 e 3 vêm da folha do pântano
+  const { KIND, TIER } = J, R = REC.sapo;
   KIND.sapo.h = Sapo.alt; SAPO.larg = 44*Sapo.ESC; TIER.sapo.size = [1, ...[R[1], R[2]].map(r => Math.max(1.1, r[5]/Sapo.alt))]; sap = true; }
-async function trazCalango() { if (!window.Calango) await REDE.script('calango.js?v=9'); await Calango.load(pasta('calango')); cal = true; }
+async function trazCalango() { if (!window.Calango) await REDE.script('calango.js?v=10'); await Calango.load(pasta('calango')); cal = true; }
 async function trazLobo() { if (!window.Lobisomem) await REDE.script('lobisomem.js?v=11'); await Lobisomem.load(pasta('lobisomem')); }   // o monstro comum do Sertão: vem com a partida
-// monstros de ondas adiante: vêm atrás da partida já liberada, o mais leve primeiro, e só a onda que os traz espera (chegou). Do calango: a fuga sem rabo, o chapéu e o gibão
-const resto = () => [substitui('sapo') && trazSapo, substitui('aranha') && trazAranha, cal && (() => Calango.mais(pasta('calango'))), ...novatos().map(k => () => NOVATOS[k].load(pasta(k)))].filter(Boolean);
+// a arte já chegou? Só a onda que traz o monstro espera
 const chegou = (kind, tier) => NOVATOS[kind] ? NOVATOS[kind].pronto : kind === 'calango' ? !cal || Calango.tem(tier) : !substitui(kind) || (kind === 'sapo' ? sap : teia);
+// pede a arte de um monstro (a onda atual e a seguinte: trazOnda, no index.html). Pedir de novo não baixa duas vezes
+const PEDIDO = {}, umaVez = (n, f) => PEDIDO[n] || (PEDIDO[n] = Carga.pede(f));
+function traz(kind, tier) { if (F && F.veio) F.veio(kind, tier); if (chegou(kind, tier)) return Promise.resolve();
+  if (NOVATOS[kind]) return umaVez(kind, () => NOVATOS[kind].load(pasta(kind))); if (kind === 'calango') return umaVez(kind, () => Calango.mais(pasta('calango')));   // do calango: a fuga sem rabo, o chapéu e o gibão
+  return kind === 'sapo' ? umaVez(kind, trazSapo) : umaVez('aranha', trazAranha); }
+const resto = () => [...['sapo', 'aranha', 'calango', ...novatos()].map(k => traz(k, 3)), ...F?.veio ? [...F.KINDS || ['capelobo']].map(k => Carga.pede(async () => { while (!F.veio(k, 3)) await new Promise(ok => setTimeout(ok, 100)); })) : []];   // todos de uma vez, com os níveis maiores do folclore (testes e ferramentas; pacotes.mjs faz daqui a lista do que guardar)
 // os monstros do folclore deste mapa. No pântano o arquivo traz dois: quem não está liberado fica como no jogo de hoje
-async function trazFolc(dir) { const nome = J.MAPA === 'campo' ? 'Capelobo' : 'Folclore', arq = nome.toLowerCase(); if (!window[nome]) await REDE.script(`${arq}.js?v=13`);
+async function trazFolc(dir) { const nome = J.MAPA === 'campo' ? 'Capelobo' : 'Folclore', arq = nome.toLowerCase(); if (!window[nome]) await REDE.script(`${arq}.js?v=14`);
   if (nome === 'Folclore' && typeof Reacoes === 'undefined') await REDE.script('reacoes.js?v=3');
   const M = window[nome]; await M.load(dir.replace('bichos/', arq + '/'), J.jogo);
   F = { ...M, tem:k => livre(k) && M.tem(k), veio:(k, t) => !livre(k) || M.veio(k, t), passo:(tr, dt, S) => livre(tr.kind) && M.passo(tr, dt, S) }; }
 function load(dir, MAPA) { if (!LIVRES.size) return null;
-  return Promise.all([(MAPA === 'campo' ? livre('capelobo') : MAPA === 'pantano' && (livre('corposeco') || livre('ipupiara'))) && trazFolc(dir), (MAPA === 'sertao' || MAPA === 'campo' && CAMPANHA) && livre('calango') && trazCalango(), MAPA === 'sertao' && livre('lobisomem') && trazLobo(), ...LUGARES.filter(l => daqui(l) && CHAVES.some(k => DE[k] === l && k !== 'calango' && livre(k))).map(l => new Promise((ok, no) => { const i = new Image(); i.onerror = () => no(i.src); i.src = `${dir}${l}.webp?v=2`;
-    i.onload = () => { IMG[l] = i; ok(); }; }))]); }
+  return Promise.all([(MAPA === 'campo' ? livre('capelobo') : MAPA === 'pantano' && (livre('corposeco') || livre('ipupiara'))) && trazFolc(dir), (MAPA === 'sertao' || MAPA === 'campo' && CAMPANHA) && livre('calango') && trazCalango(), MAPA === 'sertao' && livre('lobisomem') && trazLobo(), ...LUGARES.filter(l => daqui(l) && CHAVES.some(k => DE[k] === l && k !== 'calango' && livre(k) && !substitui(k))).map(l => folha(dir, l))]); }
 
 // ---- aranha com os filhotes nas costas ----
 const FRENTE = { 3:[88, 56, 24], 2:[88, 40] }, LUGAR = { 3:[0, 1, 2], 2:[1, 2] };   // onde cada filhote pisa na estrada, à frente da mãe; de que lugar das costas sai (0 no alto, 1 e 2 dos lados)
@@ -350,5 +356,5 @@ function draw(ctx, WT, o) { const k = o.kind; if (o.ref) { o.dor = apanhou(o.ref
   if (o.soSombra) { ctx.restore(); return; }
   if (o.die > .17) { ctx.setTransform(WT); ctx.globalAlpha = o.alpha ?? 1; ctx.translate(o.x, o.y); if (k === 'calango') ctx.scale(CAL.esc, CAL.esc); Poeira.nuvem(ctx, 0, 2 + w*.14, (o.die - .17)/.55, { larg:Math.max(w, h)*(jt.voo ? 1.9 : 1.65), alto:Math.max(h*1.08, w*.65), n:6, forca:1, cobre:true }); }   // poeira.js: o corpo sai de uma vez com ela já fechada na frente
   ctx.restore(); }
-return { virada, TESTE, CAMPANHA, CHAVES, LIBERADOS, livre, daFase, listaMuda, duro, QUEM_VEM, vidaNinho, monta, estreiaDe, chama, bandoDe, vemEm, sobe, ultima, tem, substitui, luz, resto, chegou, get F() { return F; }, folc:kind => !!F && F.tem(kind), registra, load, troca, comeca, traco, onda, conta, estreia, poder, larg, draw, golpeFinal, dura, paraAntes, mordida, desloca, noChao, parada, chao, ninhada, nascendo };
+return { virada, TESTE, CAMPANHA, CHAVES, LIBERADOS, livre, daFase, listaMuda, duro, QUEM_VEM, vidaNinho, monta, estreiaDe, chama, bandoDe, vemEm, sobe, ultima, tem, substitui, luz, resto, chegou, traz, get F() { return F; }, folc:kind => !!F && F.tem(kind), registra, load, troca, comeca, traco, onda, conta, estreia, poder, larg, draw, golpeFinal, dura, paraAntes, mordida, desloca, noChao, parada, chao, ninhada, nascendo };
 })();

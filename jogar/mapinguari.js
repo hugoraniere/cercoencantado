@@ -15,7 +15,7 @@ const imagem = src => new Promise((ok, no) => { const i = new Image(); i.onload 
 const TRACO = 2.6, FOLGA = 3, tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };   // TRACO: grossura do contorno, em pontos do desenho; FOLGA: pontos da folha em volta da peça
 // todas as bordas são pintadas antes de todas as peças: o contorno fica só por fora do corpo montado, e nenhum corte de peça aparece
 function contorna(im) { const c = tela(im.width, im.height), g = c.getContext('2d'), e = TRACO*J.k; for (let i = 0; i < 8; i++) g.drawImage(im, e*Math.cos(i*PI/4), e*S_(i*PI/4)); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#160c0a'; g.fillRect(0, 0, c.width, c.height); return c; }
-async function load(dir) { const [d, im] = await Promise.all([fetch(dir + 'mapinguari.json?v=4').then(r => r.json()), imagem(dir + 'pecas.webp?v=1')]); J = d; J.solas = {}; for (const v in J.v) J.solas[v] = J.v[v].solas; BORDA = contorna(im); IM = im; prepara(); }
+async function load(dir) { const [d, im] = await Promise.all([fetch(dir + 'mapinguari.json?v=4').then(r => r.json()), imagem(dir + 'pecas.webp?v=1')]); J = d; J.solas = {}; for (const v in J.v) J.solas[v] = J.v[v].solas; BORDA = contorna(im); IM = im; await prepara(); }
 // direção em passos de 22,5°; a esquerda é o espelho. h: folga para não ficar trocando na beirada
 function direcao(ang, antes) { let g = ang*180/PI; g = ((g + 540) % 360) - 180; if (antes) { const d = ((g - antes.g + 540) % 360) - 180; if (Math.abs(d) < 14) return antes; }
   return vista(Math.round(g/22.5)*22.5); }
@@ -76,7 +76,7 @@ function folha(v) { if (typeof SC === 'undefined') return null; const z = Math.m
   const n = FASES + 1 + (v === 'f45' ? RECUA + 1 : 0), w = Math.ceil(2*CX*z), h = Math.ceil((CIMA + CHAO)*z), c = f ? f.c : tela(1, 1), g = c.getContext('2d'); c.width = w*COLUNAS; c.height = h*Math.ceil(n/COLUNAS);
   for (let i = 0; i < n; i++) { g.save(); g.setTransform(z, 0, 0, z, w*(i % COLUNAS) + CX*z, h*Math.floor(i/COLUNAS) + CIMA*z); monta(g, v, POSE(v, i), Math.min(i, FASES)); g.restore(); }
   return FOLHAS[v] = { c, z, w, h }; }
-async function prepara() { for (const v in J.v) { await new Promise(ok => setTimeout(ok)); folha(v); } }   // uma vista por vez, para não travar a tela de carregamento
+async function prepara() { for (const v in J.v) { await (typeof Carga === 'undefined' ? new Promise(ok => setTimeout(ok)) : Carga.folga()); folha(v); } }   // uma vista por quadro: roda atrás da partida já aberta (daLuta, no index.html), e a 1ª onda espera por elas
 function pronta(ctx, v, i, x, y, m) { const f = folha(v), T = ctx.getTransform(); if (!f || Math.hypot(T.a, T.b) > f.z*1.1) return false;
   ctx.save(); ctx.translate(x, y); ctx.scale(m, 1); ctx.drawImage(f.c, f.w*(i % COLUNAS), f.h*Math.floor(i/COLUNAS), f.w, f.h, -CX, -CIMA, f.w/f.z, f.h/f.z); ctx.restore(); return true; }
 function anda(ctx, v, f, x, y, m) { const i = Math.round((f - Math.floor(f))*FASES) % FASES; if (!pronta(ctx, v, i, x, y, m)) boneco(ctx, v, passo(f, FRENTE[v]), x, y, m, i); }

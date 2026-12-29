@@ -14,7 +14,7 @@ const tem = n => !(n > 1) || !!M2;
 const folha = async (dir, n) => { const [d, i] = await Promise.all([json(`${dir}${n}.json?v=1`), img(`${dir}${n}.webp?v=1`)]); IM[n] = i; return d; };
 // peças de cada vista já na ordem de desenhar: [nome, recorte do nível 1, do 2, do 3]
 const junta = () => { for (const a in D.v) D.v[a].p = D.v[a].o.flatMap(n => n === 'rabo1' ? ['toco', n] : n).map(n => [n, D.q[`${a}:${n}`], M2 && M2.q[`${a}:${n}:2`], M2 && M2.q[`${a}:${n}:3`]]); };
-async function load(dir) { D = await folha(dir, 'calango'); junta(); prepara(); }
+async function load(dir) { D = await folha(dir, 'calango'); junta(); await prepara(); }
 async function mais(dir) { M2 = await folha(dir, 'niveis'); junta(); }
 const pinta = (g, i, q) => { const k = D.k; g.drawImage(i, q[0], q[1], q[2], q[3], q[4], q[5], q[2]/k, q[3]/k); };
 function camadas(g, q1, q2, q3) { if (q1) pinta(g, IM.calango, q1); if (NIV > 1 && q2) pinta(g, IM.niveis, q2); if (NIV > 2 && q3) pinta(g, IM.niveis, q3); }
@@ -55,7 +55,7 @@ function folha1(tipo, a, z) { const n = tipo + a + '/' + NIV, agora = performanc
 const ESCALA = 1.105, tamanho = () => typeof SC === 'undefined' ? 0 : Math.min(ZMAX, Math.ceil(8*1.25*ESCALA*SC)/8);   // ESCALA: a de bichos.js (CAL.esc); SC: a da tela (index.html); 1.25: pontos a mais que a tela, porque no tamanho exato e em posição quebrada o traço amolece
 function pronta(g, tipo, a, i) { const z = tamanho(), T = g.getTransform(), f = z && Math.hypot(T.a, T.b) <= z*1.1 && folha1(tipo, a, z); if (!f) return false;
   g.drawImage(f.c, f.w*(i % COLUNAS), f.h*Math.floor(i/COLUNAS), f.w, f.h, f.x0, f.y0, f.w/f.z, f.h/f.z); return true; }
-async function prepara() { for (const [tipo, a] of [...Object.keys(D.v).map(a => ['anda', a]), ['golpe', 0]]) { await new Promise(ok => setTimeout(ok)); const z = tamanho(); if (!z) return; NIV = 1; folha1(tipo, a, z); } }   // uma folha por vez, para não travar a tela de carregamento
+async function prepara() { for (const [tipo, a] of [...Object.keys(D.v).map(a => ['anda', a]), ['golpe', 0]]) { await (typeof Carga === 'undefined' ? new Promise(ok => setTimeout(ok)) : Carga.folga()); const z = tamanho(); if (!z) return; NIV = 1; folha1(tipo, a, z); } }   // uma folha por quadro, para não travar a partida já aberta
 function poe(g, x, y, mir, gira, faz) { g.save(); g.translate(x, y); if (mir < 0) g.scale(-1, 1); if (gira) g.rotate(gira); faz(); g.restore(); }
 function sombra(g, x, y, rx, alt = 0, f = 1) { if (!(f > 0)) return; g.save(); g.translate(x, y); if (typeof Sombra !== 'undefined') Sombra.chao(g, rx, alt, f); else { g.globalAlpha *= .28*f; g.fillStyle = '#2a1a0a'; g.beginPath(); g.ellipse(0, 0, rx*(1 - alt/90), rx*.4*(1 - alt/90), 0, 0, 7); g.fill(); } g.restore(); }
 // qual desenho usar: de 7,5 em 7,5 graus, com folga para não ficar trocando na divisa. v: guarda do bicho, um objeto { } por monstro
