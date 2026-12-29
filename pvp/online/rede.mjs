@@ -1,5 +1,5 @@
 // O lado do aparelho: fala com o servidor e anda a partida só com os turnos que chegaram. Os dois aparelhos fazem as mesmas contas na mesma ordem.
-import { PASSOS, TURNO, VERSAO } from './regras/comum.mjs?v=eb410325';
+import { PASSOS, TURNO, VERSAO } from './regras/comum.mjs?v=1facae7e';
 const PROVA = 10, CALADO = 2000, CALADO_FILA = 5000, CALADO_SALA = 12000;   // turnos entre provas; ms sem ouvir nada até religar, na partida e na procura
 const FOLGA_MAX = 8, CORRE = 15, dorme = ms => new Promise(r => setTimeout(r, ms));   // turnos: maior folga; atraso em que o jogo corre para alcançar
 // o lugar na sala, enquanto esta aba viver: o celular pode descartar a página quando a pessoa vai mandar o link
@@ -10,7 +10,7 @@ const sorteio = () => Math.floor(Math.random()*4294967296);
 export class Rede {
   // servidor vazio: a fila do servidor deste computador (testes). Com servidor: sala por código; sem codigo, cria uma
   constructor({ quem, servidor = '', codigo = '' }) {
-    Object.assign(this, { quem, servidor, codigo, morto:false, retoma:false, semente:null, ws:null, chave:null, pedido:null, lado:0, ritmo:1, jogo:null, valendo:false, acabou:false });
+    Object.assign(this, { quem, servidor, codigo, morto:false, retoma:false, semente:null, quedas:[], ws:null, chave:null, pedido:null, lado:0, ritmo:1, jogo:null, valendo:false, acabou:false });
     Object.assign(this, { turnos:new Map(), chegou:0, feito:0, sub:0, sobra:0, q:0, pend:[], preparado:null, atrasos:[], folga:1, ouvi:0, tentando:false, falhas:0 });
     Object.assign(this, { avisos:new Set(), log:[], esperas:[], religou:0, parado:0, buraco:0, buracos:0, maiorBuraco:0 }); setInterval(() => this.vigia(), 400); setInterval(() => { if (this.servidor && (!this.valendo || this.acabou) && !this.morto && this.ws?.readyState === 1) this.ws.send('ping'); }, 5000);
     if (servidor) { document.addEventListener('visibilitychange', () => this.olha()); addEventListener('resize', () => this.estou()); }
@@ -30,7 +30,7 @@ export class Rede {
   // ---- ligação ----
   liga() { this.ouvi = performance.now(); return new Promise((ok, erro) => {
     const ws = this.ws = new WebSocket(this.servidor ? `${this.servidor}/${this.codigo ? 'entrar/' + this.codigo : 'criar/' + this.pedido.modo}` : `${location.origin.replace('http', 'ws')}/sala?quem=${this.quem}`); ws.onopen = () => { this.ouvi = performance.now(); ok(); };
-    ws.onmessage = e => { if (ws === this.ws) { if (e.data === 'pong') this.ouvi = performance.now(); else this.recebe(JSON.parse(e.data)); } }; ws.onclose = e => { erro(new Error('caiu')); if (ws !== this.ws) return; if (e.reason === 'outra') this.recebe({ o:'erro', por:'outra' }); else if (!this.acabou) this.religa(); else if (!this.morto) this.recebe({ o:'fechou' }); }; }); }
+    ws.onmessage = e => { if (ws === this.ws) { if (e.data === 'pong') this.ouvi = performance.now(); else this.recebe(JSON.parse(e.data)); } }; ws.onclose = e => { erro(new Error('caiu')); if (ws !== this.ws) return; if (e.reason === 'outra') this.recebe({ o:'erro', por:'outra' }); else if (!this.acabou) { this.quedas.push([this.feito, 'fechou ' + e.code]); this.religa(); } else if (!this.morto) this.recebe({ o:'fechou' }); }; }); }
   procura(modo, nome, horda) {
     this.pedido = { o:'entra', v:VERSAO, modo, ...(this.servidor ? {} : { nome }), horda, n:sorteio() }; this.liga().then(() => this.apresenta(), () => {}); }
   // quem sou eu? O dono de um lugar mostra a chave; quem chega pede para entrar. novo: esta página ainda não tem a partida
@@ -49,7 +49,7 @@ export class Rede {
   }
   vigia() {
     if (this.servidor && this.acabou && !this.morto && performance.now() - this.ouvi > CALADO_SALA) return this.recebe({ o:'fechou' });   // na tela de resultado
-    const calado = this.valendo ? CALADO : this.servidor ? CALADO_SALA : this.chave ? Infinity : CALADO_FILA; if (this.ws && !this.acabou && !this.tentando && performance.now() - this.ouvi > calado) this.religa();
+    const calado = this.valendo ? CALADO : this.servidor ? CALADO_SALA : this.chave ? Infinity : CALADO_FILA; if (this.ws && !this.acabou && !this.tentando && performance.now() - this.ouvi > calado) { this.quedas.push([this.feito, 'calado ' + Math.round(performance.now() - this.ouvi)]); this.religa(); }
   }
   get online() { return this.ws?.readyState === 1 && !this.tentando && performance.now() - this.ouvi < CALADO; }
 
