@@ -25,7 +25,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #nome input{font:600 24px "Signika",system-ui,sans-serif;width:240px;padding:4px 10px;border:3px solid #6b4422;border-radius:10px;background:#fff8e6;color:#2a1a0e;text-align:center;-webkit-user-select:text;user-select:text}
 #nome button{font:700 22px "Signika",system-ui,sans-serif;padding:2px 26px;border:0;border-radius:12px;background:#7a4a22;color:#fff8e6;box-shadow:0 4px 0 #3a2410}
 #safe{position:fixed;visibility:hidden;pointer-events:none;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px)}
-#rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;color:#f4ead2;font:600 22px/1.3 "Signika",system-ui,sans-serif;background:rgba(20,26,16,.92);padding:24px}
+#rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;color:#f4ead2;font:600 22px/1.3 "Signika",system-ui,sans-serif;background:linear-gradient(rgba(14,10,30,.62),rgba(14,10,30,.62)),#17143a url(assets/titulo.webp) center/cover;padding:24px}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:grid}}
 /* tela de carregando (carga.js): capa e logo que já existem, barra e texto. O #rot (gire o celular) fica por cima */
 #carga{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#17143a;color:#fff;font:600 clamp(16px,2vw,24px)/1.3 "Signika",system-ui,sans-serif;text-align:center}
@@ -36,9 +36,14 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #carga .trilho{box-sizing:border-box;width:min(52vw,440px);height:20px;border:4px solid #1b1030;border-radius:10px;background:#2c2748;overflow:hidden}
 #carga .trilho i{display:block;width:0;height:100%;border-radius:6px;background:#ffc93c;transition:width .2s}
 #carga p{margin:0;min-height:24px;text-shadow:0 1px 3px #0e0a1e}
-#carga button{min-height:48px;padding:0 24px;border:0;border-radius:6px;background:linear-gradient(#ffdc4c,#ffc02e);color:#5b3a0c;font:400 20px "Lilita One",system-ui,sans-serif;box-shadow:inset 0 -4px 0 #e6911a,0 3px 0 rgba(30,18,24,.3);cursor:pointer}
-#carga button[hidden]{display:none}
+#carga button,#rot button{min-height:48px;padding:0 24px;border:0;border-radius:6px;background:linear-gradient(#ffdc4c,#ffc02e);color:#5b3a0c;font:400 20px "Lilita One",system-ui,sans-serif;box-shadow:inset 0 -4px 0 #e6911a,0 3px 0 rgba(30,18,24,.3);cursor:pointer}
+#carga button[hidden],#rot button[hidden]{display:none}
 #rot{z-index:21}
+#rot button{display:block;margin:24px auto 0}
+#rot img{display:block;width:min(72vw,360px);aspect-ratio:907/206;margin:0 auto 32px}
+/* em pé com o jogo desenhado de lado (girar.js): o alto da tela é a esquerda do jogo */
+.virado #rot{display:none}
+.virado :is(#c,#carga,#nome){position:fixed;inset:0 auto auto 0;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
 </style>
 </head>
 <body>
@@ -47,18 +52,20 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <canvas id="c" aria-label="Jogo: defenda o portão da vila contra os monstros"></canvas>
 <div id="nome"><form><label for="nomeIn">Seu nome no placar</label><input id="nomeIn" maxlength="12" autocomplete="off" enterkeyhint="done"><button>Salvar</button></form></div>
 <div id="safe"></div>
-<div id="rot"><div>Gire o celular<br>para jogar deitado ↻</div></div>
+<div id="rot"><div><img src="assets/logo_curto.webp" alt="Cerco Encantado"><span>Gire o celular<br>para jogar deitado ↻</span><button type="button" hidden>Não girou? Toque aqui</button></div></div>
 <script>/* vigia do código: roda antes de tudo e não depende de nenhum .js. Um .js que não chegou não pode ser pedido de novo no lugar dele (a ordem importa), então a página recarrega: sozinha (2, 4, 8, até 30 s) ou na hora pelo botão. O carga.js não deixa o jogo abrir enquanto __FALTOU */
 (() => { const K = 'spellguard-codigo', V = 'spellguard-saguao', $ = q => document.querySelector('#carga ' + q);
   let vez = 0, volta = null; try { vez = +sessionStorage.getItem(K) || 0; volta = sessionStorage.getItem(V); } catch (e) { vez = 4; }
   const recarrega = () => { try { sessionStorage.setItem(K, vez + 1); if (volta || window.__READY) sessionStorage.setItem(V, '1'); } catch (e) {} location.reload(); };   /* quem já estava no saguão volta para ele */
   const avisa = t => { document.getElementById('carga').classList.remove('fora'); $('p').textContent = t; $('.trilho').hidden = true; const b = $('button'); b.hidden = false; b.onclick = recarrega; };
-  addEventListener('error', e => { if (e.target.tagName !== 'SCRIPT' || !e.target.src.startsWith(new URL('.', document.baseURI).href) || document.readyState !== 'loading' || window.__FALTOU) return;   /* só os .js do jogo: o de uma extensão ou antivírus que falha não prende ninguém. Os pedidos depois, pelo próprio jogo, têm a repetição deles */
+  addEventListener('error', e => { if (e.target.tagName !== 'SCRIPT' || !e.target.src.startsWith(new URL('.', document.baseURI).href) || document.readyState !== 'loading' || window.__FALTOU || /\/medir\.js/.test(e.target.src)) return;   /* só os .js do jogo: o de uma extensão ou antivírus que falha não prende ninguém. Os pedidos depois, pelo próprio jogo, têm a repetição deles */
     window.__FALTOU = true; avisa('Um pedaço do jogo não chegou. ' + (window.parent === window ? 'Tentando de novo…' : 'Toque para tentar de novo.')); }, true);
   addEventListener('DOMContentLoaded', () => { if (window.__FALTOU) { if (window.parent === window) setTimeout(recarrega, Math.min(30000, 2000*2**vez)); } else try { sessionStorage.removeItem(K); } catch (e) {} });
   setTimeout(() => { if (typeof Carga === 'undefined' && !window.__FALTOU) avisa('Internet lenta…'); }, 30000);   /* rede.js ou carga.js pendurados: ainda não há quem mostre o botão */
 })();</script>
+<script>/* medição: entra logo, para contar quem desiste enquanto carrega; vem solta, sem segurar a abertura, e o vigia não liga se um bloqueador a barrar. Até ela chegar, os eventos esperam nesta fila */ { const fila = []; window.medir = (...a) => { if (fila.length < 20) fila.push(a); }; window.medir.fila = fila; const s = document.createElement('script'); s.src = 'medir.js?v=2'; s.async = true; s.fetchPriority = 'low'; document.head.append(s); }</script>
 <script src="rede.js?v=4"></script>
+<script src="girar.js?v=1"></script>
 <script src="carga.js?v=9"></script>
 <script>/* computador (mouse, janela larga, aba do navegador): só ele pede o computador.js e o .css. Celular, tablet, app instalado e testes em iframe não baixam nada a mais. ?pc=0 desliga */
 if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMedia('(hover:hover) and (pointer:fine)').matches && ['browser', 'fullscreen'].some(m => matchMedia(`(display-mode:${m})`).matches)   /* a tela cheia do Mac e o F11 contam como fullscreen; o app instalado no computador é standalone */ && !/Android|iP(hone|od|ad)/.test(navigator.userAgent)
@@ -84,8 +91,8 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="mapas.js?v=31"></script>
 <script src="loja.js?v=11"></script>
 <script src="modos.js?v=11"></script>
-<script src="desafio.js?v=1"></script>
-<script src="tour.js?v=11"></script>
+<script src="desafio.js?v=2"></script>
+<script src="tour.js?v=12"></script>
 <script src="campanha.js?v=7"></script>
 <script src="caixas.js?v=8"></script>
 <script src="guarda.js?v=3"></script>
@@ -415,11 +422,11 @@ const FS = { can: !!(document.fullscreenEnabled || document.webkitFullscreenEnab
   // no celular o navegador só libera tela cheia quando o dedo solta (pointerup/click), não quando encosta: o toque marca o pedido e o soltar faz
   pend: false, pedir() { FS.pend = true; } };
 for (const ev of ['pointerup', 'click']) addEventListener(ev, () => { if (FS.pend) { FS.pend = false; FS.toggle(); } }, true);
-const LARG = () => typeof TELA === 'undefined' ? innerWidth : TELA.w, ALTU = () => typeof TELA === 'undefined' ? innerHeight : TELA.h;   // tamanho do jogo: a janela ou, no computador, a caixa (computador.js)
+const LARG = () => typeof TELA !== 'undefined' ? TELA.w : Girar.on ? innerHeight : innerWidth, ALTU = () => typeof TELA !== 'undefined' ? TELA.h : Girar.on ? innerWidth : innerHeight;   // tamanho do jogo: a janela ou, no computador, a caixa (computador.js)
 function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); cv.width = Math.round(LARG()*DPR); cv.height = Math.round(ALTU()*DPR);
   const cw = cv.width, ch = cv.height;
   // a área do jogo cabe dentro da parte livre da tela (fora do entalhe da câmera e da barra de gestos), centrada nela
-  const sr0 = SAFEBOX.getBoundingClientRect(), eL = sr0.left*DPR, eT = sr0.top*DPR, eR = (LARG() - sr0.right)*DPR, eB = (ALTU() - sr0.bottom)*DPR;
+  const sr0 = Girar.borda(SAFEBOX), eL = sr0.left*DPR, eT = sr0.top*DPR, eR = (LARG() - sr0.right)*DPR, eB = (ALTU() - sr0.bottom)*DPR;
   SC = Math.min(Math.max(cw/W, ch/H), (cw - eL - eR)/(SAFE[2] - SAFE[0]), (ch - eT - eB)/(SAFE[3] - SAFE[1]));
   const vw = cw/SC, vh = ch/SC, mx = (eL + cw - eR)/2/SC, my = (eT + ch - eB)/2/SC;   // centro da parte livre, em unidades do mapa a partir da borda da tela
   // celular mais largo que o mapa: o mapa encosta na direita (o castelo termina na borda da tela, como no 568) e a sobra vai toda
@@ -429,7 +436,7 @@ function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); cv.width 
   const y0 = vh >= H && eT === eB ? (H - vh)/2 : Math.max(Math.min(0, (H - vh)/2), Math.min(Math.max(H - vh, (H - vh)/2), (SAFE[1] + SAFE[3])/2 - my));
   WT = new DOMMatrix([SC, 0, 0, SC, -x0*SC, -y0*SC]); VR = [x0, y0, x0 + vw, y0 + vh];
   // margens seguras (entalhe da câmera, barra de gestos), em pixels CSS
-  const sr = SAFEBOX.getBoundingClientRect(); UI.inL = sr.left; UI.inT = sr.top; UI.inR = LARG() - sr.right; UI.inB = ALTU() - sr.bottom;
+  const sr = Girar.borda(SAFEBOX); UI.inL = sr.left; UI.inT = sr.top; UI.inR = LARG() - sr.right; UI.inB = ALTU() - sr.bottom;
   const k = DPR/SC, L = x0 + UI.inL*k, T = y0 + UI.inT*k, R = x0 + vw - UI.inR*k, B = y0 + vh - UI.inB*k; SEG = [L, T, R, B];
   // tamanho mínimo do que se toca e se lê no jogo (QUALIDADE.md): em tela pequena o mapa encolhe, mas
   // botões, painel e menus de torre crescem para manter letra >= 12 px e toque >= 40 px
@@ -2349,7 +2356,7 @@ function reg(kind, r, o = {}) { const k = Math.hypot(ctx.getTransform().a, ctx.g
   if (REG_JAN) { const c = toCss(r); if (c.y < REG_JAN.y - .6 || c.y + c.h > REG_JAN.y + REG_JAN.h + .6) return; }
   if (FAIXA_CSS) { const c = toCss(r); if (c.x < FAIXA_CSS[0] - .6 || c.x + c.w > FAIXA_CSS[1] + .6) return; if (o.group) o = { ...o, group:o.group + ':' + FAIXA_SEC }; }   // loja rolável: o que está cortado na borda da faixa fica fora da conferência
   AUD.push({ kind, r: toCss(r), box: o.box ? toCss(o.box) : null, group: o.group, label: o.label || kind, font: o.font ? o.font*k : 0, hit: o.hit, parent: o.parent }); }
-function audit() { const out = [], W0 = LARG(), H0 = ALTU(), S0 = SAFEBOX.getBoundingClientRect();
+function audit() { const out = [], W0 = LARG(), H0 = ALTU(), S0 = Girar.borda(SAFEBOX);
   const ed = R(S0.left + MIN.edge, S0.top + MIN.edge, S0.width - 2*MIN.edge, S0.height - 2*MIN.edge), inside = (r, b) => r.x >= b.x - .6 && r.y >= b.y - .6 && r.x + r.w <= b.x + b.w + .6 && r.y + r.h <= b.y + b.h + .6;
   for (const a of AUD) { const r = a.r;
     if (a.box && !inside(r, a.box)) out.push(`${a.label} sai da área útil`);
@@ -3488,7 +3495,7 @@ function toque(e) {
   if (ui) { UI.semToque = false; ui.fn(); if (!UI.semToque) SFX.play('toque'); return; }
   if (tourToque(px, py, x, y)) return;
   if (UI.saida != null) return;   /* transição da abertura: os toques esperam */
-  if (UI.screen === 'title') { if (UI.t > .4) { SFX.play('abertura'); if (FS.can && !FS.on() && matchMedia('(pointer:coarse)').matches) FS.pedir(); UI.saida = 0; } return; }
+  if (UI.screen === 'title') { if (UI.t > .4) { window.medir?.('abertura', 'tocou', performance.now()/1000); SFX.play('abertura'); if (FS.can && !FS.on() && matchMedia('(pointer:coarse)').matches) FS.pedir(); UI.saida = 0; } return; }
   if (UI.screen !== 'game') return;
   if (!(S.end && S.end.t >= 0) && S.mode !== 'chance' && hit(BTN.sound)) { SFX.toggle(); SFX.play('toque'); return; }
   if (S.paused || S.mode === 'chance') return;
@@ -3640,7 +3647,7 @@ let ADIANTE = null; function adianta() { if (SEM_PRESSA || !lutaOk() || UI.scree
   if (!ADIANTE || ADIANTE.S !== S || ADIANTE.c !== c) { ADIANTE = { S, c, n:2, t:performance.now() }; trazOnda(S.wave); trazOnda(S.wave + 1); fundo(daTorre(tiposOk())); }
   else if (ADIANTE.n === 2 && ondaPronta(S.wave) && ondaPronta(S.wave + 1)) { ADIANTE.n = 3; trazOnda(S.wave + 2); } }   // com as duas prontas, já adianta a terceira
 // o que cada tela mostra além do que a partida já trouxe
-const GRUPOS = { torres:() => trazTorres(TIPOS), loja:() => Promise.all(Object.keys(ASSETS).filter(k => /^pac\d/.test(k)).map(trazArte)), caixas:() => umaVez('caixas', () => Caixas.load()), modos:() => carregarModos(true),
+const GRUPOS = { torres:() => trazTorres(TIPOS), loja:() => Promise.all(Object.keys(ASSETS).filter(k => /^pac\d/.test(k)).map(trazArte)), caixas:() => umaVez('caixas', () => Caixas.load()), modos:() => Promise.all([carregarModos(true), Carga.pede(carregarDesafio)]),
   catalogo:() => retratos([...Bichos.vemEm(MAPA), ...CHEFES]), missoes:() => retratos(PROG.missoes().map(m => m.mon)), bando:() => retratos([Bichos.bandoDe(MAPA)]), chefe:() => { const e = PROG.fds(); return retratos([e.chefe, e.proxChefe]); } };
 // retratos de monstro que uma tela mostra: os deste mapa saem do desenho do jogo, os dos outros são miniaturas
 const CHEFES = ['mula', 'boitata', 'curupira'], retratos = L => { L = L.filter(k => CHEFES.includes(k) || Bichos.vemEm(MAPA).includes(k)); for (const k of L) trazBicho(k, 1); return Promise.all([umaVez('minis', carregarMinis), Carga.pede(async () => { while (!L.every(k => temArte(k, 1))) await new Promise(ok => setTimeout(ok, 100)); })]); };
@@ -3657,7 +3664,7 @@ const INSTALADO = matchMedia('(display-mode: standalone), (display-mode: fullscr
 const guardaTudo = () => Guarda.comeca(MAPA, INSTALADO).catch(() => 'sem').then(r => { window.__GUARDADO = r === 'ok'; if (r === 'sem' && INSTALADO) trazTudo(); });
 // o que só aparece com monstro na tela: tiros, explosões, estragos e poderes. Ficam na partida as peças que a obra usa (ferramentas/testar.mjs, 'abertura:luta', acusa quem faltar)
 const DE_LUTA = /^(proj_|imp_|rastro_|bala_|expl\d|bola\d|jato\d|dano_|cor_|h_(?!lasca|brilho|faisca|cupula)|(projetil|virote|pedra_raio)$)/, TUDO_ANTES = SEM_PRESSA || Bichos.TESTE, daLuta = k => DE_LUTA.test(k) || FOLHAS_T.has(k) && !folhasDe([]).includes(k);
-const daPartida = () => [...daCarga().filter(k => SEM_PRESSA || !adiavel(k) && (TUDO_ANTES || !daLuta(k))).map(k => () => load(k, ASSETS[k])), () => Poeira.load('assets/fx/'), () => Ambiente.load(MP.amb.dir), carregarDesafio, ...TUDO_ANTES ? monstros : []];
+const daPartida = () => [...daCarga().filter(k => SEM_PRESSA || !adiavel(k) && (TUDO_ANTES || !daLuta(k))).map(k => () => load(k, ASSETS[k])), () => Poeira.load('assets/fx/'), () => Ambiente.load(MP.amb.dir), ...SEM_PRESSA ? [carregarDesafio] : [] /* só a tela de modos mostra */, ...TUDO_ANTES ? monstros : []];
 const monstros = [() => MAPA === 'campo' && Mapinguari.load('assets/mapinguari/'), () => VEM_SACI && Inimigos.load('assets/inimigos/', true), () => Estados.load('assets/fx/estados/'), () => Bichos.load('assets/bichos/', MAPA)];
 let lutaVem = Promise.resolve(); const trazLuta = () => TUDO_ANTES ? Promise.resolve() : Promise.all(folhasDe(tiposOk()).map(trazArte)).then(() => Promise.all([...monstros.map(Carga.pede), ...daCarga().filter(k => !adiavel(k)).map(trazArte)]));   // as folhas primeiro: quem já entrou está construindo
 const abre = () => { window.__READY = true; requestAnimationFrame(frame); Carga.some(); };
@@ -3992,6 +3999,5 @@ window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 <script src="corisco.js?v=4"></script>
 <script src="foguetorio.js?v=db91b7b"></script>
 <script src="uirapuru.js?v=47a7fcb"></script>
-<script>/* medição: entra depois do jogo pronto e fora do vigia da carga, para nunca travar a abertura */ addEventListener('load', () => { const s = document.createElement('script'); s.src = 'medir.js?v=1'; document.body.append(s); });</script>
 </body>
 </html>

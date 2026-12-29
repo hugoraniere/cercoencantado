@@ -1,7 +1,8 @@
-// tour.js: o tour do primeiro acesso (25/12). Duas partes curtas: 'saguao' (o que cada botão faz) e 'partida' (construir a
-// primeira torre e chamar a onda, tocando no jogo de verdade). O guia (o cangaceiro contador de histórias) conta uma coisa por vez, com a luz em cima dela.
-// Pular encerra as duas partes; Configurações > Tour do jogo mostra tudo de novo.
-// Guarda em SAVE 'tour' = { saguao:1, partida:1 } o que já foi visto. Quem já jogava antes do tour não o recebe.
+// tour.js: o tour do primeiro acesso (25/12). Três partes curtas: 'chegada' (um cartão só, com a luz no Jogar), 'partida' (construir a
+// primeira torre e chamar a onda, tocando no jogo de verdade) e 'saguao' (o que cada botão faz), que vem quando a pessoa volta da 1ª partida:
+// antes dela eram 8 cartões até poder jogar (29/12: de 6 que abriram o jogo, 1 fez torre). O guia (o cangaceiro contador de histórias) conta uma coisa por vez, com a luz em cima dela.
+// Pular encerra todas as partes; Configurações > Tour do jogo mostra tudo de novo.
+// Guarda em SAVE 'tour' = { chegada:1, partida:1, saguao:1 } o que já foi visto (rever:1 = pediu de novo: o saguão vem primeiro). Quem já jogava antes do tour não o recebe.
 // Divide o escopo global com o index.html e roda ANTES dele: no topo só entram function e const que não usam nada de lá.
 // Os alvos do saguão saem do que o próprio saguão registrou (reg), pelo nome: se um botão mudar de lugar, a luz vai junto.
 
@@ -20,8 +21,10 @@ const tourBotoes = (L, cima = 0, baixo = 0) => tourMapa(Math.min(...L.map(b => b
 const tourMenu = () => { const hs = HUD.s, [x, y] = SPOTS[S.sel], menu = menuBtns(S.sel).map(m => [m.x - 50*hs, m.y - m.r - 28*hs, m.x + 50*hs, m.y + m.r + 28*hs]);
   const q = tourUne([...menu, [x - 68, y - 42, x + 68, y + 44]]); return tourMapa(q.x, q.y, q.x + q.w, q.y + q.h); };
 const TOUR_PASSOS = {
+  chegada: [
+    { titulo:'Boas-vindas!', texto:'Os monstros estão chegando. Toque em Jogar e defenda a vila.', alvo:() => tourReg('botão Jogar'), acao:true, toque:() => { tourFim(); jogarAgora(); } }],
   saguao: [
-    { titulo:'Boas-vindas!', texto:'Os monstros estão chegando. Vou te mostrar onde fica cada coisa. É rapidinho!', botao:'Começar', grande:true },
+    { titulo:'Conheça a vila', texto:'Vou te mostrar onde fica cada coisa. É rapidinho!', botao:'Começar', grande:true },
     { titulo:'Essência e diamantes', texto:'Você ganha essência jogando e, às vezes, diamantes. Seu saldo fica sempre aqui.', alvo:() => tourReg('saldo (comprar diamantes)') },
     { titulo:'Trilha do herói', texto:'Jogar dá experiência. Cada nível da trilha libera um prêmio.', alvo:() => tourReg('trilha') },
     { titulo:'Loja', texto:'Use essência ou diamantes em torres, poderes e melhorias que ficam para sempre.', alvo:() => tourReg('botão Loja') },
@@ -31,47 +34,49 @@ const TOUR_PASSOS = {
     { titulo:'Tudo pronto!', texto:() => `Agora toque em ${emPartida() ? 'Continuar' : 'Jogar'} e defenda a vila.`, alvo:() => tourReg('botão Jogar'), acao:true, sair:'Depois', toque:() => { tourFim(); jogarAgora(); } }],
   partida: [
     { titulo:'Proteja o portão', texto:'Os monstros seguem a estrada até ele. Se o portão cair, a partida acaba.', alvo:() => tourMapa(GATE_BOX[0] - 22, GATE_BOX[1] - 12, GATE_BOX[0] + GATE_BOX[2] + 34, GATE_BOX[1] + GATE_BOX[3] + 12) },
-    { titulo:'Vida e ouro', texto:'O coração é a vida do portão. Com o ouro você constrói torres.', alvo:() => tourMapa(HUD.x - 4*HUD.s, HUD.y, HUD.x + (PAINEL.w - 14)*HUD.s, HUD.y + 48*HUD.s) },
     { titulo:'Construa uma torre', duelo:true, texto:'As torres atacam sozinhas quem passa perto. Toque na plataforma acesa.', acao:true,
       alvo:() => { const [x, y] = SPOTS[TOUR.spot]; return tourMapa(x - 72, y - 48, x + 72, y + 46); }, toque:() => { S.sel = TOUR.spot; SFX.play('toque'); }, feito:() => S.sel === TOUR.spot },
     { titulo:'Escolha a torre', duelo:true, texto:() => tiposOk().join() === 'mago,fogo' ? 'A Pólvora acerta um alvo por vez. O Fogo queima vários de uma vez.' : 'Cada torre luta de um jeito. O preço em ouro fica embaixo dela.', acao:true,
       alvo:tourMenu, passa:(x, y) => menuBtns(S.sel).some(m => m.build && Math.hypot(x - m.x, y - m.y) <= m.r + 8), feito:() => !!S.towers[TOUR.spot] },
     { titulo:'Boa escolha!', entra:() => { S.sel = null; }, texto:'Quando a obra acabar, toque na torre para melhorar o ataque dela.', alvo:() => { const [x, y] = SPOTS[TOUR.spot]; return tourMapa(x - 72, y - 108, x + 72, y + 46); } },
+    { titulo:'Vida e ouro', texto:'O coração é a vida do portão. Com o ouro você constrói torres.', alvo:() => tourMapa(HUD.x - 4*HUD.s, HUD.y, HUD.x + (PAINEL.w - 14)*HUD.s, HUD.y + 48*HUD.s) },
     { titulo:'Mais rápido ou pausa', texto:'Toque em 1x para o jogo andar mais rápido. Ao lado ficam a pausa e o som.', alvo:() => tourBotoes([BTN.pause, BTN.speed, BTN.sound]) },
     { titulo:'Poderes', texto:() => habBtns().some(b => HAB_LIBERADAS.includes(b.id)) ? 'Poderes para a hora do aperto. Depois de usar, espere recarregar.' : 'Poderes para a hora do aperto. Eles começam trancados: libere na Loja.', se:() => habBtns().length > 0,
       alvo:() => tourBotoes(habBtns(), 0, 8*HUD.s) },
-    { titulo:'Lá vêm eles!', duelo:true, entra:() => { S.sel = null; }, texto:'A onda chega sozinha no fim da contagem. Se você chamar antes, ganha ouro.', botao:'Vamos lá', /* a placa da contagem, o botão e a etiqueta de ouro em cima dele */ alvo:() => { const b = BTN.wave, hs = HUD.s; return tourMapa(b.x - b.r - (BAR.on ? 0 : 216*hs), b.y - b.r - 30*hs, b.x + b.r, b.y + b.r); },
+    { titulo:'Lá vêm eles!', duelo:true, entra:() => { S.sel = null; }, texto:'A onda chega sozinha no fim da contagem. Toque nas espadas para chamar antes e ganhar ouro.', botao:'Vamos lá', /* a placa da contagem, o botão e a etiqueta de ouro em cima dele */ alvo:() => { const b = BTN.wave, hs = HUD.s; return tourMapa(b.x - b.r - (BAR.on ? 0 : 216*hs), b.y - b.r - 30*hs, b.x + b.r, b.y + b.r); },
       passa:(x, y) => Math.hypot(x - BTN.wave.x, y - BTN.wave.y) <= BTN.wave.r + 8 }] };
 
 // ---- quando aparece ----
 // as páginas de teste abrem o jogo num quadro (iframe) e montam as telas à mão: lá o tour só entra se o teste chamar
 const TOUR_TESTE = (() => { try { return window.parent !== window && /\/(test_|revisor|sim|progressao|cena)/.test(window.parent.location.pathname); } catch (e) { return false; } })();
 const tourAtivo = () => !!TOUR.parte && UI.screen === tourTela() && !(S.paused && TOUR.parte === 'partida');
-const tourTela = () => TOUR.parte === 'saguao' ? 'menu' : 'game';
+const tourTela = () => TOUR.parte === 'partida' ? 'game' : 'menu';
 // que parte falta mostrar nesta tela (null = nenhuma)
 function tourFalta() { const v = { ...SAVE.get('tour', {}), ...TOUR.visto };
-  if (UI.screen === 'menu') return !v.saguao && UI.t > .5 ? 'saguao' : null;
+  if (UI.screen === 'menu') return v.saguao || UI.t <= .5 ? null : v.partida || v.rever ? 'saguao' : v.chegada || emPartida() ? null : 'chegada';   // saiu no meio da 1ª partida: nada, o Continuar volta ao passo em que estava
   if (UI.screen !== 'game' || v.partida || S.duelo && v.duelo || UI.t < .4 || S.mode !== 'build' || S.wave > 0 || S.end || S.paused) return null;
   return tourMeio() || !S.towers.some(Boolean) ? 'partida' : null; }
 const tourMeio = () => TOUR.meio && TOUR.meio.S === S ? TOUR.meio.i : 0;   // saiu para o menu no meio: a mesma partida continua do passo em que estava
 function tourComecar(parte) { const i = parte === 'partida' ? tourMeio() : 0;
-  Object.assign(TOUR, { parte, L:TOUR_PASSOS[parte].filter(p => (!p.se || p.se()) && (parte !== 'partida' || !S.duelo || p.duelo))   /* desafio por link: só três passos */, i, t0:UI.t, de:null, S, meio:null }); TOUR.para.clear();
+  Object.assign(TOUR, { parte, L:TOUR_PASSOS[parte].filter(p => (!p.se || p.se()) && (parte !== 'partida' || !S.duelo || p.duelo))   /* desafio por link: só três passos */, i, t0:UI.t, de:null, S, meio:null }); TOUR.para.clear(); tourConta();
   if (parte !== 'partida') return;
   S.sel = null; if (!S.banner.tipo) S.banner = { text:'', t:0 };   // o aviso de abertura diz o mesmo que o tour; o do desafio fica para depois
   if (i) return;
   const livre = SPOTS.map((_, n) => n).filter(n => !S.towers[n] && !S.fechada.has(n) && !ARMA_SPOT[n]), longe = n => Math.abs(SPOTS[n][0] - W*.29);
   TOUR.spot = livre.sort((a, b) => longe(a) - longe(b))[0]; }   // à esquerda do meio: o cartão cabe do lado direito do menu da torre
 // tudo = true (Pular): não mostra mais nenhuma das partes
-function tourFim(tudo) { const p = TOUR.parte; if (!p) return;
-  Object.assign(TOUR.visto, tudo ? { saguao:1, partida:1 } : { [p === 'partida' && S.duelo ? 'duelo' : p]:1 });   /* o tour inteiro ainda aparece na partida normal */ SAVE.set('tour', { ...SAVE.get('tour', {}), ...TOUR.visto });
+function tourFim(tudo) { const p = TOUR.parte; if (!p) return; if (tudo) tourConta('pulou ');
+  Object.assign(TOUR.visto, tudo ? { chegada:1, saguao:1, partida:1 } : { [p === 'partida' && S.duelo ? 'duelo' : p]:1 });   /* o tour inteiro ainda aparece na partida normal */ SAVE.set('tour', { ...SAVE.get('tour', {}), ...TOUR.visto });
   TOUR.parte = null; if (p === 'partida') S.sel = null; }
 function tourProximo() { if (TOUR.i >= TOUR.L.length - 1) { tourFim(); return; }
-  TOUR.de = TOUR.L[TOUR.i].alvo ? TOUR.luz : null; TOUR.i++; TOUR.t0 = UI.t; const p = TOUR.L[TOUR.i]; if (p.entra) p.entra(); }
+  TOUR.de = TOUR.L[TOUR.i].alvo ? TOUR.luz : null; TOUR.i++; TOUR.t0 = UI.t; const p = TOUR.L[TOUR.i]; if (p.entra) p.entra(); tourConta(); }
+// medição (medir.js): cada passo visto (o número é o da lista inteira, igual em toda partida), e em qual a pessoa pulou
+const tourConta = (o = '') => window.medir?.('tour', `${o}${TOUR.parte} ${TOUR_PASSOS[TOUR.parte].indexOf(TOUR.L[TOUR.i]) + 1} ${TOUR.L[TOUR.i].titulo.replace(/[^\p{L}\d ]/gu, '')}`, performance.now()/1000);
 const tourCedo = () => UI.t - TOUR.t0 < TOUR_ENTRA;   // toque duplo não pula um passo
 const tourAvanca = () => { if (!tourCedo()) tourProximo(); };
-function tourRever() { Carga.quando(() => { SAVE.set('tour', {}); Object.assign(TOUR, { parte:null, visto:{}, meio:null }); S.paused = false; go('menu'); }); }   // aberto pela pausa: o Continuar não pode cair na tela Pausado. Espera a carga (carga.js): sem ela o guia não aparece
+function tourRever() { Carga.quando(() => { SAVE.set('tour', { rever:1 }); Object.assign(TOUR, { parte:null, visto:{}, meio:null }); S.paused = false; go('menu'); }); }   // aberto pela pausa: o Continuar não pode cair na tela Pausado. Espera a carga (carga.js): sem ela o guia não aparece
 // quem já jogava antes de o tour existir não o recebe
-function tourVeterano() { if (SAVE.get('tour', null) == null && ['cristais', 'melhor', 'melhor:pantano', 'trilha', 'fases'].some(k => SAVE.get(k, null) != null)) SAVE.set('tour', { saguao:1, partida:1 }); }
+function tourVeterano() { if (SAVE.get('tour', null) == null && ['cristais', 'melhor', 'melhor:pantano', 'trilha', 'fases'].some(k => SAVE.get(k, null) != null)) SAVE.set('tour', { chegada:1, saguao:1, partida:1 }); }
 // o jogo fica parado durante o tour, mas a obra da primeira torre anda até assentar na plataforma: sem isso ela congelava no ar, no meio da queda
 function tourObra(dt) { const t = S.towers[TOUR.spot]; if (!t || !(t.obra > 0) || t.sobe) return;
   const some = f => f.kind === 'poeira' || f.kind === 'boom'; for (const f of S.fx) if (some(f)) f.t += dt; S.fx = S.fx.filter(f => !some(f) || f.t < (f.kind === 'boom' ? .32 : .7));   // o clarão e a poeira da obra também terminam
@@ -151,5 +156,5 @@ function tourCartao(b, a, p, n, t) { const txt = typeof p.texto === 'function' ?
   // faixa: passos, Pular e o botão que segue
   const bw = 140, by = pe + SP.sm, bx = c.x + c.w - SP.md - bw, bot = (s, x, cor, fn) => { const f = btn3d(R(x, by, bw, BH), cor, fn, { box:c, group:'tour', label:`botão ${s}` }); dlabel(s, R(f.x + SP.xs, f.y, f.w - 2*SP.xs, f.h), 28, { box:f, parent:true }); };
   if (p.acao) bot(p.sair || 'Pular', bx, BT.cinza, () => { if (!p.sair) tourFim(true); else if (!tourCedo()) tourFim(); }); else { bot('Pular', bx - SP.sm - bw, BT.cinza, () => tourFim(true)); bot(p.botao || 'Próximo', bx, BT.amarelo, tourAvanca); }
-  let dx = c.x + SP.md; for (let i = 0; i < n; i++) { const w = i === TOUR.i ? 20 : 8; ctx.beginPath(); ctx.roundRect(dx, by + BH/2 - 4, w, 8, 4); ctx.fillStyle = i === TOUR.i ? '#ffffff' : `rgba(255,255,255,${i < TOUR.i ? .6 : .25})`; ctx.fill(); dx += w + 6; }
+  let dx = c.x + SP.md; for (let i = 0; n > 1 && i < n; i++) { const w = i === TOUR.i ? 20 : 8; ctx.beginPath(); ctx.roundRect(dx, by + BH/2 - 4, w, 8, 4); ctx.fillStyle = i === TOUR.i ? '#ffffff' : `rgba(255,255,255,${i < TOUR.i ? .6 : .25})`; ctx.fill(); dx += w + 6; }
   ctx.restore(); }

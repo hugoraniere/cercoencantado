@@ -17,30 +17,42 @@ const AP = /iPhone|iPod/.test(U) ? 'iphone' : /iPad/.test(U) || /Macintosh/.test
 const DE = ss('cerco-de', () => { const d = (Q.get('de') || Q.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30); if (d) return d;
   if (matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone) return 'icone';
   let h = ''; try { h = new URL(document.referrer).hostname.replace(/^www\./, ''); } catch (e) {} const rede = ['instagram','tiktok','facebook','whatsapp','google'].find(r => new RegExp('(^|\\.)' + r + '\\.').test(h)); if (rede) return rede; return h && h !== location.hostname ? h.slice(0, 40) : ['instagram','tiktok','facebook','whatsapp'].includes(NAV) ? NAV : 'direto'; });
-const hoje = Math.floor((Date.now() - new Date().getTimezoneOffset()*6e4)/864e5); let p1 = +le('cerco-dia1'); if (!p1) poe('cerco-dia1', p1 = hoje);
-const JOGO = /\/jogar(\/|$)/.test(location.pathname) || !!document.querySelector('script[src^="otimizado.js"]');
+const hoje = Math.floor((Date.now() - new Date().getTimezoneOffset()*6e4)/864e5); let p1 = +le('cerco-dia1'); if (!p1) { poe('cerco-dia1', p1 = hoje); poe('cerco-de1', DE); }   // cerco-de1: só o nome da primeira origem (ex.: amigo1), para saber o que trouxe quem volta outro dia
+const JOGO = /\/jogar(\/|$)/.test(location.pathname) || !!document.getElementById('carga');   // #carga: a tela de carregando do jogo
 
 let fila = [], relogio = 0, total = 0; const t0 = performance.now();
 function manda() { clearTimeout(relogio); relogio = 0; if (!fila.length) return; const L = fila.splice(0, 40), agora = performance.now();
   const c = JSON.stringify({ s:S_ID, onde:JOGO ? 'jogo' : 'site', de:DE, ap:AP, nav:NAV, volta:Math.max(0, hoje - p1), teste:TESTE ? 1 : 0, e:L.map(x => ({ n:x.n, a:x.a, v:x.v, d:Math.round(agora - x.t) })) });
   try { if (navigator.sendBeacon && navigator.sendBeacon(URL_E, c)) return; } catch (e) {}
   try { fetch(URL_E, { method:'POST', body:c, keepalive:true }).catch(() => {}); } catch (e) {} }
-function ev(n, a, v) { if (total++ > 300 && !['saida','fim','partida','onda'].includes(n)) return; fila.push({ n, a:a == null ? undefined : String(a).slice(0, n === 'erro' ? 160 : 60), v:Number.isFinite(v) ? Math.round(v*10)/10 : undefined, t:performance.now() }); if (!relogio) relogio = setTimeout(manda, 4000); }
-window.medir = ev;
+function ev(n, a, v) { if (total++ > 300 && !['saida','fim','partida','onda','desafio'].includes(n)) return; fila.push({ n, a:a == null ? undefined : String(a).slice(0, n === 'erro' ? 160 : 60), v:Number.isFinite(v) ? Math.round(v*10)/10 : undefined, t:performance.now() }); if (!relogio) relogio = setTimeout(manda, 4000); }
+const espera = window.medir && window.medir.fila || []; window.medir = ev;   // no jogo, o que aconteceu antes de este arquivo chegar espera nesta fila
 
 // tempo com a página à vista: cada saída leva só o trecho novo; somar por visita
 let visivel = document.visibilityState === 'visible' ? performance.now() : 0, soma = 0, mandado = 0;
 const segundos = () => (soma + (visivel ? performance.now() - visivel : 0))/1000;
-const fecha = () => { if (visivel) { soma += performance.now() - visivel; visivel = 0; } const novo = segundos() - mandado; if (novo >= .1) { mandado += novo; ev('saida', JOGO ? estado() : maisFundo + '%', novo); } manda(); };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') visivel = visivel || performance.now(); else fecha(); });
+const fecha = () => { if (visivel) { soma += performance.now() - visivel; visivel = 0; } const novo = segundos() - mandado; if (novo >= .1) { mandado += novo; ev('saida', JOGO ? estado() : maisFundo + '%', novo); } if (JOGO) esperando(); manda(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { visivel = visivel || performance.now(); avisou = false; } else fecha(); });
 addEventListener('pagehide', fecha); addEventListener('pageshow', () => { if (document.visibilityState === 'visible') visivel = visivel || performance.now(); });
-let maisFundo = 0, erros = 0;
+let maisFundo = 0, erros = 0, avisou = false, esperando = () => {};
 addEventListener('error', e => { if (e.message && erros++ < 3) ev('erro', e.message + ' @' + String(e.filename || '').split('/').pop().split('?')[0] + ':' + (e.lineno || 0)); });
 const instalado = matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone;
 ev('pagina', instalado ? 'icone' : location.pathname, innerWidth);
+{ const d1 = le('cerco-de1'); if (d1 && d1 !== DE && !ss('cerco-primeira', () => '')) { try { sessionStorage.setItem('cerco-primeira', '1'); } catch (e) {} ev('primeira', d1); } }
+for (const x of espera) ev(...x);
 
 let estado = () => '';
 if (JOGO) {   // olha o estado do jogo uma vez por segundo, sem tocar nele. UI e S são do index.html
+  // em pé ou deitado ao abrir, e quando girou (o jogo só se joga deitado)
+  const DEITA = matchMedia('(orientation:landscape)'), pos = () => DEITA.matches ? 'deitado' : 'em pé'; let giros = 0; ev('posicao', pos());
+  if (AP !== 'computador') DEITA.addEventListener?.('change', () => { if (giros++ < 4) ev('girou', pos(), performance.now()/1000); });
+  // saiu com a tela de carregando na frente: em que pé ela estava. Quem volta e segue tem 'carregou' depois
+  esperando = () => { const c = document.getElementById('carga'), b = c && c.querySelector('[aria-valuenow]'); if (!c || avisou || window.__READY && c.classList.contains('fora')) return; avisou = true; ev('largou', (pronto ? 'entrando ' : 'abrindo ') + Math.round((b ? +b.getAttribute('aria-valuenow') || 0 : 0)/10)*10, performance.now()/1000); };
+  // quadros por segundo: conta só com a partida andando à vista. 10 s seguidos abaixo de 25 viram um aviso, no máximo 3 por partida (o iPhone em economia de bateria fica em 30)
+  let quadros = 0, tq = 0, lentos = 0, soma10 = 0, avisos = 0, contando = false, volta = false;   // volta: há um laço vivo (com a aba escondida ele só para depois; nunca dois ao mesmo tempo)
+  const conta = () => { quadros++; if (volta = contando) requestAnimationFrame(conta); };
+  const ritmo = (vale, onde) => { const t = performance.now(), dt = t - tq, q = quadros; tq = t; quadros = 0; if (!vale) { contando = false; lentos = soma10 = 0; return; } if (!contando) { contando = true; if (!volta) { volta = true; requestAnimationFrame(conta); } return; }
+    const f = q*1000/dt; if (f >= 25 || dt > 3000) { lentos = soma10 = 0; return; } soma10 += f; if (++lentos === 10) { if (avisos++ < 3) ev('lento', onde, soma10/10); lentos = soma10 = 0; } };
   let tela = '', partida = null, onda = -1, inicio = 0, mapa = '', pronto = false, acabou = false;
   const le1 = () => { try { return { u:UI, s:S, m:typeof MAPA === 'string' ? MAPA : '' }; } catch (e) { return null; } };
   let jaTorres = null, jaCd = {}, jaLoja = null, jaChances = 0;
@@ -50,12 +62,13 @@ if (JOGO) {   // olha o estado do jogo uma vez por segundo, sem tocar nele. UI e
   const olha = () => { const x = le1(); if (!x || !x.u || !x.s) return; const { u, s } = x;
     if (!pronto) { if (!window.__READY) return; pronto = true; ev('carregou', x.m, performance.now()/1000); }   // __READY: a barra de carga sumiu
     if (u.screen !== tela) { tela = u.screen; ev('tela', tela); }
-    if (u.screen === 'game' && s !== partida) { partida = s; jaTorres = (s.towers || []).map(() => null); jaCd = {}; jaChances = s.chances || 0; onda = -1; acabou = false; inicio = segundos(); mapa = x.m; ev('partida', mapa + (s.desafioD ? s.desafioD.fase ? ' fase ' + s.desafioD.fase : s.desafioD.fds ? ' evento' : ' desafio' : '')); }
+    if (u.screen === 'game' && s !== partida) { partida = s; jaTorres = (s.towers || []).map(() => null); jaCd = {}; jaChances = s.chances || 0; onda = -1; acabou = false; inicio = segundos(); avisos = 0; mapa = x.m + (s.duelo ? ' com amigo' : ''); ev('partida', mapa + (s.desafioD ? s.desafioD.fase ? ' fase ' + s.desafioD.fase : s.desafioD.fds ? ' evento' : ' desafio' : '')); }
     // o que a pessoa faz na partida: compara com o segundo anterior
     if (s === partida && u.screen === 'game') { const n = (s.towers || []).map(t => t && [t.type, (t.lvl || 0) + !!t.runa + !!t.n5]);   // nível 4 é a runa e nível 5 é o n5
       if ((s.chances || 0) !== jaChances) { jaChances = s.chances || 0; jaTorres = null; }   // continuou depois do portão cair: as torres voltam, não foram construídas de novo
-      if (jaTorres) n.forEach((t, i) => { const v = jaTorres[i]; if (t && (!v || t[0] !== v[0])) ev('torre', nomeT(t[0]), s.wave + 1); else if (t && t[1] > v[1]) ev('melhoria', nomeT(t[0]) + ' nível ' + (t[1] + 1), s.wave + 1); });
+      if (jaTorres) n.forEach((t, i) => { const v = jaTorres[i]; if (t && (!v || t[0] !== v[0])) { ev('torre', nomeT(t[0]), s.wave + 1); if (!ss('cerco-torre1', () => '')) { try { sessionStorage.setItem('cerco-torre1', '1'); } catch (e) {} ev('torre1', nomeT(t[0]), performance.now()/1000); } } else if (t && t[1] > v[1]) ev('melhoria', nomeT(t[0]) + ' nível ' + (t[1] + 1), s.wave + 1); });
       jaTorres = n; for (const k in s.hab || {}) { const c = s.hab[k].cd; if (jaCd[k] != null && c > jaCd[k] + 2) ev('poder', nomeP(k), s.wave + 1); jaCd[k] = c; } }
+    ritmo(s === partida && u.screen === 'game' && !s.paused && !s.end && document.visibilityState === 'visible', mapa + ' onda ' + (s.wave + 1));
     const naLoja = u.screen === 'loja' || u.screen === 'montar'; if (naLoja || jaLoja && u.screen !== 'game') { const l = compras(); if (jaLoja) for (const k in l) if (l[k] > (jaLoja[k] || 0)) ev('compra', k, l[k]); jaLoja = naLoja ? l : null; }
     if (s === partida && s.wave !== onda && s.mode === 'wave') { onda = s.wave; ev('onda', mapa, onda + 1); }
     if (s === partida && s.end && !acabou) { acabou = true; ev('fim', mapa + (s.end.won ? ' venceu' : '') + ' onda ' + (s.end.onda || s.wave + 1), segundos() - inicio); manda(); }

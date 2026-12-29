@@ -49,7 +49,7 @@ const Desafio = (() => {
   const RUIM = 'Este desafio não abriu. Jogue uma partida normal.', VELHO = 'O jogo mudou e este desafio não vale mais.';
   try { const a = sessionStorage.getItem(AVISO); if (a) { sessionStorage.removeItem(AVISO); avisa(VELHO); } } catch (e) {}
   if (veio && !chegou) { avisa(RUIM); history.replaceState(null, '', semLink()); }
-  if (chegou) { const r = document.querySelector('#rot div'); if (r) r.replaceChildren('Um amigo te desafiou!', document.createElement('br'), 'Gire o celular para jogar ↻'); if (r) r.parentElement.style.background = '#141a10'; }   // quem abre com o celular em pé já sabe o que é
+  if (chegou) { const r = document.querySelector('#rot span'); if (r) r.replaceChildren('Um amigo te desafiou!', document.createElement('br'), 'Gire o celular para jogar ↻'); }   // quem abre com o celular em pé já sabe o que é
 
   // ---- o desafio da vez e o equipamento emprestado ----
   let prox = null, dele = chegou;   // prox: o que a próxima partida vai ser; dele: o da partida que está no S
@@ -83,8 +83,8 @@ const Desafio = (() => {
   // passou da onda do amigo no meio da partida
   function passou() { if (S.wave !== S.duelo.onda || S.duelo.dito === S) return; S.duelo.dito = S; avisar({ tipo:'resposta', text:'Você lidera!', sub:`Onda ${S.duelo.onda} vencida` }); }
 
-  // ---- medição: três eventos, sem nada da pessoa (criou, abriu, terminou). O medir.js chega depois do jogo ----
-  function conta(a, v, vez = 0) { if (window.medir) window.medir('desafio', a, v); else if (vez < 20) setTimeout(conta, 1000, a, v, vez + 1); }
+  // ---- medição: três eventos, sem nada da pessoa (criou, abriu, terminou). Antes de o medir.js chegar, esperam na fila dele (index.html) ----
+  function conta(a, v) { window.medir?.('desafio', a, v); }
 
   // ---- mandar ----
   let manda = null, dito = null;   // manda: o envio marcado pelo toque; dito: a resposta que aparece no próprio botão por um instante
