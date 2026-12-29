@@ -81,7 +81,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="pantano.js?v=17"></script>
 <script src="caipora.js?v=6"></script>
 <script src="bichos.js?v=53"></script>
-<script src="mapas.js?v=30"></script>
+<script src="mapas.js?v=31"></script>
 <script src="loja.js?v=9"></script>
 <script src="modos.js?v=11"></script>
 <script src="tour.js?v=9"></script>
@@ -92,12 +92,12 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="torres.js?v=39"></script>
 <script src="arqueira_dados.js?v=18"></script>
 <script src="arqueira.js?v=35"></script>
-<script src="torres_obra.js?v=18"></script>
+<script src="torres_obra.js?v=19"></script>
 <script src="torres_fx.js?v=15"></script>
 <script src="vida.js?v=2"></script>
 <script src="fim.js?v=2"></script>
 <script src="arco_pecas.js?v=1"></script>
-<script src="arco-torre.js?v=3"></script>
+<script src="arco-torre.js?v=4"></script>
 <script src="logo.js?v=2"></script>
 <script src="sertao.js?v=16"></script>
 <script src="acampamento.js?v=10"></script>
@@ -350,7 +350,7 @@ const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
 const ASSETS = { torre:'assets/torres/mtorre2.png?v=4', titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png?v=2', portao2:'assets/mapa/portao2.png?v=2', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=12', mapa_ext:'assets/mapa_ext.jpg?v=5', abertura:'assets/fundo_vila.jpg', 
   bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
-  ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_arq_certeira.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png?v=2', pedra_raio:'assets/fx/corisco/pedra_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_arq_muitas.png', ic_lanca:'assets/hud/ic_arq_grande.png', ic_chefe:'assets/hud/ic_chefe.png',
+  ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_arq_certeira.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png?v=2', pedra_raio:'assets/fx/corisco/pedra_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra_base:'assets/obra/armacao.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_arq_muitas.png', ic_lanca:'assets/hud/ic_arq_grande.png', ic_chefe:'assets/hud/ic_chefe.png',
   
   virote:'assets/torre/virote.png',
   rastro_flecha:'assets/torre/rastro_flecha.png',
@@ -1213,15 +1213,10 @@ function drawTorreVida(t) { if (TT[t.type].arma || t.ruina || t.obra > 0 || (t.h
   ctx.fillStyle = k > .6 ? '#5fd04a' : k > .3 ? '#f2c230' : '#ea4a32'; ctx.fillRect(bx, by, w*k, 7);
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx, by, w*k, 2);
   ctx.restore(); }
-// obra: torre nova passa por 3 etapas desenhadas (fundação, meia torre, telhado em armação); melhoria ganha um andaime na frente
-const OBRA_S = .295, OBRA_DY = 16;
-const obraEtapa = t => Math.min(2, Math.floor(obraK(t)*3));
-function obraImg(name, x, y) { const im = IM[name], w = im.width*OBRA_S, h = im.height*OBRA_S; ctx.drawImage(im, x - w/2, y + OBRA_DY - h, w, h); return h - OBRA_DY; }
-// obra e barra: os desenhos das torres ficam em torres_obra.js; as armas (balista de chão, óleo) seguem com o andaime
+const obraEtapa = t => Math.min(2, Math.floor(obraK(t)*3));   // três batidas de poeira e martelo ao longo da obra
+// obra e barra: os desenhos das torres ficam em torres_obra.js; as armas do muro têm a barra delas (drawArma)
 function drawObra(t) { const [x, y] = SPOTS[t.spot], k = obraK(t), nova = !t.sobe && !t.conserto;
-  ctx.save(); ctx.setTransform(WT); let top;
-  if (TT[t.type].arma) { top = nova ? obraImg('obra' + (obraEtapa(t) + 1), x, y) : obraImg('andaime', x, y + 2); if (!nova) top = Math.max(top, 136); }
-  else { top = Math.max(TorreObra.obra(ctx, t), 70); ctx.setTransform(WT); }
+  ctx.save(); ctx.setTransform(WT); const top = Math.max(TorreObra.obra(ctx, t), 70); ctx.setTransform(WT);
   if (nova && t.etapa !== obraEtapa(t)) { if (t.etapa != null) { S.fx.push(noPe({ kind:'poeira', x, y, t:0 }, y + 10)); SFX.play('madeira_pesada', { vol:.5 }); } t.etapa = obraEtapa(t); }   // poeira a cada etapa
   if (t.parado) ctx.setTransform(t.parado);   /* a barra e o martelo não tremem nem amassam com a torre */
   const w = 70, bx = x - w/2, by = y - top - 14;

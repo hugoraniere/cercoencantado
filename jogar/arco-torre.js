@@ -147,7 +147,7 @@ const ArcoTorre = (() => {
       ctx.save(); ctx.setTransform(WT); ctx.translate(q.x, q.y); Sombra.chao(ctx, 13*some, 0, 1, .4); ctx.beginPath(); ctx.rect(-90, -110, 180, 111); ctx.clip(); ctx.translate(0, (1 - some)*w*.7); ctx.rotate(ang); flecha(ctx, -fundo, 0, 0, w, 1, 1.1); ctx.restore(); } }
 
   // ---- ligação com o jogo ----
-  function carrega(pasta) { return Promise.all(NOMES.map(n => new Promise((ok, ruim) => { const i = new Image(); i.onload = () => { PC[n] = i; ok(); }; i.onerror = () => ruim(new Error('peça ' + n)); i.src = pasta + n + '.png'; }))); }
+  function carrega(pasta) { return Promise.all(NOMES.map(n => new Promise((ok, ruim) => { const i = new Image(); i.onload = () => { PC[n] = i; ok(); }; i.onerror = () => ruim(new Error('peça ' + n)); i.src = n === 'obra0' ? 'assets/obra/armacao.png' : pasta + n + '.png';   /* a armação serve a todas as torres novas: desce com a partida */ }))); }
   // imagem única da torre, na medida das outras: serve às partes do jogo que pedem a torre inteira (rachaduras, queda, obra, botões)
   function inteira() { const k = E/TorreArte.ESC, c = document.createElement('canvas'), y0 = 280 + BAIXA; c.width = Math.ceil(345*k); c.height = Math.ceil((CHAO + 7 - y0)*k); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.scale(k, k); g.translate(-78, -y0);
     fim(g, 'base'); fim(g, 'piso', 0, BAIXA); fim(g, 'corrimao', RAIL, BAIXA); const px = (x, y) => [Math.round((x - 78)*k), Math.round((y - y0)*k)];

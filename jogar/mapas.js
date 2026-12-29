@@ -7,13 +7,13 @@
 // Recorde, placar e marco são guardados por mapa (KM no index.html): o campo segue nas chaves antigas, os outros em 'chave:id'.
 // Trocar de mapa recarrega a página (o caminho e os caches do mapa são calculados uma vez na carga) e volta direto ao saguão.
 const MAPAS = {
-  campo: { id:'campo', nome:'Campo', mini:'assets/pantano/mini_campo.jpg?v=1', libera:null, habX:612, MAPX_Y:-833.6, SAFE_Y:648,
+  campo: { id:'campo', nome:'Campo', mini:'assets/pantano/mini_campo.jpg?v=2', libera:null, habX:612, MAPX_Y:-833.6, SAFE_Y:648,
     inimigos:'Os mapinguaris não param de vir!', estreias:{}, onda:null, geo:null, img:null,
     amb:{ dir:'assets/mapa/', CHAMINE:[1193, 247], BANDEIRA:[1210, 236, 24, 16],
       FLORES:[[212,97],[505,82],[848,62],[968,82],[312,303],[674,402],[838,462],[945,628],[1195,472],[288,652],[247,637],[1083,648],[660,410]],
       NINHOS:[[230,90],[160,90],[60,520],[100,560],[200,660],[1110,640],[1060,600],[800,300],[1080,300],[1180,560],[600,660]] } },
-  pantano: { id:'pantano', nome:'Pântano', mini:'assets/pantano/mini_pantano.jpg?v=10', libera:{ de:'campo', onda:15 }, habSpot:2, MAPX_Y:-773.2, SAFE_Y:670, pantano:true, encostaDir:true,   /* celular largo: o mapa encosta na direita (o castelo vai até a borda da tela) */
-    miniCorte:[.24, .2, .52, .62], miniFiltro:'brightness(1.4) saturate(1.15)',   // miniatura: só a lagoa do meio com as passarelas, clareada (o mapa inteiro pequeno vira borrão)
+  pantano: { id:'pantano', nome:'Pântano', mini:'assets/pantano/mini_pantano.jpg?v=11', libera:{ de:'campo', onda:15 }, habSpot:2, MAPX_Y:-773.2, SAFE_Y:670, pantano:true, encostaDir:true,   /* celular largo: o mapa encosta na direita (o castelo vai até a borda da tela) */
+    miniCorte:[.26, .218, .494, .589], miniFiltro:'brightness(1.4) saturate(1.15)',   // miniatura: só a lagoa do meio com as passarelas, clareada (o mapa inteiro pequeno vira borrão)
     inimigos:'Os monstros do pântano não param de vir!', estreias:{ 1:'corposeco', 3:'sapo', 8:'cuia' },
     // fórmula própria: os monstros do pântano são a maioria (53% a 63%) desde a 2ª onda, em todos os modos. Os do campo são o apoio:
     // 40% dos trolls, 30% das aranhas e menos da metade dos gnomos e sacis (sem eles o mapa ficava fácil: são os que travam torre e escapam dos tiros).
