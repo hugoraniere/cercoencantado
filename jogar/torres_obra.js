@@ -3,8 +3,14 @@
 const TorreObra = (() => {
   const E = 1.08;   // as medidas vêm do protótipo, onde a torre era desenhada nesta escala; no jogo tudo é reduzido junto
   const OBRA = { mago:'magia', fogo:'fogo', gelo:'gelo', alqui:'alquimia', druida:'druida', mira:'arq', lanca:'arq', bando:'arq' };
-  const RUINA = { gelo:i => 'ruina' + i, alquimia:i => 'ruina' + (4 + i), fogo:i => 'fogodr' + (4 + i), druida:i => i === 4 ? 'druidadr9' : 'druidadr' + (4 + i) };   // i = 4: caminho B do druida, que tem peças próprias
-  const vagaPeca = t => t.type === 'druida' ? TorreArte.vaga(t) : Math.min(3, TorreArte.vaga(t));
+  // ruína de cada torre, por [nível 1, 2, 3, caminho A, B]: [imagem, largura no mapa]. São os restos da própria torre; níveis parecidos dividem a mesma
+  // (a 4B do druida usa a peça que já vem na folha dele, e a Flecha grande tem a sua no arco-torre.js)
+  const RUINA = { mago:[['mago1', 104], ['mago2', 106], ['mago3', 112], ['mago3', 116], ['mago3', 110]], fogo:[['fogo1', 96], ['fogo3', 104], ['fogo3', 106], ['fogo3', 106], ['fogo5', 108]],
+    gelo:[['gelo1', 96], ['gelo2', 102], ['gelo2', 102], ['gelo4', 104], ['gelo5', 108]], alqui:[['alqui1', 104], ['alqui2', 102], ['alqui2', 106], ['alqui4', 108], ['alqui5', 106]],
+    druida:[['druida1', 92], ['druida2', 102], ['druida3', 104], ['druida4', 106], null], mira:[['flecha1', 98], ['flecha2', 94], ['flecha3', 108], ['flecha3', 110], ['flecha3', 110]],
+    bando:[['flecha1', 98], ['bando3', 94], ['bando3', 112], ['bando4', 110], ['bando3', 114]], lanca:Array(5).fill(['flecha1', 98]) };
+  const RUINAS = {};   // só baixa quando a torre se machuca (prepara) ou já caiu; um tipo que ninguém derruba não pesa
+  function imagemRuina(n) { if (RUINAS[n] === undefined) { RUINAS[n] = null; Carga.insiste(() => new Promise((ok, ruim) => { const i = new Image(); i.onload = () => { RUINAS[n] = i; ok(); }; i.onerror = ruim; i.src = `assets/torres/ruinas/${n}.png?v=1`; })); } return RUINAS[n]; }
   let C = null;
   const rnd = k => { const s = Math.sin(k*91.7 + 3.1)*43758.5; return s - Math.floor(s); };
   const fora = k => { const c = 1.9; return k <= 0 ? 0 : k >= 1 ? 1 : 1 + (c + 1)*Math.pow(k - 1, 3) + c*Math.pow(k - 1, 2); };
@@ -28,7 +34,7 @@ const TorreObra = (() => {
   // nunca maior que a torre pronta (as do nível 4 têm bandeira, que alarga a imagem)
   function estagio(t, qual, w, h, o) { h = Math.max(h, 240*E); /* torre baixinha: o andaime não encolhe junto */ const tp = tipoObra(t);
     if (tp === 'druida' && (t.sobe && t.runaNova || t.runa) === 'B' && !t.n5Nova) { const p = TorreArte.peca('druidaobra' + (8 + qual)); return p ? chao(p, p.width*E*TORRES_DADOS.torres.druidat5.k*TorreArte.ESC/TorreArte.geo(t).e, { dy:4, ...o }) : 0; }   // desenhada na medida exata da torre pronta
-    if (nivelArte(t) === 3) return quasePronta(t, o);
+    if (nivelArte(t) === 3 || t.ruina) return quasePronta(t, o);   // reerguendo dos escombros: volta a própria torre
     const i = TorreArte.peca(tp + 'obra' + (nivelArte(t) + qual*4)); if (!i) return 0;
     return chao(i, i.width*(tp === 'arq' ? E : tp === 'magia' ? Math.min(E, h*1.04/i.height) : Math.min(Math.max(w, 250)*1.06/i.width, h*.97/i.height)), { dy:4, ...o }); }
   // a Flecha grande tem obra e ruína próprias (arco-torre.js); enquanto as imagens não chegam, segue a arte das outras
@@ -65,9 +71,15 @@ const TorreObra = (() => {
   function festa(ctx, t, d) { const k = (d - .14)/.6; if (k <= 0 || k >= 1) return; const [px, py] = TorreArte.lugares(t)[0];
     ctx.save(); ctx.setTransform(WT); ctx.translate(px, py - 24); ctx.scale(TorreArte.ESC/E, TorreArte.ESC/E); C = ctx; brilhos(0, 0, k, 90); ctx.restore(); }
   const propriaR = t => t.type === 'lanca' && t.lvl > 0 ? ArcoTorre.extra('ruina') : null;
-  const poeRuina = (t, i, o = {}) => propriaR(t) ? chaoProprio(t, 'ruina', o) : i && chao(i, i.width*E, { dy:2, ...o });
-  const temRuina = t => !!TorreArte.ELEM[t.type] || !!propriaR(t);
-  const ruinaImg = t => { const g = TorreArte.ELEM[t.type], p = propriaR(t); if (p) return p; if (!g) return null; return TorreArte.peca(RUINA[g](vagaPeca(t))); };
+  const dadosR = t => propriaR(t) ? null : RUINA[t.type][TorreArte.vaga(t)], prepara = t => { const d = dadosR(t); if (d) imagemRuina(d[0]); };
+  const largR = t => { const d = dadosR(t), i = TorreArte.peca('druidadr9'); return d ? d[1]*E/TorreArte.geo(t).e : i && !propriaR(t) ? i.width*E : 0; };   // largura dos escombros, nas medidas da cena
+  // desenha os escombros no pé da torre; enquanto a imagem não chega, fica o monte de tábuas da obra. Devolve a altura
+  function poeRuina(t, o = {}) { if (propriaR(t)) return chaoProprio(t, 'ruina', o); const d = dadosR(t), i = d ? imagemRuina(d[0]) : TorreArte.peca('druidadr9');
+    return i ? chao(i, largR(t), { dy:4, ...o }) : chao(TorreArte.peca('obra2'), 200, { dy:4, ...o }); }
+  // fio de fumaça dos escombros até o conserto: a mesma nuvem desenhada da poeira, subindo e sumindo
+  function fumaca(t, alto) { const [x, y] = SPOTS[t.spot], nuvem = TorreArte.peca('obra13'); if (t.conserto || !nuvem) return;
+    C.save(); C.setTransform(WT); for (let i = 0; i < 4; i++) { const q = (S.time*.22 + i/4 + t.spot*.17) % 1, w = 12 + q*26, h = w*nuvem.height/nuvem.width;
+      C.globalAlpha = .75*(1 - q)*Math.min(1, q*6); C.drawImage(nuvem, x - 6 + Math.sin(q*5 + i*1.3)*8*q + q*18 - w/2, y + 24 - alto - q*70 - h/2, w, h); } C.restore(); }
   const lado = t => t.spot % 2 ? 1 : -1;
   // onde o defensor cai: no chão, ao lado da torre
   const caido = t => { const [x, y] = SPOTS[t.spot]; return [x + lado(t)*46, y + 24]; };
@@ -79,12 +91,24 @@ const TorreObra = (() => {
     if (g) figuraCaida(ctx, t, ax, ay, deitado ? 6 : 7, 0, lado(t)); else figuraCaida(ctx, t, ax - lado(t)*alt*.45, ay - alt*.22, 0, lado(t)*1.5, lado(t));
     if (e) { const lw = alt*.7; ctx.translate(ax - (deitado ? lado(t)*alt*.2 : 0), ay - alt*(deitado ? .8 : 1.15) + Math.sin(S.time*5)*1.5); ctx.scale(Math.cos(S.time*4) > 0 ? 1 : -1, 1); ctx.drawImage(e, -lw/2, -lw*e.height/e.width/2, lw, lw*e.height/e.width); }
     ctx.restore(); }
-  function ruina(ctx, t) { const i = ruinaImg(t); cena(ctx, t, () => { poeRuina(t, i); }); if (!(t.obra > 0)) tonto(ctx, t, (S.time + t.spot) % 6 < 3); }
-  // desabando: c = segundos desde a queda, dur = duração total
-  function desaba(ctx, t, c, dur) { const u = c/dur, corte = .45, g = TorreArte.ELEM[t.type];
-    cena(ctx, t, (w, h) => { if (u < corte) { const i = t.type === 'druida' && t.runa === 'B' && TorreArte.peca('druidadr8') || torreEstrago(TorreArte.geo(t), 2); /* a própria torre, chamuscada (a 4B do druida tem a dela, já quebrando) */ chao(i, w, { dx:Math.sin(c*75)*7, bate:amassa(u/.15) }); if (propriaR(t)) ArcoTorre.tomba(ctx, t, c, corte*dur); }
-      else { const i = ruinaImg(t), d = (u - corte)*dur; poeRuina(t, i, { bate:amassa(d/.35) }); if (propriaR(t)) ArcoTorre.tomba(ctx, t, c, corte*dur); for (let j = 0; j < 6; j++) poeira((j - 2.5)*56, -30 - (j % 3)*44, 250, cl((d - j*.05)/1.1)); poeira(0, -h*.3, 420, cl(d/.9)); }
-      for (const q of [0, corte]) { const k = (u - q)*dur/.8; if (k <= 0 || k >= 1) continue; for (let j = 0; j < 9; j++) { const vx = (rnd(j + q*9) - .5)*w*1.7, y0 = -h*(.25 + .65*rnd(j*3 + q*7)); solto(j % 3 ? 'obra7' : 'obra5', vx*k, y0 - Math.sin(k*3.14159)*60 - k*k*y0, 26 + 22*rnd(j), k*8 + j, 1 - k*k*k); } } });
+  function ruina(ctx, t) { cena(ctx, t, (w, h, k) => { const alto = poeRuina(t)*k; fumaca(t, alto*.8); }); if (!(t.obra > 0)) tonto(ctx, t, (S.time + t.spot) % 6 < 3); }
+  // desabando: c = segundos desde a queda, dur = duração total. A própria torre, chamuscada, treme, tomba um pouco e afunda na poeira; os escombros aparecem lá dentro, no mesmo pé
+  const TREME = .3, SOME = .62, MONTE = .61, PEDRA = new Set(['mago', 'gelo']);   // só estas têm barro ou pedra: das outras voam tábuas
+  // o que está em cima da torre afunda com ela: os outros defensores (só o primeiro é jogado), o canhão e a borda da frente
+  const VIRA = [[2, 1], [1, 1], [0, 1], [1, -1], [2, -1], [3, -1], [4, 1], [3, 1]];   // desenho do canhão e espelho por oitavo de volta, como em torres.js
+  function junto(t, g, im, b, k) { const outros = propriaR(t) ? [] : TorreArte.lugares(t).slice(1), arma = g.d.canhao; if (!outros.length && !arma) return; const [x] = SPOTS[t.spot];
+    C.save(); C.scale((1 + b)/k, (1 - b)/k); C.translate(-x, -(g.oy + g.im.height*g.e)); for (const [px, py] of outros) figuraCaida(C, t, px, py, 5, 0);
+    if (arma) { const [n, f] = VIRA[((Math.round((t.cang ?? .7)/Math.PI*4) % 8) + 8) % 8], i = TorreArte.peca('canhao' + n), [px, py] = g.p(arma), [ax, ay] = TORRES_DADOS.bonecos['canhao' + n], s = .74*g.e; if (i) { C.save(); C.translate(px, py); C.scale(f*s, s); C.drawImage(i, -ax, -ay); C.restore(); } }
+    TorreArte.frente(C, t, im); C.restore(); }
+  function desaba(ctx, t, c, dur) { const u = c/dur;
+    cena(ctx, t, (w, h, k) => { if (u >= MONTE) poeRuina(t, { bate:amassa((u - MONTE)*dur/.35) });
+      if (u < SOME) { const g = TorreArte.geo(t), q = cl((u - TREME)/(SOME - TREME)), base = (g.im.width/2 - g.d.base[0])*E, im = torreEstrago(g, 2), bate = amassa(u/.15); C.save();
+        if (q > 0) { C.beginPath(); C.rect(-w*2, -h*3, w*4, h*3 + 4); C.clip(); }
+        C.translate(Math.sin(c*75)*6*(1 - q), h*q*q); C.rotate(lado(t)*.13*q); chao(im, w, { dx:base, bate }); junto(t, g, im, bate, k); C.restore(); }
+      if (propriaR(t)) ArcoTorre.tomba(ctx, t, c, TREME*dur);
+      for (const q of [0, TREME]) { const k = (u - q)*dur/.8; if (k <= 0 || k >= 1) continue; for (let j = 0; j < 9; j++) { const vx = (rnd(j + q*9) - .5)*w*1.7, y0 = -h*(.25 + .65*rnd(j*3 + q*7)); solto(j % 3 && PEDRA.has(t.type) ? 'obra7' : 'obra5', vx*k, y0 - Math.sin(k*3.14159)*60 - k*k*y0, 26 + 22*rnd(j), k*8 + j, 1 - k*k*k); } }
+      const d = (u - TREME)*dur, z = Math.max(1, largR(t)/265); C.scale(z, z);   // a nuvem cresce com os escombros: tem de esconder a troca
+      poeira(0, -96, 330, cl((d - .05)/.95)); poeira(0, -6, 210, cl((d - .02)/.95));  for (let j = 0; j < 6; j++) poeira((j - 2.5)*48, -24 - 34*(2.5 - Math.abs(j - 2.5)), 230, cl((d - (2.5 - Math.abs(j - 2.5))*.03)/.95)); });
     jogado(ctx, t, c, u); }
   // o defensor é jogado para o lado
   function jogado(ctx, t, c, u) { const g = TorreArte.ELEM[t.type];
@@ -92,5 +116,5 @@ const TorreObra = (() => {
     if (u < .25) { ctx.save(); ctx.setTransform(WT); figuraCaida(ctx, t, px + Math.sin(c*75)*2, py, 5, Math.sin(c*22)*.1); ctx.restore(); }
     else if (q < 1) { ctx.save(); ctx.setTransform(WT); figuraCaida(ctx, t, lerp(px, ax, q), lerp(py, ay, q*q) - Math.sin(q*3.14159)*45, 5, lado(t)*q*(g ? 3.2 : 7.8), lado(t)); ctx.restore(); }
     else tonto(ctx, t, true); }
-  return { meio, obra, festa, emPe, temRuina, ruina, desaba, jogado, tonto };
+  return { meio, obra, festa, emPe, prepara, ruina, desaba, jogado, tonto };
 })();

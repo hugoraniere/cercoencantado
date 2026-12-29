@@ -6,13 +6,13 @@ const cl = (k, a = 0, b = 1) => Math.max(a, Math.min(b, k)), mix = (a, b, k) => 
 const onda = (t, ...p) => { if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (t <= p[i][0]) return mix(p[i - 1][1], p[i][1], sm((t - p[i - 1][0])/(p[i][0] - p[i - 1][0]))); return p[p.length - 1][1]; };   // curva por pontos (t, valor)
 const VIRA = .3, CAVA = 2.3, SOME = 1.95, SAI = 2.3, EXPOE = [.35, 1.9], FURA = 12;   // segundos: virar para cavar, cavar, quando já sumiu, sair; barriga à mostra; quanto à frente fica o buraco
 const FUNDO = [200, 280], RAPIDO = 1.8, CHANCE = .5, DOBRO = 2;                          // quanto anda por baixo, quantas vezes mais rápido, chance de cavar (o primeiro da partida sempre cava), dano na barriga
-const VOLTA = 23, RASTRO = 1.35, SECA = .95;                                           // quanto anda numa volta do passo; quanto o rastro dura inteiro e em quanto tempo some
+const VOLTA_PASSO = 23, RASTRO = 1.35, SECA = .95;                                           // quanto anda numa volta do passo; quanto o rastro dura inteiro e em quanto tempo some
 let J = null, D = null, IM = {}, FX = {}, solo = null, pronto = false, tela = null, RET = null;
 async function load(dir, jogo) { J = jogo; const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(src); i.src = src; }), fx = dir.replace('capelobo/', 'fx/');
-  const [d, ret, terra, chao, poeira, ...tufos] = await Promise.all([fetch(dir + 'capelobo.json?v=3').then(r => r.json()), img(dir + 'retrato.webp?v=1'), ...['terra', 'solo'].map(n => img(`${dir}${n}.webp?v=3`)), img(fx + 'hab2/poeira.webp'), ...[0, 2, 4].map(i => img(`${fx}tufo${i}.png?v=3`))]);
-  D = d; RET = ret; const inteira = im => [im, 0, 0, im.width, im.height]; for (const n in d.terra) FX[n] = [terra, ...d.terra[n]]; Object.assign(FX, { poeira:inteira(poeira), tufo0:inteira(tufos[0]), tufo2:inteira(tufos[1]), tufo4:inteira(tufos[2]) }); solo = chao; pronto = true;
+  const [dm, d, ret, terra, chao, poeira, ...tufos] = await Promise.all(['virada.json?v=2', 'capelobo.json?v=5'].map(n => fetch(dir + n).then(r => r.json())).concat([ img(dir + 'retrato.webp?v=1'), ...['terra', 'solo'].map(n => img(`${dir}${n}.webp?v=3`)), img(fx + 'hab2/poeira.webp'), ...[0, 2, 4].map(i => img(`${fx}tufo${i}.png?v=3`))]));
+  D = d; D.meio = dm; RET = ret; const inteira = im => [im, 0, 0, im.width, im.height]; for (const n in d.terra) FX[n] = [terra, ...d.terra[n]]; Object.assign(FX, { poeira:inteira(poeira), tufo0:inteira(tufos[0]), tufo2:inteira(tufos[1]), tufo4:inteira(tufos[2]) }); solo = chao; pronto = true;
   // as duas folhas dele (2 MB) não seguram o começo: ele só entra na Floresta (fases 21 a 30). Vêm com a partida já liberada, e a onda que o traz espera por elas (veio). Dentro de iframe (testes, revisor) tudo chega antes, como sempre
-  pede = () => pedido ||= Promise.all(['anda', 'atos'].map(n => img(`${dir}${n}.webp?v=3`))).then(([anda, atos]) => { IM = { anda, atos }; }).catch(e => { pedido = null; throw e; });
+  pede = () => pedido ||= Promise.all(['anda', 'atos', 'virada'].map(n => img(`${dir}${n}.webp?v=5`))).then(([anda, atos, meio]) => { IM = { anda, atos, meio }; }).catch(e => { pedido = null; throw e; });
   if (window.parent !== window) await pede(); else { const depois = () => window.__PARTIDA ? quer() : setTimeout(depois, 500); depois(); } }
 let pede = null, pedido = null, querida = false;
 const quer = () => { if (!querida && pede) { querida = true; Carga.insiste(pede); } };
@@ -34,7 +34,7 @@ const boca = t => onda(t, [.55, 0], [.95, 1]), fecha = t => 1 - onda(t, [.4, 0],
 // o buraco abre logo à frente dos pés e ele cava parado: o corpo não anda nem desliza enquanto cava (Hugo, 27/12: "ele deveria ficar parado cavando")
 const furo = tr => { const [x, y] = J.at(tr.d); return [x + (tr.mir || 1)*FURA, y]; };
 // um passo do relógio; devolve true quando o monstro está numa ação daqui (o jogo não mexe nele)
-function passo(tr, dt, S) { if (!tem(tr.kind)) return false; const s = tr.state; tr.vel = S.speed;
+function passo(tr, dt, S) { if (!tem(tr.kind)) return false; const s = tr.state; tr.vel = S.speed; tr.relogio = (tr.relogio || 0) + dt;
   if (tr.ras) { tr.ras.t += dt; if (tr.ras.fim && tr.ras.t - tr.ras.fim > 1) tr.ras = null; }
   if (s === 'walk') { if (S.mode === 'lost') return false; if (tr.cavaD == null) tr.cavaD = sorteia(tr, S); if (tr.d < tr.cavaD) return false;
     if (tr.d > tr.cavaD + ESPERA + 40) { tr.cavaD = 1e9; return false; } if (tr.d < tr.cavaD + ESPERA && !plano(tr.d)) return false; tr.cavaD = 1e9; tr.state = 'cava'; tr.ct = -VIRA; tr.mir = lado(tr); return true; }
@@ -63,26 +63,30 @@ const sombra = (g, x, y, rx, alt = 0, f = 1) => { g.save(); g.translate(x, y); S
 const ac = (i, k) => { const v = S(i*127.1 + k*311.7 + 11.7)*43758.5453; return v - Math.floor(v); };
 function torroes(g, t, ini, fim, cada, x, y, dir, forca, z, base) { for (let n = Math.max(0, Math.ceil((t - 1.3 - ini)/cada)), s = ini + n*cada; s < fim && s <= t; n++, s += cada) { const i = n*7 + base, a = ac(i, 1), b = ac(i, 2), c = ac(i, 3), u = t - s, vy = (62 + 40*b)*forca, vx = dir*(14 + 46*a)*forca + (c - .5)*34, du = 2*vy/230 + .02;
   if (u > du + .22) continue; const q = Math.min(u, du), k = u < du ? 1 : 1 - (u - du)/.22; fx(g, 'torrao' + Math.floor(ac(i, 4)*7), x + (c - .5)*18 + vx*q, y - vy*q + 115*q*q, (3 + 4.2*b)*z*k, 1, 1, .5, (a - .5)*14*q); } }   // terra voando: sobe, cai e some
-const angDe = tr => { const a = ((tr.ang/G + 540) % 360) - 180, m = Math.abs(a) > 90 ? -1 : 1, b = m > 0 ? a : a > 0 ? 180 - a : -180 - a; return [b, m]; }, VE = new WeakMap();
-function vista(tr) { const [b, m] = angDe(tr); let v = VE.get(tr); if (!v) VE.set(tr, v = { a:Math.round(b/15)*15, m }); if (m !== v.m && Math.abs(Math.abs(b) - 90) > 4 || Math.abs(b) < 80 && m !== v.m) v.m = m; if (Math.abs(b - v.a) > 9) v.a = Math.round(b/15)*15; return v; }   // folga de 9 graus: não fica trocando de vista na divisa
-// desenhos de verdade da folha: costas, costas de lado, costas 3/4, lado, frente 3/4, frente. MEIO: o ângulo que representa cada um ao passar por ele
-const MEIO = [-75, -60, -30, 0, 45, 75], grupo = a => a < -70 ? 0 : a < -50 ? 1 : a < -10 ? 2 : a < 20 ? 3 : a < 70 ? 4 : 5;
+// a volta inteira, por desenhos: [graus, desenho, espelho, pousa]. Os que pousam são os da folha de andar (o número é o ângulo dela); os outros são os do meio da virada (virada.webp, frentes/viradas)
+const LADO = [[-90, -90, 1], [-75, 'm78'], [-60, -60, 1], [-45, 'm45'], [-30, -30, 1], [-18, 'm8'], [-4, 'p3'], [8, 0, 1], [26, 'p27'], [45, 45, 1], [70, 'p75'], [90, 90, 1]];
+const VOLTA = [...LADO.map(([a, d, p]) => [a, d, 1, p]), ...LADO.slice(1, -1).reverse().map(([a, d, p]) => [180 - a, d, -1, p])], VE = new WeakMap(), CHEGA = .7, PRESSA = .06;   // CHEGA: s antes de parar no portão; PRESSA: s em cada desenho quando vira para o portão (de costas são 9)
+const giro = tr => { let z = VE.get(tr); if (!z) VE.set(tr, z = {}); return z; };
 function draw(g, WT, o) { if (!pronto || o.ref && !IM.anda) return; g.save(); g.setTransform(WT); g.globalAlpha = o.alpha ?? 1; g.imageSmoothingQuality = 'high'; corpo(g, o, o.ref); g.restore(); }
 function corpo(g, o, tr) { const { x, y } = o; if (!tr) { sombra(g, x, y, 17); const h = 78, w = h*RET.width/RET.height; g.drawImage(RET, x - w/2, y - h, w, h); return; }   /* o quadro 'retrato' da folha saiu com furos: usa o desenho em pé */ const s = tr.state, t = tr.ct, m = tr.mir || 1;
-  if (s === 'die') return morre(g, tr, x, y);
+  if (s === 'die') return morre(g, tr, x, y); if (s !== 'walk' && s !== 'atk') tr.visto = null;   // cavando ou saindo da terra, vale a vista da estrada
   if (s === 'cava' && t >= 0 || s === 'tampa') { const [bx, by] = furo(tr), k = onda(t, [.3, 0], [.95, 1]), kb = boca(t), fe = onda(t, [1.95, 0], [2.25, 1]);
     sombra(g, x, y, 17, 0, 1 - onda(t, [.8, 0], [1.4, 1])); if (t < .95) fx(g, 'rastro', bx, by + 1, 46*k, k, .8); if (kb > .02 && fe < 1) fx(g, 'buraco', bx, by - 1, 76*kb, kb*1.6, .92); torroes(g, t, .34, 1.85, .11, bx - 2*m, by - 4, -m, 1.15, 1.25, 200);
     if (t < SOME) ato(g, 'cava', t, 20, x, y, m); if (kb > .02 && fe < 1) fx(g, 'borda', bx, by - 1, 76*kb, kb*1.6, .92); torroes(g, t, .34, 1.85, .1, bx + 12*m, by - 1, -m, .9, 1.25, 0);
     if (fe > .12) fx(g, 'monte0', bx, by + 6, 60*(.45 + .55*fe), 1, .95*fe*(1 + .16*S(Math.PI*Math.min(1, (t - 1.95)/.4))), .8); return; }
+  if (s === 'sai' || s === 'terra') VE.delete(tr);   // sai do buraco de frente 3/4: a volta recomeça dali
   if (s === 'terra') { const falta = (tr.ras.ate - tr.d)/tr.ras.v, inch = onda(falta, [0, 1], [.32, 0]), tre = S(t*70)*1.1*inch, b = S(2*Math.PI*2.6*t), [x1] = J.at(tr.d + 8); torroes(g, t + 5, 4.6, 99, .1, x + tre, y - 9, x1 > x ? -1 : 1, .62, 1, 50);
     sombra(g, x + tre, y + 2, 25, 0, .7); fx(g, 'monte0', x + tre, y + 6, 60 - 2.2*b + 9*inch, 1, .95 + .09*b + .22*inch, .8, .035*S(2*Math.PI*1.7*t) + .04*tre); return; }
   if (s === 'sai') { const k = fecha(t), alt = pulo(t), X = x + (t < .05 ? S(t*90)*.8 : 0);
     if (k > .03) fx(g, 'buraco', X, y - 1, 76*k, k*1.6, .92); if (t < .12) fx(g, 'monte0', X, y + 6, 70*(1 + t), 1 - t/.12, 1.15*(1 - 3*t), .8); if (t > .4) { const q = onda(t, [.4, 0], [.55, 1]) - onda(t, [2, 0], [2.3, 1]); fx(g, 'rastro', X, y + 1, 58*(.8 + .2*q), q, .8*(.4 + .6*q)); }
     if (t > .2) sombra(g, X, y, 17, alt, onda(t, [.3, 0], [.5, 1])); if (t < .5) { const v = t/.5, c = onda(v, [0, 0], [.3, 1]); fx(g, 'jorro', X, y + 7, 74*(.82 + .18*c), 1 - onda(v, [.55, 0], [1, 1]), (.62 + .48*c)*(1 - .7*onda(v, [.45, 0], [1, 1])), .86); }
     ato(g, 'sai', t, 20, X, y, m); if (t < .3) fx(g, 'borda', X, y - 1, 76, 1, .92); torroes(g, t, 0, .2, .035, X - 12, y - 6, -1.3, 1.35, 1.2, 120); torroes(g, t, 0, .2, .035, X + 12, y - 6, 1.3, 1.35, 1.2, 160); return; }
-  sombra(g, x, y, 17); if (o.atk != null) return ato(g, 'golpe', o.atk*J.golpe.capelobo[1] - (J.golpe.capelobo[1]/2 - .6), 24, x, y, 1);   // a garra chega na porta na hora do dano, em .6
-  const v = vista(tr); if (s === 'cava') return quadro(g, 'anda', 'p' + v.a, x, y, v.m);
-  const f = ((o.lt*J.PASSO/VOLTA + (v.m < 0 ? .5 : 0)) % 1 + 1) % 1, n = grupo(v.a), [q, larg] = Bichos.virada(tr, n); quadro(g, 'anda', `a${q === n ? v.a : MEIO[q]}_${Math.floor(f*D.fases)}`, x, y, v.m*larg); }
+  sombra(g, x, y, 17); const bate = o.atk != null, z = giro(tr), vai = bate || s === 'walk' && tr.stop - tr.d < tr.speed*CHEGA, [, n, mir, para] = (z.t = vai ? PRESSA : 0, Inimigos.giro(z, VOLTA, vai ? Math.PI/4 : tr.ang, tr.relogio || 0, tr)); tr.visto = z.visto;   // chegando ao portão, vira nos últimos passos
+  if (!bate) z.segura = false; else if (z.gira) z.segura = true; else if (o.atk < (z.atk ?? 0)) z.segura = false; z.atk = o.atk;   // virou com o golpe já correndo: espera o próximo
+  if (bate && !z.segura) return ato(g, 'golpe', o.atk*J.golpe.capelobo[1] - (J.golpe.capelobo[1]/2 - .6), 24, x, y, 1);   // a garra chega na porta na hora do dano, em .6
+  if (!para) return quadro(g, 'meio', n, x, y - .12*(1 - C(4*Math.PI*o.lt*J.PASSO/VOLTA_PASSO)), mir);   // o corpo segue o sobe e desce da caminhada, sem recomeçar o passo a cada desenho
+  if (s === 'cava' || bate) return quadro(g, 'anda', 'p' + n, x, y, mir);
+  const f = ((o.lt*J.PASSO/VOLTA_PASSO + (mir < 0 ? .5 : 0)) % 1 + 1) % 1; quadro(g, 'anda', `a${n}_${Math.floor(f*D.fases)}`, x, y, mir); }
 // o golpe final acende como o dos outros (o clarão do jogo, CLARAO no index.html: multiplica a cor, o contorno fica escuro e o corpo não fica transparente), no tempo de relógio, como o dragão
 const clarao = tr => { const u = tr.t/(CLARAO.dura*(tr.vel || 1)); return u < 1 ? Math.min(1, 2 - 2*u) : 0; };
 function morre(g, tr, x, y) { const t = tr.t, m = tr.mir2 || (tr.mir2 = lado(tr)), k = onda(t, [.26, 0], [.54, 1]), b = tr.buraco, q = b ? 1 - sm(t/.4) : 0; if (q > .03) fx(g, 'buraco', b[0], b[1] - 1, 76*b[2]*q, 1, .92); sombra(g, x - 27*k*m, y, 17 + 13*k, 0, 1 - onda(t, [.95, 0], [1.1, 1])); if (t > .5 && t < .9) { const v = (t - .5)/.4; fx(g, 'poeira', x - 30*m, y, 50 + 30*v, 1 - v, .7); }

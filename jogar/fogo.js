@@ -43,19 +43,6 @@ function macia(n) { if (MACIA[n]) return MACIA[n]; const d = IM['dano_' + n], c 
   g = x.createLinearGradient(0, h*.75, 0, h); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); return MACIA[n] = c; }
 const nivel = hp => hp > 70 ? 0 : hp > 40 ? 1 : 2;
 
-// ---- desabamento: treme e inclina, quebra em pedaços que caem girando, a nuvem de poeira sobe do chão onde eles batem e a ruína aparece dentro dela
-const CAI = 1.6, PARTE = .24;
-const PEDACO = [[0, .44, .52, .28, -34, .42], [.48, .44, .52, .28, 30, .46], [0, .2, .5, .24, -50, .36], [.5, .2, .5, .24, 52, .38], [.12, 0, .76, .2, 16, .3]];   // x, y, largura e altura (partes da imagem), quanto anda para o lado, quando toca o chão
-// contorno quebrado do pedaço (dentes irregulares), para não parecer papel cortado
-function lasca(ctx, w, h, s) { const d = k => 1.5 + 5*Math.abs(Math.sin(k*7.3 + s*2.1)); ctx.beginPath(); for (let i = 0; i < 5; i++) ctx.lineTo(-w + w*.4*i + 2, -h + d(i)); for (let i = 0; i < 5; i++) ctx.lineTo(w - d(i + 5), -h + h*.4*i + 2); for (let i = 0; i < 5; i++) ctx.lineTo(w - w*.4*i - 2, h - d(i + 10)); for (let i = 0; i < 5; i++) ctx.lineTo(-w + d(i + 15), h - h*.4*i - 2); ctx.closePath(); }
-// desenha a torre caindo; ruina() desenha a ruína; im = imagem da torre já estragada; (bx, by) = canto dela no mundo, e = escala
-function desaba(ctx, WT, t, x, y, im, bx, by, e, ruina) { if (t >= PARTE) { ctx.save(); ctx.setTransform(WT); ruina(); ctx.restore(); }   // a base fica de pé: é a ruína; só o alto cai
-  ctx.save(); ctx.setTransform(WT); const W = im.width*e, H = im.height*e;
-  if (t < PARTE) { const k = t/PARTE; ctx.translate(x + 2.2*Math.sin(t*95), y); ctx.rotate(.075*k*k); ctx.translate(-x, -y); ctx.drawImage(im, bx, by, W, H); }
-  else for (let i = 0; i < PEDACO.length; i++) { const [px, py, pw, ph, vx, cai] = PEDACO[i], k = (t - PARTE)/cai; if (k >= 1) continue; const cx = bx + W*(px + pw/2), cy = by + H*(py + ph/2), alvo = y - 4 - (cy + H*ph*.3);
-    ctx.save(); ctx.translate(cx + vx*k, cy + alvo*k*k - 9*Math.sin(Math.PI*Math.min(1, k*1.5))*(vx ? 1 : 0)); ctx.rotate(.075 + (vx/50)*1.1*k); const z = 1 - .25*k; ctx.scale(z, z); lasca(ctx, W*pw/2, H*ph/2, i); ctx.clip();
-    ctx.drawImage(im, im.width*px, im.height*py, im.width*pw, im.height*ph, -W*pw/2, -H*ph/2, W*pw, H*ph); ctx.restore(); }
-  ctx.restore();
-  if (t > PARTE && typeof Chefoes !== 'undefined' && Chefoes.fumaca) { ctx.save(); Chefoes.fumaca(ctx, WT, x, y + 16, (t - PARTE)/(CAI - PARTE), 84, 66); ctx.restore(); } }
-return { CHEGA, DURA, SOLTA, CAI, jato, forca, torre, fumaca, estrago, nivel, desaba };
+const CAI = 1.6;   // quanto dura a queda da torre (o desenho dela fica em torres_obra.js)
+return { CHEGA, DURA, SOLTA, CAI, jato, forca, torre, fumaca, estrago, nivel };
 })();

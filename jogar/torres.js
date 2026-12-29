@@ -16,7 +16,7 @@ const TorreArte = (() => {
   const chave = n => 'tn_' + n, ASSETS = {};
   const FOLHAS = [...new Set(Object.values(TORRES_DADOS.pecas).map(p => p[0]))];
   const USADAS = new Set(Object.values(ARTE).flat());   // torre1 e torre2 (altas, antigas) seguem na pasta, sem uso
-  for (const n of [...Object.keys(TORRES_DADOS.torres).filter(n => USADAS.has(n)), ...FOLHAS]) ASSETS[chave(n)] = `assets/torres/${n}.png?v=5`;
+  for (const n of [...Object.keys(TORRES_DADOS.torres).filter(n => USADAS.has(n)), ...FOLHAS]) ASSETS[chave(n)] = `assets/torres/${n}.png?v=${n === 'folha_mago' ? 6 : 5}`;
   // folha de desenhos (defensor, obra, tiro) que cada tipo de torre usa; arqueiros da muralha e obra são de todos
   const FOLHA = { mago:'mago', fogo:'fogo', gelo:'gelo', alqui:'alquimia', druida:'druida' }, folhas = tipos => ['arq', 'ferro', ...tipos.map(k => FOLHA[k]).filter(Boolean)].map(n => chave('folha_' + n));
   const PECAS = {};

@@ -13,19 +13,19 @@
 
 // aba 0 torres, 1 bônus, 2 escola. preco = um valor por nível do item
 const LOJA = [
-  { id:'gelo',     aba:0, nome:'Torre de gelo',   desc:'Deixa monstros mais lentos',    preco:[200],          ic:'ic_gelo' },
-  { id:'mira',     aba:0, nome:'Torre de mira',   desc:'Acerta forte e longe',   preco:[400],          ic:'ic_mira_arqueiro' },
+  { id:'gelo',     aba:0, nome:'Gelo',   desc:'Deixa monstros mais lentos',    preco:[200],          ic:'ic_gelo' },
+  { id:'mira',     aba:0, nome:'Arqueira',        desc:'Acerta forte e longe',   preco:[400],          ic:'ic_mira' },
   { id:'alqui',    aba:0, nome:'Raizeira',        desc:'Veneno que passa a armadura', preco:[600],   ic:'ic_alqui' },
   { id:'druida',   aba:0, nome:'Pajé',            desc:'Raízes que prendem monstros', preco:[800],   ic:'ic_druida' },
-  { id:'lanca',    aba:4, nome:'Balista',         desc:'O arqueiro vira balista: fura a fila', preco:[800], ic:'ic_lanca' },
-  { id:'bando',    aba:4, nome:'Bando',           desc:'O arqueiro vira um bando de arqueiros', preco:[800], ic:'ic_bando' },
-  { id:'balista',  aba:4, nome:'Lançador',        desc:'Na muralha: lança que fura vários', preco:[1200],     ic:'lanca' },
+  { id:'lanca',    aba:4, nome:'Flecha grande',   desc:'Arqueira com arco enorme: fura a fila', preco:[800], ic:'ic_lanca' },
+  { id:'bando',    aba:4, nome:'Muitas flechas',  desc:'Mais arqueiras na mesma torre', preco:[800], ic:'ic_bando' },
+  { id:'balista',  aba:4, nome:'Lançador',        desc:'Na muralha: lança que fura vários', preco:[1200],     ic:'ic_balista' },
   { id:'oleo',     aba:4, nome:'Óleo fervendo',   desc:'Poça quente na porta', preco:[800],     ic:'ic_oleo' },
   { id:'ouro',     aba:1, nome:'Bolsa inicial',   desc:'Começa a partida com +20 de ouro',       preco:[300, 800, 1600],  ic:'moeda' },
   { id:'portao',   aba:1, nome:'Portão forte', desc:'+20 de vida no portão',      preco:[300, 800, 1600], ic:'coracao' },
   { id:'premio',   aba:1, nome:'Prêmio extra',  desc:'Na partida, +10 de ouro por onda',     preco:[500, 1200],      ic:'moedas' },
   { id:'desconto', aba:1, nome:'Desconto',        desc:'Torres 10% mais baratas',     preco:[600, 1500],     ic:'ic_desconto' },
-  { id:'nivel3',   aba:2, nome:'Níveis das torres',  desc:'Mais um nível de melhoria',  preco:[800, 2000, 4000],          ic:'torre', selo:'3' },
+  { id:'nivel3',   aba:2, nome:'Níveis das torres',  desc:'Mais um nível de melhoria',  preco:[800, 2000, 4000],          ic:'torre', selo:n => String(Math.min(5, 3 + n)) },
   { id:'obra',     aba:2, nome:'Obra rápida',     desc:'Obras 25% mais rápidas',      preco:[600],          ic:'ic_obra' },
   { id:'hab_raio',    aba:3, nome:'Corisco',       desc:'Nuvem que solta um raio em área', preco:[400, 1200, 2800],  ic:'ic_raio',    hab:'raio' },
   { id:'hab_meteoro', aba:3, nome:'Foguetório',    desc:'Três rojões numa área',     preco:[400, 1200, 2800],  ic:'ic_meteoro', hab:'meteoro' },
@@ -34,7 +34,7 @@ const LOJA = [
   { id:'hab_terremoto', aba:3, nome:'Cobra Grande', desc:'Chão treme e prende os monstros', preco:[400, 1200, 2800], ic:'ic_terremoto', hab:'terremoto' },
   { id:'hab_vendaval',  aba:3, nome:'Redemoinho', desc:'Vento empurra os monstros para trás', preco:[400, 1200, 2800], ic:'ic_vendaval', hab:'vendaval' },
   { id:'hab_bencao',    aba:3, nome:'Fita do Bonfim', desc:'Monstros dão mais ouro por um tempo', preco:[400, 1200, 2800], ic:'ic_bencao', hab:'bencao' } ];
-const ABAS = ['Torres', 'Bônus', 'Vila', 'Poderes', 'Armas'];   // Armas: caminhos do arqueiro e armas do castelo
+const ABAS = ['Torres', 'Bônus', 'Vila', 'Poderes', 'Armas'];   // Armas: caminhos da arqueira e armas do castelo
 // habilidades que o jogador já liberou na loja (a frente das habilidades lê esta lista)
 const HAB_LIBERADAS = [];
 
@@ -136,10 +136,10 @@ const folgaInc = r => C && C.card && C.card.skew ? Math.abs(C.card.skew)*r.h/2 :
 function dlabelC(s, r, size, o = {}) { if (CARD_TX && !BTN_TX && EIXO) { const d = ex(r.y + r.h/2); r = R(r.x + d, r.y, r.w, r.h); if (o.box) o = { ...o, box:R(o.box.x + d, o.box.y, o.box.w, o.box.h) }; }
   ctx.save(); if (CARD_TX && !BTN_TX) CARD_N++; const naFaixa = CARD_TX && !BTN_TX && CARD_N === 1 && C.card.fita, noCard = CARD_TX && C.cardTx && !BTN_TX && !naFaixa, tit = C.compacto && o.font === FF && size >= 30, rot = C.compacto && size <= 26 && !o.font && !o.fd && !BTN_TX, fam = tit ? FD : rot ? FT : o.font || FD, wt = tit ? C.wd : rot ? 700 : o.weight || (o.font ? C.wf : C.wd); if (tit) o = { ...o, font:null };   /* rótulo pequeno (22–26) = Signika 700, não Lilita (25/12, TIPOGRAFIA.md); botão e título continuam Lilita */
   if (o.caps || C.caps) s = s.toUpperCase(); ctx.letterSpacing = (o.esp || 0) + 'px'; size *= tit ? .9 : (o.font === FF || rot) && C.kf ? C.kf : o.tab && C.kTab ? C.k*C.kTab : C.k; size = Math.max(size, 12.4*DPR/Math.hypot(ctx.getTransform().a, ctx.getTransform().b)); if (o.teto) size = Math.min(size, o.teto);   /* nunca abaixo de 12 px de verdade */
-  const sw = C.compacto && (o.font === FF || rot) ? .07 : C.compacto && size < 18 ? 0 : BTN_TX && BTN_AM && C.amTx ? 0 : o.forte && !noCard ? Math.max(C.sw, .14) : noCard ? 0 : C.sw; ctx.font = `${wt} ${size}px ${fam}`; let w = ctx.measureText(s).width + size*sw;
+  const amb = BTN_TX && BTN_AM && C.amTx, sw = amb ? 0 : C.compacto && (o.font === FF || rot) ? .07 : C.compacto && size < 18 ? 0 : o.forte && !noCard ? Math.max(C.sw, .14) : noCard ? 0 : C.sw; ctx.font = `${wt} ${size}px ${fam}`; let w = ctx.measureText(s).width + size*sw;
   if (w > r.w) { size = Math.floor(size*r.w/w*10)/10; ctx.font = `${wt} ${size}px ${fam}`; w = ctx.measureText(s).width + size*sw; }
   const align = o.align || 'center', x = align === 'left' ? r.x + size*.12 : align === 'right' ? r.x + r.w - size*.12 : r.x + r.w/2, y = r.y + r.h/2;
-  const off = BTN_TX && o.fill === '#c3cad6', fill = BTN_TX && BTN_AM && C.amTx ? C.amTx : off ? (C.sw ? '#ffffff' : (C.offTx || C.cardTx || C.btnTx || '#333333')) : BTN_TX ? (C.btnTx || o.fill || '#ffffff') : noCard ? C.cardTx : naFaixa && C.faixaTx ? C.faixaTx : (o.fill || C.tx), shc = BTN_TX && C.btnSh ? C.btnSh : C.sh[1];
+  const off = BTN_TX && o.fill === '#c3cad6', fill = amb ? C.amTx : off ? (C.sw ? '#ffffff' : (C.offTx || C.cardTx || C.btnTx || '#333333')) : BTN_TX ? (C.btnTx || o.fill || '#ffffff') : noCard ? C.cardTx : naFaixa && C.faixaTx ? C.faixaTx : (o.fill || C.tx), shc = amb ? 'rgba(255,248,215,.7)' : BTN_TX && C.btnSh ? C.btnSh : C.sh[1];   /* no amarelo: letra escura com friso claro, como no Jogar; a sombra escura borrava */
   ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = size*sw;
   if (C.sh[0] > 0 && shc && !noCard) { ctx.fillStyle = shc; ctx.strokeStyle = shc; if (sw) ctx.strokeText(s, x, y + size*C.sh[0]); ctx.fillText(s, x, y + size*C.sh[0]); }
   if (sw) { ctx.strokeStyle = C.ol || '#1b1030'; ctx.strokeText(s, x, y); }
@@ -217,11 +217,11 @@ function precoReais(v, f, o = {}) { const a = 'R$', n = reais(v); ctx.font = `40
 
 // ---- arte dos pacotes: ilustrações pintadas (Gemini), soltas, com brilho atrás e sombra no chão ----
 const PAC_BASE = { pac0:.3, pac1:.4, pac2:.47, pac3:.47, pac4:.43, pac5:.47, presente:.47 };   /* onde o desenho encosta no chão (fração do tamanho) */
-const PAC_ESCALA = [.64, .72, .8, .87, .94, 1];   /* a arte cresce do menor ao maior pacote */
+const PAC_ESCALA = [.8, .84, .88, .92, .96, 1];   /* a arte cresce do menor ao maior pacote */
 function pacoteIcon(k, x, y, s) { const nm = typeof k === 'number' ? 'pac' + k : k; ctx.save();
   const gl = ctx.createRadialGradient(x, y, 0, x, y, s*.72); gl.addColorStop(0, 'rgba(255,255,255,.55)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, s*.72, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(20,10,40,.32)'; ctx.beginPath(); ctx.ellipse(x, y + s*(PAC_BASE[nm] || .45), s*.34, s*.08, 0, 0, 7); ctx.fill();
-  if (nm === 'pac1') { const g = s*.4; for (const [dx, dy, k] of [[-.12, -.1, .95], [.15, -.12, .9], [-.27, .14, 1], [.27, .14, 1], [0, .2, 1.1]]) iconFit('diamante', x + dx*s, y + dy*s, g*k, Math.max(1.5, s*.012)); }   /* punhado: diamantes soltos do mesmo corte */
+  if (nm === 'pac1') { const g = s*.4; for (const [dx, dy, k] of [[-.12, -.1, .95], [.15, -.12, .9], [-.27, .14, 1], [.27, .14, 1], [0, .2, 1.1]]) iconFit('diamante', x + dx*s, y + dy*s, g*k); }   /* punhado: diamantes soltos do mesmo corte */
   else iconFit(nm, x, y, s); ctx.restore(); }
 
 // ---- loja: barra do topo (voltar, título, relógio das ofertas, saldo), abas na 2ª linha e o conteúdo da aba ----
@@ -285,8 +285,8 @@ function faixaLoja(area, b) { const HH = 30, gap = SP.md, sg = SP.lg*2; let x = 
 
 const ABA_NOME = ['Torre', 'Bônus', 'Vila', 'Poder', 'Arma'];
 // resumo de uma linha para o cartão de oferta (a descrição inteira não cabe no celular pequeno)
-const CURTO = { gelo:'Deixa lentos', mira:'Acerta longe', alqui:'Fura armadura', druida:'Raízes prendem', lanca:'Fura a fila', bando:'Mais arqueiros', balista:'Fura vários', oleo:'Poça quente', ouro:'+20 de ouro', portao:'+20 de vida',
-  premio:'Ouro a cada onda', desconto:'Torres mais baratas', nivel3:'Mais um nível', obra:'Obra mais rápida', hab_raio:'Raio em área', hab_meteoro:'Três rojões', hab_escudo:'Protege torres', hab_tempo:'Congela 4 s' };
+const CURTO = { gelo:'Deixa lentos', mira:'Acerta longe', alqui:'Fura armadura', druida:'Raízes prendem', lanca:'Fura a fila', bando:'Mais arqueiras', balista:'Fura vários', oleo:'Poça quente', ouro:'+20 de ouro', portao:'+20 de vida',
+  premio:'Ouro a cada onda', desconto:'Torres mais baratas', nivel3:'Mais um nível', obra:'Obra mais rápida', hab_raio:'Raio em área', hab_meteoro:'Três rojões', hab_escudo:'Protege torres', hab_tempo:'Todos param 4 s', hab_terremoto:'Prende no chão', hab_vendaval:'Empurra para trás', hab_bencao:'Mais ouro' };
 /* um tamanho só de letra para a fileira: o do texto mais comprido, para um cartão não sair com letra menor que o vizinho */
 function tetoFileira(textos, k, w) { if (!C) return 0; const t = Math.max(TIPO[k].size*(C.kf || C.k), 12.4*DPR/Math.hypot(ctx.getTransform().a, ctx.getTransform().b)); ctx.font = `${TIPO[k].weight || C.wf || 600} ${t}px ${FT}`;
   return Math.min(t, t*w/(Math.max(...textos.map(s => ctx.measureText(s).width)) + t*.07)); }
@@ -351,20 +351,21 @@ function vooDiamantes(b) { const v = UI.voo; v.t += 1/60; if (v.t > 1.3) { UI.vo
   if (!v.som && v.t > .55) { v.som = true; SFX.play('saldo'); } }
 // janelas por cima da loja: confirmação da compra de teste e a recompensa
 function modalLoja(b) { const m = UI.modal; m.t += 1/60; CARD_TX = false; UIB.length = 0; AUD.length = 0;   /* só a janela recebe toque */
-  dimAll((m.tipo === 'premio' ? .86 : .72)*cl(m.t/.18)); ctx.setTransform(UT);
+  dimAll((m.tipo === 'premio' ? .94 : .86)*cl(m.t/.18)); ctx.setTransform(UT);
   if (m.tipo === 'premio') return premioView(b, m);
   const p = m.p, w = Math.min(620, b.w), sc = .9 + .1*backOut(cl(m.t/.22));
   ctx.save(); ctx.translate(UW/2, b.y + b.h/2); ctx.scale(sc, sc); ctx.translate(-UW/2, -(b.y + b.h/2));
-  const badge = { h:40, draw: (r, box) => { const s = 'Compra de teste'; ctx.font = `400 26px ${FD}`; const pw = ctx.measureText(s).width + 26*.24 + 2*SP.md, x = r.x + (r.w - pw)/2;
-      pilulaD(x, r.y, pw, r.h); dlabel(s, R(x + SP.md, r.y, pw - 2*SP.md, r.h), 26, { fill:'#ffd23f', box, parent:true }); reg('img', R(x, r.y, pw, r.h), { box, label:'selo teste' }); } };
-  const corpo = { h:170, draw: (r, box) => { const is = 170, nm = p.oferta ? 'Saco da sorte' : p.nome; ctx.font = `${TIPO.sub.weight} ${TIPO.sub.size}px ${FF}`; const w1 = ctx.measureText(`diamantes, ${nm}`).width; ctx.font = `400 ${TIPO.num.size}px ${FD}`; const w2 = ctx.measureText(milhar(p.qtd)).width; ctx.font = `400 40px ${FD}`;
+  const badge = { h:40, draw: (r, box) => { const s = 'Compra de teste'; ctx.font = `400 34px ${FD}`; const pw = ctx.measureText(s).width + 34*.24 + 2*SP.md, x = r.x + (r.w - pw)/2;
+      dlabel(s, R(x + SP.md, r.y, pw - 2*SP.md, r.h), 34, { fill:'#ffd23f', box, parent:true }); reg('img', R(x, r.y, pw, r.h), { box, label:'selo teste' }); } };
+  const corpo = { h:170, draw: (r, box) => { const is = 170, nm = p.oferta ? 'Saco da sorte' : p.nome; ctx.font = `${TIPO.sub.weight} ${TIPO.sub.size}px ${FF}`; const w1 = ctx.measureText(`diamantes (${nm})`).width; ctx.font = `400 ${TIPO.num.size}px ${FD}`; const w2 = ctx.measureText(milhar(p.qtd)).width; ctx.font = `400 40px ${FD}`;
       const cw = Math.min(300, Math.max(w1, w2, ctx.measureText(`R$ ${reais(p.preco)}`).width) + 16), gx = r.x + (r.w - is - SP.lg - cw)/2; pacoteIcon(p.ic, gx + is/2, r.y + is/2, is*.92); reg('img', R(gx, r.y, is, is), { box, label:'ícone' });
       const x = gx + is + SP.lg; tx(milhar(p.qtd), R(x, r.y + 14, cw, tH('num')), 'num', { align:'left', box });
-      tx(`diamantes, ${nm}`, R(x, r.y + 14 + tH('num'), cw, tH('sub')), 'sub', { align:'left', box });
+      tx(`diamantes (${nm})`, R(x, r.y + 14 + tH('num'), cw, tH('sub')), 'sub', { align:'left', box });
       dlabel(`R$ ${reais(p.preco)}`, R(x, r.y + 14 + tH('num') + tH('sub') + SP.xs, cw, 50), 40, { align:'left', fill:'#ffd23f', box }); } };
   const aviso = Para('É só um teste: nada é cobrado e nenhum dado é pedido.', 22, w - 2*SP.lg);
   const bts = m.tipo === 'pagando' ? T('Comprando…', 28) : Row([['Voltar', () => { UI.modal = null; }, BT.madeira], ['Confirmar teste', () => confirmarPacote(p), BT.amarelo]], 250, SP.md, 'confirma');
   const its = [badge, corpo, aviso, bts], H = stackH(its, SP.md) + 2*SP.lg;
+  { const f = R(b.x + (b.w - w)/2, b.y + (b.h - H)/2, w, H); torto(f, () => { ctx.beginPath(); ctx.roundRect(f.x, f.y, f.w, f.h, 6); ctx.fillStyle = '#1b191f'; ctx.fill(); }); }   /* fundo opaco: os cartões da loja não aparecem por trás do texto */
   Scroll(w, its, SP.md).draw(R(b.x, b.y + (b.h - H)/2, b.w, H)); ctx.restore(); }
 const foraBuild = it => it.hab ? !habMontagem().includes(it.hab) : TIPOS.includes(it.id) && !torreMontagem().includes(it.id);   /* comprou com a build cheia: o cartão avisa */
 function premioView(b, m) { const t = m.t, cx = UW/2, cy = b.y + b.h*.4, s = 210*backOut(cl(t/.45));
@@ -372,13 +373,13 @@ function premioView(b, m) { const t = m.t, cx = UW/2, cy = b.y + b.h*.4, s = 210
   for (let i = 0; i < 14; i++) { ctx.rotate(Math.PI*2/14); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-30, -320); ctx.lineTo(30, -320); ctx.closePath(); const g = ctx.createLinearGradient(0, 0, 0, -320); g.addColorStop(0, 'rgba(255,240,170,.9)'); g.addColorStop(1, 'rgba(255,240,170,0)'); ctx.fillStyle = g; ctx.fill(); }
   ctx.restore(); const gl = ctx.createRadialGradient(cx, cy, 0, cx, cy, 180); gl.addColorStop(0, 'rgba(255,250,210,.75)'); gl.addColorStop(1, 'rgba(255,250,210,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, 180, 0, 7); ctx.fill();
   if (t < 1.1) for (let i = 0; i < 12; i++) { const a = i*Math.PI/6 + .3, d = 60 + 280*ease(cl(t/1.1)); ctx.save(); ctx.globalAlpha = 1 - cl(t/1.1); moeda(m.es ? 'es' : 'dm', cx + Math.cos(a)*d, cy + Math.sin(a)*d*.7, 14); ctx.restore(); }   // estouro de cristais
-  if (s > 1) { if (m.it) iconeItem(m.it, cx, cy, s); else if (m.es) ess(cx, cy, s*.42); else pacoteIcon(m.k, cx, cy, s); }
+  if (s > 1) { if (m.it) iconeItem(m.it, cx, cy, s, false, m.nivel - 1); else if (m.es) ess(cx, cy, s*.42); else pacoteIcon(m.k, cx, cy, s); }
   reg('img', R(cx - 105, cy - 105, 210, 210), { box:b, label:'prêmio' });
   const ty = cy + 105 + SP.sm;
   if (t > .25) { ctx.save(); ctx.globalAlpha = cl((t - .25)/.2);
     ctx.save(); ctx.translate(UW/2, ty + 61); ctx.scale(1, .3); const sb = ctx.createRadialGradient(0, 0, 0, 0, 0, 380); sb.addColorStop(0, 'rgba(14,10,30,.85)'); sb.addColorStop(.6, 'rgba(14,10,30,.6)'); sb.addColorStop(1, 'rgba(14,10,30,0)'); ctx.fillStyle = sb; ctx.beginPath(); ctx.arc(0, 0, 380, 0, 7); ctx.fill(); ctx.restore();   /* sombra esfumada atrás do texto: sem corte reto nos raios */
     if (m.qtd) { const n = Math.round(m.qtd*ease(cl((t - .25)/.6))); dlabel(`+${milhar(n)}`, R(b.x, ty, b.w, 80), 64, { fill:'#ffd23f', box:b }); dlabel(m.es ? 'de essência' : 'diamantes', R(b.x, ty + 80, b.w, 42), 32, { box:b }); }
-    else { dlabel(m.it.nome, R(b.x, ty, b.w, 66), 52, { fill:'#ffd23f', box:b }); dlabel(m.it.preco.length > 1 && !(m.nivel === 1 && foraBuild(m.it)) ? `Nível ${m.nivel}!` : (foraBuild(m.it) ? 'Vagas cheias: troque em Montar build' : m.it.hab ? 'Poder liberado!' : m.it.aba === 0 ? 'Torre liberada!' : 'Liberado!'), R(b.x, ty + 66, b.w, 42), 32, { box:b }); }
+    else { dlabel(m.it.nome, R(b.x, ty, b.w, 66), 52, { fill:'#ffd23f', box:b }); dlabel(m.it.preco.length > 1 && !(m.nivel === 1 && foraBuild(m.it)) ? `Nível ${m.nivel}!` : (foraBuild(m.it) ? 'Vagas cheias: troque em Montar defesa' : m.it.hab ? 'Poder liberado!' : m.it.aba === 0 ? 'Torre liberada!' : 'Liberado!'), R(b.x, ty + 66, b.w, 42), 32, { box:b }); }
     ctx.restore(); }
   if (t > .8) { ctx.save(); ctx.globalAlpha = .7 + .3*Math.sin(t*4); dlabel('Toque para continuar', R(b.x, b.y + b.h - 40, b.w, 40), 28, { box:b }); ctx.restore(); }
   addHit(UW/2, UH/2, UW*4, UH*4, () => { if (m.t < .5) return; UI.modal = null; if (UI.saldoAnim) UI.saldoAnim.t = 0; if (m.qtd) { UI.voo = { t:0, m:m.es ? 'es' : 'dm', n: Math.min(12, 4 + Math.round(Math.log2(m.qtd))) }; SFX.play('voo'); } }); }

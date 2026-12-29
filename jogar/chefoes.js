@@ -10,8 +10,6 @@ const FOLHAS = ['mula', 'boitata', 'curupira', 'chama', 'mulafogo', 'mulaefeitos
 const VIEW = { right:['right', 1], left:['right', -1], front:['front', 1], back:['back', 1], qfront_r:['qfront', 1], qfront_l:['qfront', -1], qback_r:['qback', 1], qback_l:['qback', -1] };
 const IMG = {}, J = {}; let pronto = false;   // a arte baixa com o jogo já aberto: até chegar, o chefão é só a sombra
 const vista = (n, v) => { const r = VIEW[v] || VIEW.right; return r[0] === 'front' ? ['qfront', 1] : r[0] === 'back' ? ['qback', 1] : r; };   // boitatá (só no bote) e curupira não têm frente nem costas puras
-function white(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d');
-  g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); c.pad = img.pad; return c; }
 function contorno(img, d, cor) { const c = document.createElement('canvas'); c.width = img.width + 2*d; c.height = img.height + 2*d; const g = c.getContext('2d');
   for (let a = 0; a < 16; a++) g.drawImage(img, d + d*Math.cos(a*Math.PI/8), d + d*Math.sin(a*Math.PI/8));
   g.globalCompositeOperation = 'source-in'; g.fillStyle = cor; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; g.drawImage(img, d, d); c.pad = d; return c; }
@@ -21,7 +19,7 @@ async function load(base = 'assets/chefoes/') {
   await Promise.all([0, 1, 2, 3, 4, 5, 6].map(async i => { const im = await loadImg(base.replace('chefoes/', 'fx/') + 'tufo' + i + '.png?v=3'), c = contorno(im, 5, '#4a3f38'), sil = document.createElement('canvas'); sil.width = c.width; sil.height = c.height;
     const g = sil.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#4a3f38'; g.fillRect(0, 0, c.width, c.height); sil.pad = 5;
     IMG['tufo' + i] = im; IMG['tufoS' + i] = sil; }));   /* tufos do Gemini: a silhueta escura vai numa camada de baixo para todos, e só a borda de fora da nuvem fica contornada */
-  await Promise.all(FOLHAS.map(async n => { [IMG[n], J[n]] = await Promise.all([loadImg(base + n + '.png?v=21'), fetch(base + n + '.json?v=14').then(r => r.json())]); if (n === 'boitata' || n === 'curupira') IMG[n + '_w'] = white(IMG[n]); }));
+  await Promise.all(FOLHAS.map(async n => { [IMG[n], J[n]] = await Promise.all([loadImg(base + n + '.png?v=21'), fetch(base + n + '.json?v=14').then(r => r.json())]); }));
   pronto = true; }
 // escala de cada folha: todas as poses no mesmo tamanho, para o chefão não encolher quando vira
 const ESC = { mula:.598, boitata:.66, curupira:.435 };
@@ -45,7 +43,7 @@ function folha(ctx, WT, o) {
   const n = o.kind, [nm0, mirV] = vista(n, o.view), nmV = o.atk != null && nm0 === 'qback' ? 'right' : nm0,   // de costas o rabo muda de lado entre o recuo e o bote: ataca de lado
      en = o.entra, [nm, mir, giro] = en != null ? [nmV, mirV, 1 - ENTRA.corpo*.6*Math.cos(Math.PI/2*Math.min(1, en))] : vira(o, nmV, mirV), s = escala(n, o.k), a = o.atk, t = (o.vivo ?? o.lt);
   if (en != null) o.ref.giro = { nm, mir, nm0:nm, mir0:mir, t:-9 };
-  const w = o.lt*5, hit = o.flash && !(a != null && a < .6), pose = a != null ? (a >= GOLPE.arma && a < GOLPE.solta ? 'P' : 'E') : Math.floor(t*6) % 2 ? 'A' : 'B';
+  const w = o.lt*5, pose = a != null ? (a >= GOLPE.arma && a < GOLPE.solta ? 'P' : 'E') : Math.floor(t*6) % 2 ? 'A' : 'B';
   const I = J[n][nm + '_' + pose], [sx, sy, W, H, ax, ay, F] = I;
   const dx = en != null ? s*(o.ref.cobra.peito - (ENTRA.base - ax)*giro)*(1 - ease(cl(o.assenta))) : 0;   // abrindo no portão: a frente do corpo fica onde estava ao rastejar e só depois assenta
   if (en != null) o.ref.cobra.forma = { enrola:giro, dx }; if (o.soForma) return;
@@ -65,7 +63,6 @@ function folha(ctx, WT, o) {
     const T = 8; let x = 0; for (; x < W*.62; x += T) { const y0 = onda(x), y1 = onda(x + T), L = Math.min(T + .6, W - x); ctx.save(); ctx.transform(1, (y1 - y0)/T, 0, 1, 0, y0 - (y1 - y0)/T*x); ctx.drawImage(src, sx + x, sy, L, H, x, 0, L, H); ctx.restore(); }
     ctx.drawImage(src, sx + x, sy, W - x, H, x, 0, W - x, H); };
   chama(ctx, F[0], F[1] + (a == null ? onda(F[0]) : 0), t, FOGO[n], F[3], (a != null ? (pose === 'P' ? .15 : 0) : .12) + .06*Math.sin(t*5)); corpo(IMG[n]);
-  if (hit) { ctx.globalAlpha *= .3; corpo(IMG[n + '_w']); }   // acerto: um véu branco leve por cima, sem apagar o desenho
   ctx.restore();
 }
 // ---- Boitatá rastejando ----
@@ -116,7 +113,6 @@ function cobra(ctx, WT, o) {
     ctx.drawImage(src, sx + x0, sy + topo, fim - x0, H - topo, X(x0), topo, (fim - x0)*g, H - topo); if (topo) ctx.drawImage(src, sx, sy, W, topo + .6, G(0), 0, W*g, topo + .6);
     if (solta) { const C = J.boitata[solta + q]; ctx.drawImage(src, C[0], C[1], C[2], C[3], E - C[4]*g, ay - C[5], C[2]*g, C[3]); } };
   chama(ctx, X(F[0]), F[1] + Y(F[0]), t, FOGO.boitata, F[3], .12*abre + .06*Math.sin(t*5)); corpo(IMG.boitata);
-  if (o.flash) { ctx.globalAlpha *= .3; corpo(IMG.boitata_w); }   // acerto: um véu branco leve por cima, sem apagar o desenho
   ctx.restore();
 }
 // Os pontos de corpos.js foram medidos com a cobra parada em cinco vistas. Aqui cada um volta para o lugar dele no desenho e sai onde o desenho está agora: encurtado, na onda do rastejo ou no meio da virada.
@@ -246,7 +242,7 @@ const forma = o => { if (pronto) { o.soForma = true; chefe(null, null, o); } };
 const QUAL_LONGE = { right:0, qback:0, qfront:1 }, CABELO = 66;   // QUAL_LONGE: perna que fica atrás; CABELO: altura do fogo que balança, em px da folha
 function curupira(ctx, WT, o) {
   const n = 'curupira', [nmV, mirV] = vista(n, o.view), [nm, mir, giro] = vira(o, nmV, mirV), s = escala(n, o.k), a = o.atk, t = o.vivo ?? o.lt, C = J[n];
-  const w = o.lt*7/(o.k || 1), { n:PASSOS, quadril, desce, sobe, parado } = C.passo, hit = o.flash && !(a != null && a < .6), pose = a == null ? '0' : a < GOLPE.arma ? 'E' : a < GOLPE.solta ? 'P' : '0', I = C[nm + '_' + pose], [sx, sy, W, H, ax, ay, Q] = I;
+  const w = o.lt*7/(o.k || 1), { n:PASSOS, quadril, desce, sobe, parado } = C.passo, pose = a == null ? '0' : a < GOLPE.arma ? 'E' : a < GOLPE.solta ? 'P' : '0', I = C[nm + '_' + pose], [sx, sy, W, H, ax, ay, Q] = I;
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
   ctx.save(); ctx.translate(0, (o.salto || 0) - 5); Sombra.chao(ctx, (pose === 'P' ? 42 : 34)*(o.k || 1)*giro, o.salto || 0, o.alpha ?? 1, .4); ctx.restore();
   ctx.globalAlpha = o.alpha ?? 1; ctx.scale(mir*s*giro, s);
@@ -264,7 +260,7 @@ function curupira(ctx, WT, o) {
       for (const i of [longe, 1 - longe]) { const q = anda ? Math.floor(((f + i*.5) % 1)*PASSOS) : 'S', [px, py, pw, ph, qx, qy] = C[nm + (i === longe && nm === 'right' ? '_d' : '_p') + q]; ctx.drawImage(src, px, py, pw, ph, Q[i*2] - ax - qx, Q[i*2 + 1] - ay - qy, pw, ph); }
       ctx.translate(0, cai - quadril); ctx.rotate(tronco + (anda ? (nm === 'right' ? .03 + .03*Math.sin(2*w) : .045*Math.sin(w)) : 0)); ctx.translate(0, quadril); }
     ctx.translate(-ax, -ay); if (pose === 'E') ctx.drawImage(src, sx, sy, W, H, 0, 0, W, H); else cabelo(src); ctx.restore(); };
-  pinta(IMG[n]); if (hit) { ctx.globalAlpha *= .3; pinta(IMG[n + '_w']); }   // acerto: um véu branco leve por cima, sem apagar o desenho
+  pinta(IMG[n]);
   ctx.restore();
   const [hx, hy] = cabeca(o, nm, mir, giro); fagulhas(ctx, WT, hx + (pose === 'P' && nm === 'right' ? mir*13*(o.k || 1) : 0), hy, t, .8*(o.k || 1), mir, o.alpha ?? 1);
 }

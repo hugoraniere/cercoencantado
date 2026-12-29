@@ -4,20 +4,23 @@
 const ArqueiraNova = (() => {
   const ON = !/[?&]arqueira=velha/.test(location.search);
   const TIPOS = { mira:.6, bando:.5 };   // segundos de preparo por caminho
-  const ASSETS = ON ? { aq_folha:'assets/arqueira/folha.png' } : {};
+  const ASSETS = ON ? { aq_folha:'assets/arqueira/folha.png?v=2' } : {};
   const usa = t => ON && !!TIPOS[t.type] && !!IM.aq_folha;
   // a arqueira aparece várias vezes menor que o desenho: reduzida de uma vez só, serrilha. Reduz pela metade, passo a passo, e guarda
   const MENOR = {};
-  function menor(n, passos) { const chv = n + passos; if (MENOR[chv]) return MENOR[chv]; const [sx, sy, w, h] = ARQUEIRA_DADOS[n];
+  const pose = n => ARQUEIRA_DADOS[n] || ARQUEIRA_DADOS[n.slice(0, 3)];   // p00b e p00c: a mesma pose de p00 com outra roupa
+  function pinta(g, n, x, y) { const [sx, sy, w, h] = pose(n); g.drawImage(IM.aq_folha, sx, sy, w, h, x, y, w, h);
+    for (const [rx, ry, rw, rh, dx, dy] of ARQUEIRA_ROUPA[n] || []) g.drawImage(IM.aq_folha, rx, ry, rw, rh, x + dx, y + dy, rw, rh); }
+  function menor(n, passos) { const chv = n + passos; if (MENOR[chv]) return MENOR[chv]; const [, , w, h] = pose(n);
     const de = passos > 1 ? menor(n, passos - 1) : null, c = document.createElement('canvas');
     c.width = Math.max(1, Math.round((de ? de.width : w)/2)); c.height = Math.max(1, Math.round((de ? de.height : h)/2));
     const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
-    if (de) x.drawImage(de, 0, 0, c.width, c.height); else x.drawImage(IM.aq_folha, sx, sy, w, h, 0, 0, c.width, c.height);
+    if (de) x.drawImage(de, 0, 0, c.width, c.height); else { x.scale(c.width/w, c.height/h); pinta(x, n, 0, 0); }
     return MENOR[chv] = c; }
-  function peca(g, n, x, y, k, o = {}) { const d = ARQUEIRA_DADOS[n], [sx, sy, w, h, ax, ay] = d;
+  function peca(g, n, x, y, k, o = {}) { const [, , w, h, ax, ay] = pose(n);
     g.save(); g.translate(x, y); if (o.r) g.rotate(o.r); g.scale(k*(o.esp ?? 1), k*(o.sy ?? 1)); g.imageSmoothingQuality = 'high';
     const m = g.getTransform(), na_tela = Math.hypot(m.c, m.d), passos = Math.min(3, Math.floor(Math.log2(1/Math.max(.01, na_tela))));
-    if (passos > 0) g.drawImage(menor(n, passos), -ax, -ay, w, h); else g.drawImage(IM.aq_folha, sx, sy, w, h, -ax, -ay, w, h);
+    if (passos > 0) g.drawImage(menor(n, passos), -ax, -ay, w, h); else pinta(g, n, -ax, -ay);
     g.restore(); }
   // a arqueira tem o mesmo tamanho em todos os níveis (um pouco menor quando são várias); os lugares vêm das medidas de cada torre
   const altura = t => t.type === 'bando' ? 48 : 58;

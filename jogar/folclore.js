@@ -157,11 +157,11 @@ const CorpoFx = (() => {
 const Ipupiara = (() => {
   const IMG = {}, S = Math.sin, C = Math.cos, cl = (k, a = 0, b = 1) => Math.max(a, Math.min(b, k)), sm = k => { k = cl(k); return k*k*(3 - 2*k); };
   let RIG = {}, POSES = {}, FX = {};
-  // cada peça: folha na metade do desenho + uma duas cópias menores (celular pequeno, sem serrilhar) + a cópia clara do golpe
+  // cada peça: o recorte da folha + duas cópias menores (celular pequeno, sem serrilhar)
   function carrega(D, corta, nomes) { ({ rig:RIG, poses:POSES, fx:FX } = D); for (const n of nomes) { const [, , , , w, h] = D.atlas[n], a = corta(n), meia = c => { const x = document.createElement('canvas'), g = x.getContext('2d'); x.width = Math.ceil(c.width/2); x.height = Math.ceil(c.height/2); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, x.width, x.height); return x; }, b = meia(a), d = meia(b);
-      const branco = c => { const x = document.createElement('canvas'); x.width = c.width; x.height = c.height; const g = x.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .45; g.fillStyle = '#fff'; g.fillRect(0, 0, x.width, x.height); return x; };
-      IMG[n] = { w, h, n:[a, b, d], c:n.startsWith('fx_') ? null : [branco(a), branco(b), branco(d)] }; } }
-  let CLARO = false; const qual = (ctx, im) => { const m = ctx.getTransform(), L = CLARO && im.c || im.n; const z = Math.hypot(m.c, m.d); return L[z < .17 ? 2 : z < .3 ? 1 : 0]; };
+      IMG[n] = { w, h, n:[a, b, d], k:a.height/h }; } }
+  // k: pontos da folha por ponto do desenho. Usa a menor cópia que ainda não aparece esticada (até 1,2 vez; a última, 1,36)
+  const qual = (ctx, im) => { const m = ctx.getTransform(), z = Math.hypot(m.c, m.d)/im.k, i = z < .34 ? 2 : z < .6 ? 1 : 0; return im.n[i]; };
   const poe = (ctx, im, x, y) => ctx.drawImage(qual(ctx, im), x, y, im.w, im.h);
   const mul = (a, b) => [a[0]*b[0] + a[2]*b[1], a[1]*b[0] + a[3]*b[1], a[0]*b[2] + a[2]*b[3], a[1]*b[2] + a[3]*b[3], a[0]*b[4] + a[2]*b[5] + a[4], a[1]*b[4] + a[3]*b[5] + a[5]];
   const gira = (p, t, ex = 1, ey = 1) => { const c = C(t), s = S(t), a = c*ex, b = s*ex, d = -s*ey, e = c*ey; return [a, b, d, e, p[0] - a*p[0] - d*p[1], p[1] - b*p[0] - e*p[1]]; };
@@ -197,7 +197,7 @@ const Ipupiara = (() => {
   const VISTA = { 90:'f90', 67:'f67', 45:'f45', 22:'f22', 0:'p0', '-22':'c22', '-45':'c45', '-67':'c67', '-90':'c90' };
   function direcao(ang, antes) { let g = ang*180/Math.PI; g = ((g + 540) % 360) - 180; if (antes != null) { let d = g - antes.g; d = ((d + 540) % 360) - 180; if (Math.abs(d) < 14) return antes; }   // 14: so troca quando passou bem do meio
     const q = Math.round(g/22.5)*22.5, m = Math.abs(q) > 90 ? -1 : 1; let r = m > 0 ? q : (q > 0 ? 180 - q : -180 - q); return { g:q, v:VISTA[Math.trunc(r)], mir:m }; }
-  return { claro:v => { CLARO = v; }, pose, fx, direcao, VISTA, carrega, desenha, anda, parado, VOLTA, IMG, cl, sm };
+  return { pose, fx, direcao, VISTA, carrega, desenha, anda, parado, VOLTA, IMG, cl, sm };
 })();
 // ---- ligação com o jogo ----
 const KINDS = new Set(['corposeco', 'ipupiara']), cl = (k, a = 0, b = 1) => Math.max(a, Math.min(b, k)), sm = k => { k = cl(k); return k*k*(3 - 2*k); }, mix = (a, b, k) => a + (b - a)*k, G = Math.PI/180;
@@ -208,13 +208,13 @@ const NV = ['', '_2', '_3'], KN = [1, 655/588*1.25, 655/622*1.6], nivel = tr => 
 let J = null, pronto = false;                           // J: funções do jogo (at, hurt, velK, PASSO, SFX)
 const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(src); i.src = src; });
 async function load(dir, jogo) { J = jogo; if (typeof Reacoes === 'undefined') await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'reacoes.js?v=2'; s.onload = ok; s.onerror = () => no(s.src); document.head.appendChild(s); }); const fx = dir.replace('folclore/', 'fx/'), serie = (n, q) => Promise.all([...Array(q).keys()].map(i => img(`${fx}${n}${i}.png?v=3`)));
-  const [D, a, tufos, chamas] = await Promise.all([fetch(dir + 'folclore.json?v=3').then(r => r.json()), img(dir + 'corposeco.webp?v=2'), serie('tufo', 7), serie('chama', 4)]);
+  const [D, a, tufos, chamas] = await Promise.all([fetch(dir + 'folclore.json?v=5').then(r => r.json()), img(dir + 'corposeco.webp?v=2'), serie('tufo', 7), serie('chama', 4)]);
     const q = corta(a, D.corposeco.atlas); CorpoSeco.carrega(D.corposeco, q); CorpoFx.carrega(tufos, chamas, q); IPU = D.ipupiara; BASE = dir; await Reacoes.load(fx + 'estados/'); pronto = true;
   // o Ipupiara só entra a partir da 3ª fase: a folha dele não segura o começo, e a onda que o traz espera por ela (veio). Dentro de iframe (testes, revisor) tudo chega antes, como sempre
   if (window.parent !== window) { await pede(1); await pede(2); } else { const depois = () => window.__PARTIDA ? quer(1) : setTimeout(depois, 500); depois(); } }
 const corta = (im, A) => n => { const [x, y, w, h] = A[n], c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently:/_cab$/.test(n) }).drawImage(im, x, y, w, h, 0, 0, w, h); return c; };
 // folhas do Ipupiara: 1 = nível 1 e o que todos usam (água, respingos); 2 = níveis 2 e 3, pedida só se um deles aparecer (até chegar, ele usa o desenho do nível 1 no tamanho dele)
-const FOLHAS = { 1:'ipupiara.webp?v=3', 2:'ipupiara_23.webp?v=1' }, PEDIDA = {}, QUER = {}, VEIO = new Set(), maior = n => /^(?:[fpc]\d+|pose_.+|fx_(?:crista|cabeca))_[23](?:_|$)/.test(n);
+const FOLHAS = { 1:'ipupiara.webp?v=5', 2:'ipupiara_23.webp?v=1' }, PEDIDA = {}, QUER = {}, VEIO = new Set(), maior = n => /^(?:[fpc]\d+|pose_.+|fx_(?:crista|cabeca))_[23](?:_|$)/.test(n);
 let IPU = null, BASE = '';
 // a folha é cortada aos poucos, poucas peças por quadro: de uma vez travava o jogo por mais de um décimo de segundo. Só entra em VEIO (e a onda só libera) com tudo cortado.
 // Dentro de iframe (testes, revisor) e com a aba escondida não há quadro para travar: corta direto
@@ -302,7 +302,7 @@ function seco(g, o, tr, lt) { const F = CorpoFx, K = CorpoSeco, a = tr.ang/G, q 
 const I = Ipupiara, T = Rio.T, S = Math.sin, C = Math.cos, sorte = i => { const v = S(i*127.1 + 11.7)*43758.5453; return v - Math.floor(v); }, RESP = [0, .05, .12, .24, .36, .48, .66], ONDA = [82, 116, 142, 168, 194, 194];
 function respingo(g, x, y, t, s, seco) { if (t < 0 || t > (seco ? .48 : .95)) return; let i = RESP.findIndex(v => t < v) - 1; if (i < 0) i = 5; I.fx(g, 'resp' + Math.min(5, i), x, y, s*(i === 5 ? mix(.85, 1.15, cl((t - .48)/.45)) : 1), i === 5 ? 1 - cl((t - .6)/.35) : 1); }
 function onda(g, x, y, t, dur, s) { const k = t/dur; if (k < 0 || k >= 1) return; const i = Math.min(5, Math.floor(k*6)); I.fx(g, 'onda' + i, x, y, s*mix(60, 200, Math.sqrt(k))/ONDA[i], k > .6 ? 1 - (k - .6)/.4 : 1); }
-const SILS = []; function vulto(n) { if (SILS[n]) return SILS[n]; let SIL; const a = I.IMG['pose_salta' + NV[n]].n[1], B = 15, f = document.createElement('canvas'); f.width = a.width + 2*B; f.height = a.height + 2*B; let g = f.getContext('2d', { willReadFrequently:true }); g.drawImage(a, B, B); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a2b2c'; g.fillRect(0, 0, f.width, f.height);
+const SILS = []; function vulto(n) { if (SILS[n]) return SILS[n]; let SIL; const { w, h, n:[im] } = I.IMG['pose_salta' + NV[n]], a = { width:Math.ceil(w/4), height:Math.ceil(h/4) }, B = 15, f = document.createElement('canvas'); f.width = a.width + 2*B; f.height = a.height + 2*B; let g = f.getContext('2d', { willReadFrequently:true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, B, B, a.width, a.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a2b2c'; g.fillRect(0, 0, f.width, f.height);
   const p = g.getImageData(0, 0, f.width, f.height).data; let q = 0, X = 0, Y = 0; for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) if (p[(y*f.width + x)*4 + 3] > 128) { q++; X += x; Y += y; }
   SIL = document.createElement('canvas'); SIL.width = f.width; SIL.height = f.height; g = SIL.getContext('2d'); for (let i = 0; i < 24; i++) { g.globalAlpha = .1; const r = i % 2 ? 4 : 2, w = i*Math.PI/12; g.drawImage(f, r*C(w), r*S(w)); } SIL.cx = X/q; SIL.cy = Y/q; return SILS[n] = SIL; }   // o corpo debaixo d'água: silhueta de borda macia (somada em volta: o Safari não tem filtro de borrão no canvas)
 // gotas: nascem no bicho, voam e batem no chão. chao = true desenha só o que já caiu (vai por baixo do bicho)
@@ -323,7 +323,7 @@ function agua(g, tr) { const t = tr.rio, n = nivel(tr), K = KN[n], KM = 1 + (K -
   const b = t - (n1 - 1); if (b > 0 && b < 1.02) { const q = [0, .16, .32, .5, .7, .84], i = q.filter(v => b >= v).length - 1, u = b - q[i]; I.fx(g, 'bolha' + [0, 1, 2, 3, 2, 5][i], ...Rio.SAI, .27*KM*(1 + .16*Math.exp(-u*16)*C(u*34)) + .05*b, 1); }   // bolhas: avisam onde ele vai sair
   const p = t - T.pousa[0]; if (p > 0 && p < 4.5) I.fx(g, 'poca', Rio.POUSA[0], Rio.POUSA[1] + 2, .3*KM*sm(p/.22 + .3), .75*(1 - sm((p - 2.5)/2))); pingando(g, t, true); }
 const frente = (g, t) => { respingo(g, Rio.ENTRA[0] + 9, Rio.ENTRA[1] + 5, t - (T.pula[1] - .09), .5); respingo(g, Rio.SAI[0] + 5, Rio.SAI[1] + 5, t - T.sobe[0], .48); pingando(g, t, false); };
-function ipu(g, o, tr, lt) { if (!VEIO.has(1)) return; I.claro(o.flash); corpoIpu(g, o, tr, lt); I.claro(false); if (tr.rio != null) frente(g, tr.rio); }
+function ipu(g, o, tr, lt) { if (!VEIO.has(1)) return; corpoIpu(g, o, tr, lt); if (tr.rio != null) frente(g, tr.rio); }
 const CHEGA = .16;   // segundos da virada ao chegar no portão
 function corpoIpu(g, o, tr, lt) { const D = I.direcao(tr.ang || 0, VE.get(tr)); VE.set(tr, D); const n = nivel(tr), V = NV[arte(n)], K = KN[n], E = E2*K; g.save(); const s = tr.state, x = o.x, y = o.y, m = D.mir, rig = (v, p, mir = m) => I.desenha(g, v + V, p, E, mir), parado = p => ({ ...I.parado(lt*3), ...p }), noRio = tr.rio != null && (s === 'beira' || s === 'rio'), e = noRio ? Rio.em(tr.rio) : null, t = tr.rio;
   if (s === 'die' && tr.afogou) { const u = tr.t; respingo(g, x, y + 6, u, .5*K, 0); if (u < .3) { g.beginPath(); g.rect(x - 90, y - 200, 180, 201); g.clip(); g.translate(x, y + 70*K*u/.3); g.globalAlpha *= 1 - u/.3; I.pose(g, 'emerge' + V, E, m, 0, 1, 1); } }

@@ -63,7 +63,7 @@ const ELENCO = {
 const BANDO = { sertao:'calango', pantano:'sapo', floresta:'queixada' }, EMBANDO = new Set(['aranha', 'calango', 'sapo', 'queixada', 'saci']);
 const daqui = l => MAPA_DE[l] === J.MAPA || l === J.MAPA;   // o lugar é jogado neste mapa?
 const lugarDe = n => LUGARES[(Math.ceil(n/10) - 1) % 3], ultima = 30;
-const IMG = {}, BRANCO = {};
+const IMG = {};
 let teia = false; const NOVA = new Set(['aranha', 'filhote']), nova = kind => teia && NOVA.has(kind);   // aranha dos filhotes nas costas (aranha.js): no teste, toma o lugar da antiga
 const tem = kind => livre(kind) && (!!IMG[DE[kind]] || nova(kind) || kind === 'calango' && cal);
 let J = null, F = null;   // J: tabelas do jogo, entregues por registra(); F: os monstros do folclore deste mapa (folclore.js no pântano, capelobo.js no campo)
@@ -109,26 +109,26 @@ function registra(jogo) { J = jogo; const { KIND, TIER, GATE, NOMES, PLURAL, ELE
 const pasta = de => `assets/${de}/`;
 // toma o lugar do desenho antigo no mapa em que vem: o antigo nem baixa
 const substitui = kind => livre(kind) && (kind === 'aranha' || kind === 'filhote' ? J.MAPA === 'campo' : kind === 'sapo' && J.MAPA === 'pantano');
-async function trazAranha() { if (!window.Aranha) await REDE.script('aranha.js?v=13');
+async function trazAranha() { if (!window.Aranha) await REDE.script('aranha.js?v=15');
   await Aranha.load(pasta('aranha'), J.MAPA === 'pantano'); const { KIND, TIER, GATE } = J;
   for (const k of NOVA) KIND[k].h = Aranha.ALTO[k];
   TIER.aranha.size = Aranha.TAM; GATE.golpe.aranha = [ARANHA.golpe, Aranha.BOTE.dura]; teia = true; }
 async function trazSapo() { if (!window.Sapo) await REDE.script('sapo.js?v=6');
   await Sapo.load(pasta('sapo'), pasta('fx')); const { KIND, TIER } = J, R = REC.sapo;
   KIND.sapo.h = Sapo.alt; SAPO.larg = 44*Sapo.ESC; TIER.sapo.size = [1, ...[R[1], R[2]].map(r => Math.max(1.1, r[5]/Sapo.alt))]; sap = true; }
-async function trazCalango() { if (!window.Calango) await REDE.script('calango.js?v=7'); await Calango.load(pasta('calango')); cal = true; }
+async function trazCalango() { if (!window.Calango) await REDE.script('calango.js?v=9'); await Calango.load(pasta('calango')); cal = true; }
 async function trazLobo() { if (!window.Lobisomem) await REDE.script('lobisomem.js?v=11'); await Lobisomem.load(pasta('lobisomem')); }   // o monstro comum do Sertão: vem com a partida
 // monstros de ondas adiante: vêm atrás da partida já liberada, o mais leve primeiro, e só a onda que os traz espera (chegou). Do calango: a fuga sem rabo, o chapéu e o gibão
 const resto = () => [substitui('sapo') && trazSapo, substitui('aranha') && trazAranha, cal && (() => Calango.mais(pasta('calango'))), ...novatos().map(k => () => NOVATOS[k].load(pasta(k)))].filter(Boolean);
 const chegou = (kind, tier) => NOVATOS[kind] ? NOVATOS[kind].pronto : kind === 'calango' ? !cal || Calango.tem(tier) : !substitui(kind) || (kind === 'sapo' ? sap : teia);
 // os monstros do folclore deste mapa. No pântano o arquivo traz dois: quem não está liberado fica como no jogo de hoje
-async function trazFolc(dir) { const nome = J.MAPA === 'campo' ? 'Capelobo' : 'Folclore', arq = nome.toLowerCase(); if (!window[nome]) await REDE.script(`${arq}.js?v=11`);
+async function trazFolc(dir) { const nome = J.MAPA === 'campo' ? 'Capelobo' : 'Folclore', arq = nome.toLowerCase(); if (!window[nome]) await REDE.script(`${arq}.js?v=13`);
   if (nome === 'Folclore' && typeof Reacoes === 'undefined') await REDE.script('reacoes.js?v=3');
   const M = window[nome]; await M.load(dir.replace('bichos/', arq + '/'), J.jogo);
   F = { ...M, tem:k => livre(k) && M.tem(k), veio:(k, t) => !livre(k) || M.veio(k, t), passo:(tr, dt, S) => livre(tr.kind) && M.passo(tr, dt, S) }; }
 function load(dir, MAPA) { if (!LIVRES.size) return null;
   return Promise.all([(MAPA === 'campo' ? livre('capelobo') : MAPA === 'pantano' && (livre('corposeco') || livre('ipupiara'))) && trazFolc(dir), (MAPA === 'sertao' || MAPA === 'campo' && CAMPANHA) && livre('calango') && trazCalango(), MAPA === 'sertao' && livre('lobisomem') && trazLobo(), ...LUGARES.filter(l => daqui(l) && CHAVES.some(k => DE[k] === l && k !== 'calango' && livre(k))).map(l => new Promise((ok, no) => { const i = new Image(); i.onerror = () => no(i.src); i.src = `${dir}${l}.webp?v=2`;
-    i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); BRANCO[l] = c; IMG[l] = i; ok(); }; }))]); }
+    i.onload = () => { IMG[l] = i; ok(); }; }))]); }
 
 // ---- aranha com os filhotes nas costas ----
 const FRENTE = { 3:[88, 56, 24], 2:[88, 40] }, LUGAR = { 3:[0, 1, 2], 2:[1, 2] };   // onde cada filhote pisa na estrada, à frente da mãe; de que lugar das costas sai (0 no alto, 1 e 2 dos lados)
@@ -345,7 +345,7 @@ function draw(ctx, WT, o) { const k = o.kind; if (o.ref) { o.dor = apanhou(o.ref
   if (o.atk != null) { x = (inv > 0 ? 24 : 14)*inv*m; rot += inv*(voo ? .3 : .2)*m; if (voo) { x += 14*m*Math.max(0, inv); voo *= 1 - .8*Math.max(0, inv); } else if (k === 'sapo' || k === 'bode') y -= 10*Math.sin(Math.PI*cl((o.atk - .3)/.3)); }   // investe na porta; a ave mergulha até ela, o sapo e o bode saltam
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); if (k === 'calango') ctx.scale(CAL.esc, CAL.esc); ctx.globalAlpha = o.alpha ?? 1;
   if (o.die == null || o.die < .3) { Sombra.chao(ctx, w*(jt.voo ? .3 : .42), (voo - y)*(jt.voo ? .3 : 1) + (o.salto || 0), 1, .4); if (o.soSombra) { ctx.restore(); return; } ctx.translate(x, y - voo); ctx.rotate(rot); ctx.scale(mir*sx, sy); ctx.drawImage(IMG[l], ax, ay, aw, ah, -w/2, -h, w, h);
-    if (o.flash) { ctx.globalAlpha *= .4; ctx.drawImage(BRANCO[l], ax, ay, aw, ah, -w/2, -h, w, h); } }
+    }
   if (o.soSombra) { ctx.restore(); return; }
   if (o.die > .17) { ctx.setTransform(WT); ctx.globalAlpha = o.alpha ?? 1; ctx.translate(o.x, o.y); if (k === 'calango') ctx.scale(CAL.esc, CAL.esc); Poeira.nuvem(ctx, 0, 2 + w*.14, (o.die - .17)/.55, { larg:Math.max(w, h)*(jt.voo ? 1.9 : 1.65), alto:Math.max(h*1.08, w*.65), n:6, forca:1, cobre:true }); }   // poeira.js: o corpo sai de uma vez com ela já fechada na frente
   ctx.restore(); }

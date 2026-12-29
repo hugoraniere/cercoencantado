@@ -67,35 +67,35 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script>try { Mudanca.chegar(location, localStorage, document.referrer, history); } catch (e) {}   /* progresso vindo do endereço antigo, antes de alguém ler o save */</script>
 <script src="otimizado.js"></script>
 <script src="sombra.js?v=2"></script>
-<script src="mapinguari.js?v=7"></script>
+<script src="mapinguari.js?v=9"></script>
 <script src="troll.js?v=15"></script>
 <script src="poeira.js?v=5"></script>
-<script src="inimigos.js?v=55"></script>
+<script src="inimigos.js?v=58"></script>
 <script src="corpos.js?v=5"></script>
 <script src="estados.js?v=6"></script>
-<script src="chefoes.js?v=60"></script>
-<script src="fogo.js?v=4"></script>
+<script src="chefoes.js?v=63"></script>
+<script src="fogo.js?v=6"></script>
 <script src="ambiente.js?v=11"></script>
 <script src="som.js?v=7"></script>
-<script src="progresso.js?v=23"></script>
-<script src="pantano.js?v=15"></script>
+<script src="progresso.js?v=25"></script>
+<script src="pantano.js?v=17"></script>
 <script src="caipora.js?v=6"></script>
-<script src="bichos.js?v=48"></script>
+<script src="bichos.js?v=52"></script>
 <script src="mapas.js?v=30"></script>
-<script src="loja.js?v=8"></script>
+<script src="loja.js?v=9"></script>
 <script src="modos.js?v=11"></script>
 <script src="tour.js?v=9"></script>
 <script src="campanha.js?v=7"></script>
 <script src="caixas.js?v=8"></script>
-<script src="torres_dados.js?v=36"></script>
+<script src="torres_dados.js?v=37"></script>
 <script src="camera.js?v=4"></script>
-<script src="torres.js?v=35"></script>
-<script src="arqueira_dados.js?v=14"></script>
-<script src="arqueira.js?v=31"></script>
-<script src="torres_obra.js?v=14"></script>
+<script src="torres.js?v=39"></script>
+<script src="arqueira_dados.js?v=18"></script>
+<script src="arqueira.js?v=35"></script>
+<script src="torres_obra.js?v=18"></script>
 <script src="torres_fx.js?v=15"></script>
 <script src="vida.js?v=2"></script>
-<script src="fim.js?v=1"></script>
+<script src="fim.js?v=2"></script>
 <script src="arco_pecas.js?v=1"></script>
 <script src="arco-torre.js?v=3"></script>
 <script src="logo.js?v=2"></script>
@@ -185,7 +185,6 @@ const TORRE_HP = 100, CONSERTO_T = 4, RUINA = { custo:.8, t:12 }, danoTorre = t 
   consertoCusto = t => Math.max(5, 5*Math.round((t.ruina ? RUINA.custo : ECON.conserto*danoTorre(t))*valorTorre(t)/5)), consertoT = t => t.ruina ? RUINA.t : CONSERTO_T*Math.max(.4, danoTorre(t));
 const TRAVA = l => Math.min(6, 2 + .6*l);                      // segundos que a torre fica travada
 // chefões: na 10ª onda e a cada 5, sempre o do mapa, cada vez mais forte. Na fase de capítulo e no cerco vem o chefão do capítulo ou do evento
-const CHEFE_DICA = { mula:'O fogo a alimenta até ela explodir. O gelo apaga a chama.', boitata:'Queima torres com o olhar de fogo. Gelo e veneno são os melhores contra ele.', curupira:'Assovia e chama bichos da mata; raiz não o prende. O fogo o machuca muito.' };
 const CHEFE = ['mula', 'boitata', 'curupira'], cercoD = () => { const e = PROG.fdsD(); return e && e.cerco ? e : null; }, chefeDe = i => window.__semChefe ? null : cercoD() ? (i === 3 || i === 5 ? cercoD().chefe : null) : PROG.faseD() ? (PROG.faseD().chefe && i === PROG.faseD().ondas - 1 ? CHEFE[(PROG.faseD().cap - 1) % 3] : null) : PROG.regra('relampago') ? (i % 3 === 2 ? Bichos.QUEM_VEM[MAPA].chefe : null) : i >= 9 && (i - 9) % 5 === 0 ? Bichos.QUEM_VEM[MAPA].chefe : null,
   chefeK = i => cercoD() ? (i < 4 ? .3 : .5) :   /* cerco: na onda 4 o chefão é um aperitivo; o de verdade é o da 6 (na onda 3, mesmo a 30%, o Curupira derrubava o novato sempre) */ PROG.faseD() ? .5 : PROG.regra('relampago') && i < 9 ? .45 + .052*i : 1 + .35*Math.floor((i - 9)/15);   /* chefão relâmpago: a cada 3 ondas, mais fraco nas primeiras (onda 6 a 71%: no simulador, 75% derrubava o novato e 67% era fácil demais) */
 const PODER = { corre: l => .3, olhar: l => .35, assovio: l => .3 }, DISPARADA = { dura:1.6, vel:2.1, espera:3 }, OLHAR = { raio:190, dano:45, espera:4, vira:.2 }, ASSOVIO = { n:3, espera:6 };
@@ -236,7 +235,7 @@ const TT = {
     {cost:70,  dmg:28, cd:1.0, range:175, lento:.5,  lentoT:2.3},
     {cost:110, dmg:40, cd:.9,  range:185, lento:.55, lentoT:2.6, area:60, congela:.15}] },
   // mira: tiro de besta forte e de muito longe, devagar; por sorteio acerta em cheio (dano dobrado)
-  mira: { nome:'Mira', img:['mira1','mira2','mira3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
+  mira: { nome:'Arqueira', img:['mira1','mira2','mira3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
     {cost:100, dmg:46,  cd:2.2, range:255, crit:.1},
     {cost:90,  dmg:92,  cd:2.0, range:285, crit:.15},
     {cost:130, dmg:175, cd:1.8, range:315, crit:.22}] },
@@ -251,11 +250,11 @@ const TT = {
     {cost:70,  dmg:40, cd:1.2, range:180, prende:.38, prendeT:1.4, alvos:1},
     {cost:110, dmg:74, cd:1.1, range:195, prende:.45, prendeT:1.7, alvos:2}] },
   // caminhos do arqueiro no nível 2: balista (lança que fura a fila) ou bando (2 arqueiros, depois 3; muitos tiros fracos)
-  lanca: { nome:'Balista', img:['mira1','mira2','mira3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
+  lanca: { nome:'Flecha grande', img:['mira1','mira2','mira3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
     {cost:100, dmg:46,  cd:2.2, range:255, crit:.1},
     {cost:140, dmg:115, cd:2.4, range:285, fura:3},
     {cost:240, dmg:210, cd:2.3, range:310, fura:4}] },
-  bando: { nome:'Bando', img:['mira1','mira2','mira3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
+  bando: { nome:'Muitas flechas', img:['mira1','mira2','mira3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
     {cost:100, dmg:46, cd:2.2, range:255, crit:.1},
     {cost:130, dmg:30, cd:.8,  range:245, flechas:2},
     {cost:220, dmg:46, cd:.7,  range:265, flechas:3}] },
@@ -285,18 +284,18 @@ const LOOK = { mago:{ glow:null,   /* atirador: sem brilho de magia; a boca da a
 // arqueiro de nível 1 escolhe o caminho no nível 2 (só os caminhos liberados na loja; sem nenhum, continua arqueiro)
 const CAMINHO = { mira:['lanca', 'bando'] };
 const TIPOS = ['mago', 'fogo', 'gelo', 'mira', 'alqui', 'druida'];
-const ICONE = { mago:'ic_mago', fogo:'ic_fogo', gelo:'ic_gelo', mira:'ic_mira', balista:'lanca', oleo:'ic_oleo', alqui:'ic_alqui', druida:'ic_druida', lanca:'ic_lanca', bando:'ic_bando' };   // ícone de cada tipo nos botões
+const ICONE = { mago:'ic_mago', fogo:'ic_fogo', gelo:'ic_gelo', mira:'ic_mira', balista:'ic_balista', oleo:'ic_oleo', alqui:'ic_alqui', druida:'ic_druida', lanca:'ic_lanca', bando:'ic_bando' };   // ícone de cada tipo nos botões
 // runa (nível 4): a torre de nível 3 escolhe um de dois jeitos de ficar mais forte. Só muda os números da torre (m = multiplicadores)
 const RUNA = {
   mago: { A:{ nome:'Ricochete', d:'o chumbo ricocheteia em mais 2 monstros (60% do dano)', m:{ dmg:1.1 } }, B:{ nome:'Trovão', d:'a cada 4º tiro, uma bomba de pólvora atordoa 0,8 s', m:{ cd:.9 } } },
   fogo: { A:{ nome:'Labareda', d:'explosão bem maior', m:{ area:1.4, dmg:1.15 } }, B:{ nome:'Bola pesada', d:'dano ×1,8 numa área menor', m:{ dmg:1.8, area:.85 } } },
   gelo: { A:{ nome:'Nevasca', d:'congela mais vezes e mais longe', m:{ congela:2.4, lentoT:1.4, area:1.25 } }, B:{ nome:'Cortante', d:'dano ×2', m:{ dmg:2 } } },
-  mira: { A:{ nome:'Águia', d:'acerta em cheio 2× mais e enxerga longe', m:{ crit:2, range:1.15 } }, B:{ nome:'Besta dupla', d:'atira quase 2× mais rápido', m:{ cd:.55 } } },
+  mira: { A:{ nome:'Acerto em cheio', d:'acerta em cheio 2× mais e enxerga longe', m:{ crit:2, range:1.15 } }, B:{ nome:'Tiro rápido', d:'atira quase 2× mais rápido', m:{ cd:.55 } } },
   balista: { A:{ nome:'Lança longa', d:'fura até 10 monstros', m:{ fura:10/6, range:1.1 } }, B:{ nome:'Lança pesada', d:'dano ×1,7', m:{ dmg:1.7 } } },
   alqui: { A:{ nome:'Nuvem', d:'veneno maior e mais longo', m:{ area:1.4, venT:1.5 } }, B:{ nome:'Ácido', d:'corrói 2× mais e queima mais', m:{ corroi:2, veneno:1.4 } } },
   druida: { A:{ nome:'Espinhos', d:'dano ×1,8', m:{ dmg:1.8 } }, B:{ nome:'Floresta', d:'prende mais e por mais tempo', m:{ prende:1.5, prendeT:1.4 } } },
-  lanca: { A:{ nome:'Lança longa', d:'fura até 7 monstros', m:{ fura:9/5, range:1.1 } }, B:{ nome:'Lança pesada', d:'dano ×1,4', m:{ dmg:1.4 } } },
-  bando: { A:{ nome:'Flecha de fogo', d:'dano ×1,6', m:{ dmg:1.6 } }, B:{ nome:'Mais arqueiros', d:'5 flechas por vez', m:{ flechas:5/3 } } },
+  lanca: { A:{ nome:'Flecha longa', d:'fura até 7 monstros', m:{ fura:9/5, range:1.1 } }, B:{ nome:'Flecha pesada', d:'dano ×1,4', m:{ dmg:1.4 } } },
+  bando: { A:{ nome:'Flecha de fogo', d:'dano ×1,6', m:{ dmg:1.6 } }, B:{ nome:'Mais arqueiras', d:'5 flechas por vez', m:{ flechas:5/3 } } },
   oleo: { A:{ nome:'Chamas', d:'a poça sempre pega fogo', m:{ fogo:1/.35 } }, B:{ nome:'Caldeirão', d:'poça maior e mais longa', m:{ area:1.35, poca:1.5 } } } };
 const RUNA_CUSTO = { mago:200, fogo:220, gelo:190, mira:220, balista:240, oleo:200, alqui:210, druida:210, lanca:420, bando:380 }, RUNA_OBRA = 8, RUNA_COR = { A:'#ff6b8b', B:'#e6ccff' };
 const LVL = t => { const L = TT[t.type].lv[t.lvl]; if (!t.runa) return L;
@@ -351,7 +350,7 @@ const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
 const ASSETS = { torre:'assets/torres/mtorre2.png?v=4', titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png?v=2', portao2:'assets/mapa/portao2.png?v=2', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=12', mapa_ext:'assets/mapa_ext.jpg?v=5', abertura:'assets/fundo_vila.jpg', 
   bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
-  ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_mira.png', ic_mira_cartao:'assets/hud/ic_mira_cartao.png', ic_mira_arqueiro:'assets/hud/ic_mira_arqueiro.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png?v=2', pedra_raio:'assets/fx/corisco/pedra_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_bando.png', ic_lanca:'assets/hud/ic_lanca.png', ic_chefe:'assets/hud/ic_chefe.png',
+  ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_arq_certeira.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png?v=2', pedra_raio:'assets/fx/corisco/pedra_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra1:'assets/obra/obra1.png', obra2:'assets/obra/obra2.png', obra3:'assets/obra/obra3.png', andaime:'assets/obra/andaime.png', ruina:'assets/torre/ruina.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_arq_muitas.png', ic_lanca:'assets/hud/ic_arq_grande.png', ic_chefe:'assets/hud/ic_chefe.png',
   
   virote:'assets/torre/virote.png',
   rastro_flecha:'assets/torre/rastro_flecha.png',
@@ -373,6 +372,8 @@ if (MP.img) Object.assign(ASSETS, MP.img);   // fundo do mapa da vez
 if (MP.sertao) Sertao.liga();   // a vila: portão, muro e moradores no lugar do castelo
 for (const [n, q] of [['bola', 4], ['expl', 5], ['chama', 4], ['jato', 4]]) for (let i = 0; i < q; i++) ASSETS[n + i] = `assets/fx/${n}${i}.png`;
 for (const n of ['fuligem0', 'fuligem1', 'buraco', 'tabuas', 'racha0', 'racha1']) ASSETS['dano_' + n] = `assets/fx/dano_${n}.png`;
+for (const k of []) ASSETS['runa_' + k] = `assets/runas/${k}.png`;   // ícone de cada caminho do nível 4 (torre + A ou B, ex.: 'mira_A'); sem ícone, o botão mostra a letra
+const RUNA_IM = (tipo, q) => IM[`runa_${tipo}_${q}`];
 for (const i of [0, 2, 4]) ASSETS['tufo' + i] = `assets/fx/tufo${i}.png?v=3`;
 // peças pintadas das magias do jogador (Gemini): assets/fx/hab/
 for (const n of ['nuvem', 'raio0', 'raio1', 'raio2', 'faisca', 'queimado', 'cratera', 'lasca0', 'lasca1', 'lasca2', 'lasca3', 'lasca4', 'lasca5', 'cupula_torre', 'cupula_portao', 'caco0', 'caco1', 'caco2', 'caco3', 'caco4', 'caco5', 'brilho']) ASSETS['h_' + n] = `assets/fx/hab/${n}.png`;
@@ -452,7 +453,7 @@ const PROG = criarProgresso({ SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cristais: 
   tipos: () => ({ todos:TIPOS, faltam:TIPOS.filter(k => LOJA.some(it => it.id === k) && !lojaLv(k)) }), nomeTipo: k => TT[k].nome,
 
   torresOk: () => torrePosse(), visto: k => BEST_MON.has(k) && bestTem(k), ondaMax: () => Math.max(SAVE.get('ondaMax', 0), SAVE.get('melhor', {}).onda || 0, ...SAVE.get('placar', []).map(e => e.onda || 0)),
-  completou: m => { if (S && UI.screen === 'game') { S.missaoOk = { m, t:0 }; SFX.play('brilho', { vary:0 }); } } });   /* missão completa no meio da partida: o aviso desce no alto */
+  completou: m => { if (S && UI.screen === 'game') { if (S.missaoOk) avisar({ tipo:'missao', m:S.missaoOk.m }); S.missaoOk = { m, t:0 }; SFX.play('brilho', { vary:0 }); } } });   /* missão completa no meio da partida: o aviso desce no alto */
 { const b = PLURAL[Bichos.bandoDe(MAPA)]; Object.assign(PROG.DESAFIOS.find(d => d.id === 'enxame'), { regra:`Só ${b}, e em dobro`, nomeFase:`Ninho de ${b}` }); }   // o Enxame com o bando deste mapa
 // ---- loja: em loja.js ----
 { const L = SAVE.get('loja', {}), n = L.hab_reparo || 0; if (n) { delete L.hab_reparo; SAVE.set('loja', L); SAVE.set('cristais', cristais() + [70, 120, 200].slice(0, n).reduce((a, p) => a + p, 0)); } }
@@ -554,7 +555,7 @@ let S;
 function reset() { Cam.zera();   /* partida nova começa sem zoom */
   CEU.n = CEU.neve = CEU.rn = CEU.rneve = CEU.queda = 0; FLOCOS.length = 0;
   S = { gold:OURO_INICIO + 20*lojaLv('ouro'), lives:vidaPortao(), livesMax:vidaPortao(), gateHit:0, gateFall:-1, fechada:new Set(Object.keys(FECHADA).map(Number)), limpos:0, wave:0, mode:'build', next:WAIT.first, trolls:[], extra:[], list:[], pocas:[], towers:SPOTS.map(() => null), shots:[], fire:[], trail:[], fx:[], queue:0, spawnT:0, time:0,
-        sel:null, paused:false, speed:1, fila:[], banner:{text:MP.chamada || 'Defenda a vila!', sub:'Construa torres nas plataformas. ' + MP.inimigos, t:0, dur:4.5}, shake:0, hurt:0, heartBump:0, coinBump:0,
+        sel:null, paused:false, speed:1, fila:[], inter:[], banner:{text:MP.chamada || 'Defenda a vila!', sub:'Construa torres', t:0, dur:4.5}, shake:0, hurt:0, heartBump:0, coinBump:0,
         kills:0, perfect:0, waveHurt:false, end:null, chances:0, pagas:0, snap:null, oferta:null, marcoCr:0, marcoUlt:0, danoPortao:0, magias:0, torresMax:0, construidas:0, porTipo:{}, ruinas:0, chuvaT:8, reforcos:0, reparos:0, portaoSel:false, pre:null,
         ondaT:0, killTs:[], metN:0, usouMagia:false, melhorou:false, maxTorres:0, soFogo:true, portaoApanhou:false, torreCaiu:false, missaoOk:null,   /* o que as missões do dia precisam saber da partida */
         hab:Object.fromEntries(HAB_ORDEM.map(k => [k, { cd:HAB[k].cd*HAB_INICIO, pronta:0 }])), habNivel:Object.fromEntries(HAB_ORDEM.map(k => [k, Math.max(1, Math.min(3, TESTE_LIBERAR ? 3 : lojaLv('hab_' + k)))])), temp:null, lentoFim:0, tempoRapido:false, mira:null, miraPos:null, parado:0, paradoMax:0, escPortao:0, met:[], aviso:null };
@@ -595,16 +596,16 @@ function newGame() { UI.largou = SEM_CAPA = SEM_NEVE = false; for (const [im, c]
 function folhasDaRegra() { if (UI.screen === 'game' && !telaPronta('game')) { UI.screen = 'menu'; go('game'); } }
 // desafio do dia: partida nova com a regra do dia (aviso grande no começo)
 function jogarDesafio() { newGame(); const d = PROG.aplicar(); folhasDaRegra(); if (d.id === 'magia') { HAB_LIBERADAS.length = 0; HAB_LIBERADAS.push(...HAB_ORDEM); }
-  avisar({ tipo:'desafio', text:`${d.nome}: ${PROG.ONDAS_DESAFIO} ondas`, sub:`${d.regra}.`, meta:`Meta: ${d.meta.txt.toLowerCase()}` }); }
+  avisar({ tipo:'desafio', curto:'Desafio do dia', text:`${d.nome}: ${PROG.ONDAS_DESAFIO} ondas`, sub:`${d.regra}.`, meta:`Meta: ${d.meta.txt.toLowerCase()}` }); }
 // fase: partida curta com o traço da fase (o aviso grande diz o número, a regra e a meta)
 const ondasDes = () => S.desafioD.ondas || PROG.ONDAS_DESAFIO;   /* fase: 5, 6 ou 8 ondas; desafio do dia: 8 */
 function jogarFase(n) { if (!PROG.faseAberta(n)) { abrirFases(n); return; } if (Bichos.troca(n)) return; newGame(); const f = PROG.aplicarFase(n); folhasDaRegra();
-  avisar({ tipo:'desafio', text:`Fase ${n}: ${f.nome}`, sub:`${f.ondas} ondas${f.chefe ? ' e chefão no fim' : ''}. ${f.regra}`, meta:`Meta: ${f.meta.txt.toLowerCase()}` }); }
+  avisar({ tipo:'desafio', curto:`Fase ${n}`, text:`Fase ${n}: ${f.nome}`, sub:`${f.ondas} ondas${f.chefe ? ' e chefão no fim' : ''}. ${f.regra}`, meta:`Meta: ${f.meta.txt.toLowerCase()}` }); }
 // fim de semana: torneio (2 regras juntas) ou cerco do chefão; o aviso grande diz a partida (ou o nível) e as vidas
 function jogarFds() { const e = PROG.fds(); if (!e.aberto || e.acabou) { abrirFds(); return; } newGame(); const d = PROG.aplicarFds(); folhasDaRegra();
   const vidas = `${e.vidas} ${e.vidas > 1 ? 'vidas' : 'vida'}`;
   const rg = x => `${x.nome}: ${x.regra[0].toLowerCase()}${x.regra.slice(1)}`;   /* torneio: uma linha por regra, com o nome, como no painel do evento */
-  avisar({ tipo:'desafio', text: d.cerco ? `${d.nome}: ${d.nomeNivel}` : `Torneio, valendo a vitória ${e.vit + 1}`, sub: d.cerco ? `${d.ondas} ondas, o chefão vem nas ondas 4 e 6` : rg(d.partes[0]), sub2: !d.cerco && d.partes[1] && rg(d.partes[1]), meta: d.cerco ? `${vidas}, cada derrota tira uma` : `${d.ondas} ondas, ${vidas}, cada derrota tira uma` }); }
+  avisar({ tipo:'desafio', curto: d.cerco ? 'Cerco' : 'Torneio', text: d.cerco ? `${d.nome}: ${d.nomeNivel}` : `Torneio, valendo a vitória ${e.vit + 1}`, sub: d.cerco ? `${d.ondas} ondas, o chefão vem nas ondas 4 e 6` : rg(d.partes[0]), sub2: !d.cerco && d.partes[1] && rg(d.partes[1]), meta: d.cerco ? `${vidas}, cada derrota tira uma` : `${d.ondas} ondas, ${vidas}, cada derrota tira uma` }); }
 function abrirFds() { go('fds'); }
 function abrirFases(n = PROG.faseAtual()) { LV.prog = null; UI.faseSel = n; UI.faseCap = Math.ceil(n/PROG.FASES_CAP); go('fases'); }
 // o jogo não tem fim: termina quando o portão cai. A partida entra sozinha no placar (as 5 maiores pontuações).
@@ -647,7 +648,7 @@ function finish(won) {
   darEssencia(cr + primeira); if (gf && gf.dm) darDiamante(gf.dm); SAVE.set('partidas', SAVE.get('partidas', 0) + 1);
   let lugar = 0; if (!des) { SAVE.set(KM('melhor'), { onda: Math.max(onda, antes), est: Math.max(estr, best.est || 0) }); lugar = salvaPlacar(onda, S.chances); }   /* guarda as estrelas também: a meta do saguão lia NaN */
   S.mira = null; S.end = { frase: won ? proximaFrase() : null, won, onda, antes, recorde, lugar, cristais:cr + S.marcoCr + primeira, dm:S.marcoCr/CRISTAL.marco*CRISTAL.marcoDm + (gf && gf.dm || 0), marco:S.marcoUlt, chances:S.chances, prog, des, est3, nEst, primeira, gf, fd, jogN, jogCr, sug:sugestoes(), miss:missaoFim(), t: won ? -1.2 : CENA.fim - CENA.painel, coin:false };
-  S.banner = { text:'', t:0 }; S.fila = []; S.missaoOk = null;   /* missão completa no último lance: quem conta é o placar do fim */
+  S.banner = { text:'', t:0 }; S.fila = []; S.inter = []; S.missaoOk = null;   /* missão completa no último lance: quem conta é o placar do fim */
 }
 // melhorias sugeridas no fim da partida: até 3 itens da loja ainda não no máximo; primeiro os que o saldo já paga, depois os mais baratos
 function sugestoes() { const preco = it => it.preco[lojaLv(it.id)], da = it => !faltaPartidas(it) && podePagar(preco(it));
@@ -677,9 +678,9 @@ function startWave() { if (S.mode !== 'build') return; const chegou = () => S.li
   const ch = chefeDe(S.wave); SFX.play(ch ? 'chefe_onda' : 'onda');
   const nv = ch ? null : bestIntro(S.list), fixo0 = Bichos.estreiaDe(S.wave), fixo = Bichos.CAMPANHA && PROG.faseD() ? Bichos.estreia(S.list, SAVE) : (S.list.some(x => x.kind === fixo0) ? fixo0 : null) || nv || (Bichos.daFase(PROG.faseD()) ? Bichos.estreia(S.list, SAVE) : null);   // monstro novo: apresentação com o retrato
   // chefão e monstros novos entram todos na fila (antes o chefão escondia o monstro que estreava junto, como o jabuti com a Mula)
-  if (ch) avisar({ tipo:'chefe', text:'Chefão: ' + NOMES[ch] + '!', sub: CHEFE_DICA[ch], kind:ch });
-  for (const k of new Set([fixo, bestIntro(S.list)])) if (k) avisar({ tipo:'monstro', text: BEST_INTRO[k][0], sub: BEST_INTRO[k][1], kind:k });
-  if (!ch && !fixo) avisar({ tipo:'onda', text:`Onda ${S.wave + 1}${FASE().noite ? ', de noite' : ''}`, sub: waveDesc(S.wave) }); }
+  S.ondaBump = .7;   /* a onda nova não ganha aviso: o número dela no HUD cresce por um instante */
+  if (ch) avisar({ tipo:'chefe', kind:ch });
+  for (const k of new Set([fixo, bestIntro(S.list)])) if (k) avisar({ tipo:'monstro', kind:k }); }
 const armNote = w => !(w.arm[1] > 0 || w.arm[2] > 0) ? '' : doFolclore(COMUM) ? ', alguns maiores e mais fortes' : w.arm[2] > 0 ? ', alguns de armadura' : ', alguns de capacete';
 function makeEnemy(kind, d = 0, tier) { const K = KIND[kind], w = WAVE(S.wave); let arm = 0; bestMonstro(kind);   // bestiário: conheceu o monstro
   if (GRANDE(kind)) { const u = Math.random(); arm = tier ? tier - 1 : u < w.arm[2] ? 2 : u < w.arm[2] + w.arm[1] ? 1 : 0; tier = 1; }   /* tier no troll: armadura escolhida (bichos.js) */
@@ -817,7 +818,7 @@ function numero(tr, v, k) { const [x, y] = onde(tr); let ny = Math.max(VR[1] + 5
   if (perto) { if (k > perto.k) { perto.k = k; perto.v = v; } return; }
   S.fx.push({ kind:'dano', tr, x, y: ny, v, k, t:0 }); }
 function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // continuar: o relógio está em fim.js
-  S.time += dt; if (S.mode === 'wave') S.ondaT += dt; if (S.missaoOk) S.missaoOk.t += dt/S.speed; ceuUpdate(dt); avisosUpdate(dt);   /* o cartão do monstro conta em tempo real: no 2x continua 6,6 s para ler */ S.shake = Math.max(0, S.shake - dt); S.hurt = Math.max(0, S.hurt - dt); S.heartBump = Math.max(0, S.heartBump - dt); S.coinBump = Math.max(0, S.coinBump - dt);
+  S.time += dt; if (S.mode === 'wave') S.ondaT += dt; ceuUpdate(dt); avisosUpdate(dt);   /* os avisos contam em tempo real: no 2x duram o mesmo */ S.shake = Math.max(0, S.shake - dt); S.hurt = Math.max(0, S.hurt - dt); S.heartBump = Math.max(0, S.heartBump - dt); S.coinBump = Math.max(0, S.coinBump - dt);
   if (!S.end && S.mode !== 'lost') for (const k of HAB_ORDEM) { const h = S.hab[k]; h.pronta = Math.max(0, h.pronta - dt); h.aperto = Math.max(0, (h.aperto || 0) - dt); if (h.cd > 0 && (h.cd -= dt) <= 0) { h.cd = 0; h.pronta = PRONTA_T; } }   /* sem som ao recarregar: o brilho do botão basta */   // recarga
   if (S.aviso) S.aviso.t += dt; { const p0 = S.parado; S.parado = Math.max(0, S.parado - dt); if (p0 > 0 && S.parado <= 0) { S.tempoRapido = false; if (S.lentoFim) { for (const o of S.trolls) if (alive(o)) { if (!(o.lentoT > 0)) o.semGelo = true; o.lento = Math.max(o.lentoT > 0 ? o.lento : 0, .5); o.lentoT = Math.max(o.lentoT || 0, S.lentoFim); o.areia = S.lentoFim; } S.lentoFim = 0; } } } if (S.escPortao > 0) { const e0 = S.escPortao; S.escPortao -= dt; if (protPortao()) { if (e0 > .25 && S.escPortao <= .25) apagaEscudo(GATE_AT[0], GATE_AT[1] - 30, 22, 36); if (S.escPortao <= 0) S.escPortao = 0; } else if (S.escPortao <= 0) { S.escPortao = 0; quebraEscudo(...CUP_PORTAO, 'portao'); } }   /* proteção pintada: os brilhos saem quando a saída começa */
   if (S.mode === 'wave' && S.queue > 0) { S.spawnT -= dt; if (S.spawnT <= 0) { if (chefeChegando()) S.spawnT = .25; else { S.spawnT = spawn(); S.queue--; } } }
@@ -1039,13 +1040,13 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
     S.wave++; PROG.ev('ondas'); if (perf) PROG.ev('perfeitas'); if (S.ondaT < 25) PROG.ev('rapida');
     { const w = S.wave + 1; if (!S.usouMagia) PROG.marca('semMagia', w); if (!S.melhorou) PROG.marca('semMelhorar', w); if (S.maxTorres <= 4) PROG.marca('poucasTorres', w);   /* limites: vale a onda alcançada */
       if (S.soFogo && S.maxTorres > 0) PROG.marca('soFogo', w); if (!S.portaoApanhou) PROG.marca('portao10', w); } S.mode = 'build'; S.next = PROG.regra('descanso') ? 3 : WAIT.between; SFX.play('onda_vencida', { vary:0 }); const premio = ((perf ? PREMIO.perfeita : PREMIO.vencida) + PREMIO.porOnda*S.wave + 10*lojaLv('premio'))*(PROG.regra('contado') ? 2 : 1); S.gold += premio;
-    avisar({ tipo:'onda', text: perf ? 'Onda perfeita!' : 'Onda vencida!', sub: perf ? `O portão não apanhou: +${premio} de ouro` : `+${premio} de ouro` });
+    S.premioFx = { t:0, v:premio, perf }; S.coinBump = .35;   /* o prêmio sobe até o contador de ouro, sem aviso */
     if (!S.desafio && S.wave % MARCO === 0 && S.wave > SAVE.get(KM('marco'), 0)) { SAVE.set(KM('marco'), S.wave); darEssencia(CRISTAL.marco); darDiamante(CRISTAL.marcoDm); S.marcoCr += CRISTAL.marco; S.marcoUlt = S.wave;   /* marco novo: cristais na hora */
-      avisar({ tipo:'onda', text:`Marco da onda ${S.wave}!`, sub:`+${CRISTAL.marco} de essência e ${CRISTAL.marcoDm} diamantes. Próximo na onda ${S.wave + MARCO}` }); SFX.play('moedas', { delay:.2 }); }
-    const av = avisoFase(FASE(), fase(S.wave - 1)); if (av) avisar({ tipo:'fase', ...av });   // junta com o "Onda vencida" num cartão só
+      avisar({ tipo:'marco', onda:S.wave, ess:CRISTAL.marco, dm:CRISTAL.marcoDm }); SFX.play('moedas', { delay:.2 }); }
+    const av = avisoFase(FASE(), fase(S.wave - 1)); if (av) avisar({ tipo:'fase', ...av });
     if (!S.desafio && !Bichos.TESTE) for (const id of MAPA_ORDEM) { const lb = MAPAS[id].libera; if (!lb || lb.de !== MAPA || S.wave < lb.onda || mapasLiberados().includes(id)) continue;   // mapa novo: abre ao vencer a onda marcada (mapas.js)
-      SAVE.set('liberados', [...mapasLiberados(), id]); MAPA_NOVO = id; avisar({ tipo:'mapa', icone:'mapa', titulo:'Novo mapa: ' + MAPAS[id].nome, sub:'Escolha no saguão, no botão em cima do Jogar' }); }
-    if (S.desafio && S.wave >= ondasDes()) { S.avisoFase = null; finish(true); } }   // desafio do dia: 8 ondas e acabou   // a troca de fase aparece grande no meio da tela
+      SAVE.set('liberados', [...mapasLiberados(), id]); MAPA_NOVO = id; avisar({ tipo:'mapa', nome:MAPAS[id].nome }); }
+    if (S.desafio && S.wave >= ondasDes()) { S.avisoFase = null; finish(true); } }   // desafio do dia: 8 ondas e acabou
   // placar do fim: as moedas soam quando o total aparece
   if (S.end) { const E = S.end; if (E.frase && E.t >= 0) E.tf = (E.tf || 0) + dt; else { E.t += dt; if (E.frase && E.t > 0) E.t = 0; }
     if (!E.coin && E.t >= END_T.total) { E.coin = true; SFX.play('moedas', { vary:0 }); } }
@@ -1200,15 +1201,6 @@ function drawPocas() { ctx.save(); ctx.setTransform(WT);
   ctx.restore(); }
 const obraK = t => t.obra > 0 ? 1 - t.obra/t.obraMax : 1;
 // andaime de madeira em volta da torre; a barra mostra quanto falta
-// ruína: a torre queimada pelo dragão; solta fumaça e brasas até ser consertada
-const RUINA_S = .35;
-function drawRuina(t, caindo, soFumaca) { const [x, y] = SPOTS[t.spot], im = IM.ruina, w = im.width*RUINA_S, h = im.height*RUINA_S;
-  if (caindo) { ctx.drawImage(im, x - w/2, y + 16 - h, w, h); return; }
-  ctx.save(); ctx.setTransform(WT); if (!soFumaca) ctx.drawImage(im, x - w/2, y + 16 - h, w, h);
-  const nuvem = TorreArte.peca('obra13');   // fumaça: a mesma nuvem desenhada da poeira, em fio, subindo e sumindo
-  if (!t.conserto && nuvem) for (let i = 0; i < 4; i++) { const q = (S.time*.22 + i/4 + t.spot*.17) % 1, w = 12 + q*26, h = w*nuvem.height/nuvem.width;
-    ctx.globalAlpha = .75*(1 - q)*Math.min(1, q*6); ctx.drawImage(nuvem, x - 6 + Math.sin(q*5 + i*1.3)*8*q + q*18 - w/2, y - 52 - q*70 - h/2, w, h); }
-  ctx.restore(); }
 // fogo e fumaça na torre atingida (fogo.js); muito machucada, continua soltando um fio de fumaça até o conserto
 function drawTorreFogo(t) { if (TT[t.type].arma || t.ruina || S.mode === 'lost') return; const [x, y] = SPOTS[t.spot], k = t.fogo || 0;
   ctx.save(); ctx.setTransform(WT); if (k > 0) Fogo.torre(ctx, x, y, S.time, k, t.spot, Math.min(1, TorreArte.altura(t)/130)); else if (!(t.obra > 0) && !(t.escudo > 0) && Fogo.nivel(t.hp ?? TORRE_HP) === 2) Fogo.fumaca(ctx, x + 12, y - 62, S.time + t.spot*.3, .3, 3, 6); ctx.restore(); }
@@ -1258,10 +1250,9 @@ function drawTower(t) {
 function drawTorreCorpo(t) {
   if (TT[t.type].arma) return drawArma(t);
   const LK = LOOK[t.type];
-  if (t.ruina && !(t.obra > 0)) { const [x, y] = SPOTS[t.spot];
-    if (TorreObra.temRuina(t)) { if (t.cai != null) TorreObra.desaba(ctx, t, t.cai, Fogo.CAI); else { TorreObra.ruina(ctx, t); drawRuina(t, false, true); } return; }
-    if (t.cai != null) { const g = TorreArte.geo(t); Fogo.desaba(ctx, WT, t.cai, x, y, torreEstrago(g, 2), g.ox, g.oy, g.e, () => drawRuina(t, true)); TorreObra.jogado(ctx, t, t.cai, t.cai/Fogo.CAI); } else { drawRuina(t); TorreObra.tonto(ctx, t, (S.time + t.spot) % 6 < 3); } return; }
-  if (t.obra > 0 && !TorreObra.emPe(t)) { if (t.ruina && obraK(t) < TorreObra.meio(t)) { if (TorreObra.temRuina(t)) TorreObra.ruina(ctx, t); else drawRuina(t); } drawObra(t); return; }   // obra: só o estágio desenhado, ainda sem o defensor
+  if (t.ruina && !(t.obra > 0)) return t.cai != null ? TorreObra.desaba(ctx, t, t.cai, Fogo.CAI) : TorreObra.ruina(ctx, t);
+  if ((t.hp ?? TORRE_HP) < TORRE_HP) TorreObra.prepara(t);   // machucada: já baixa a imagem dos escombros dela
+  if (t.obra > 0 && !TorreObra.emPe(t)) { if (t.ruina && obraK(t) < TorreObra.meio(t)) TorreObra.ruina(ctx, t); drawObra(t); return; }   // obra: só o estágio desenhado, ainda sem o defensor
   // torre, defensor no centro do piso com a sombra e a borda da frente por cima dele
   ctx.save(); ctx.setTransform(WT); const im = towerImg(t); (ArqueiraNova.usa(t) ? ArqueiraNova : TorreArte).bonecos(ctx, t); TorreArte.frente(ctx, t, im); if (t.type === 'fogo') TorreArte.chamas(ctx, t); VidaTorre.desenha(ctx, t); ctx.restore();
   // a Flecha grande só passa por aqui enquanto o arco-torre.js não ligou: vale a arqueira na torre baixa, com o arco dela
@@ -1618,6 +1609,7 @@ const VIRADA = { chefe:[.28, .25], cobra:[0, 0] /* sem tempo de virada: troca no
 const V_MULA = ['front', 'qfront', 'right', 'qback', 'back'];
 function vistaDes(tr) { const k = tr.kind; if (k === 'mapinguari') return Mapinguari.vistaDe(tr); if (NOVATOS[k]) return NOVATOS[k].vistaDe(tr);
   if (k === 'mula' && tr.rumo && tr.rumo.v != null) { VD[0] = V_MULA[Math.round(tr.rumo.v/2)]; VD[1] = tr.rumo.a < 0 ? -1 : 1; return VD; }   // a Mula vira pelo ângulo da estrada e, no portão, fica de costas para ele: vale a vista que ela desenhou
+  if (tr.visto) { VD[0] = tr.visto[0]; VD[1] = tr.visto[1]; return VD; }   // Aranha, filhote e Capelobo viram por desenhos: vale a vista que está na tela (Inimigos.giro)
   if (k === 'boitata') { const q = Chefoes.vistaDaCobra(tr); if (q) { VD[0] = q[0]; VD[1] = q[1]; return VD; } }   // ela também vira pelo ângulo da estrada
   if (tr.state === 'atk' && (k === 'lobisomem' || Bichos.tem(k) && (k === 'aranha' || k === 'filhote'))) { const a = tr.ang || 0; VD[0] = k !== 'lobisomem' && Math.sin(a) > .5 ? 'qfront' : 'qback'; VD[1] = k !== 'lobisomem' && Math.cos(a) < -.2 ? -1 : 1; return VD; }   // batendo, eles encaram a madeira, quase de costas para nós
   if (k === 'dragao') { const q = Inimigos.dragaoPose(dragaoO(tr)); VD[0] = typeof q.fr === 'string' ? 's_' + q.nm : q.nm; VD[1] = q.mir; return VD; }
@@ -1633,7 +1625,7 @@ function corpoDe(tr) { let i = FXC.get(tr); if (!i) { if (!ligado(tr)) return nu
   const [x, y, alto, est, incl, eixo, funda] = corpoDes(tr), v = vistaDes(tr), n = i.troca = i.troca === i.a ? i.b || (i.b = {}) : i.a || (i.a = {});
   n.nome = Bichos.tem(k) || Bichos.folc(k) ? k === 'sapo' && tr.tier > 1 ? 'b_sapo2' : 'b_' + k : k; n.vista = v[0]; n.mir = v[1]; n.x = x; n.y = y; n.alto = alto; n.u = hgt(tr); n.est = est; n.incl = incl; n.eixo = eixo/n.u; n.larg = wid(tr); n.t = S.time; n.voa = !!KIND[k].voa;
   n.prende = k === 'boitata' && tr.cobra && tr.cobra.forma ? tr.prende || (tr.prende = (vista, P, lado, L) => Chefoes.prendeCobra(tr, vista, P, hgt(tr), lado, L)) : null;
-  n.giro = n.prende ? VIRADA.cobra : KIND[k].chefe ? VIRADA.chefe : Bichos.tem(k) || Bichos.folc(k) ? VIRADA.seca : Pantano.KINDS.has(k) ? VIRADA.pantano : k === 'dragao' ? VIRADA.dragao : k === 'troll' || k === 'gnomo' || k === 'cura' || k === 'jabuti' ? VIRADA.gira : VIRADA.seca;
+  n.giro = n.prende ? VIRADA.cobra : tr.visto ? VIRADA.seca : KIND[k].chefe ? VIRADA.chefe : Bichos.tem(k) || Bichos.folc(k) ? VIRADA.seca : Pantano.KINDS.has(k) ? VIRADA.pantano : k === 'dragao' ? VIRADA.dragao : k === 'troll' || k === 'gnomo' || k === 'cura' || k === 'jabuti' ? VIRADA.gira : VIRADA.seca;
   n.fogo = vivo && tr.burn > 0 && k !== 'mula'; n.gelo = vivo && tr.gelo > 0 ? tr.gelo : 0; n.lento = vivo && friozinho(tr); n.veneno = vivo && (tr.venT > 0 || tr.corroi > 0); n.some = sumir(tr)*(1 - funda)*(1 - cl((tr.invis || 0)*2));
   const anda = tr.state === 'walk' && !(tr.gelo > 0) && !(S.parado > 0), vel = anda ? tr.speed*velK(tr)*(tr.corre > 0 ? DISPARADA.vel : 1)*(tr.pulo > 0 ? 2 : 1) : 0;
   if (vel > 0 && !tr.fora) { const a = at(tr.d), b = at(tr.d + 14), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; n.vx = vel*(b[0] - a[0])/l; n.vy = vel*(b[1] - a[1])/l; } else { n.vx = vel*Math.cos(tr.ang || 0); n.vy = vel*Math.sin(tr.ang || 0); }   // para onde ele anda agora, sem o atraso do giro do corpo
@@ -1889,8 +1881,9 @@ function woodBar(y0, y1, edgeDown) { const x0 = VR[0] - 4, w = VR[2] - VR[0] + 8
   const sg = ctx.createLinearGradient(0, e, 0, e + (edgeDown ? 18 : -18)); sg.addColorStop(0, 'rgba(0,0,0,.35)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = sg; ctx.fillRect(x0, edgeDown ? e : e - 18, w, 18); }
 // texto de destaque num ponto (Lilita com contorno e sombra), para o HUD e os menus no mapa
+// o.some: o texto esmaece com o globalAlpha de quem chama
 function dtxt(s, x, y, size, o = {}) { if (C) { const al = o.align || 'left'; return dlabelC(s, R(al === 'center' ? x - 400 : al === 'right' ? x - 800 : x - size*.12, y - size, 800, 2*size), size, { align:al, fill:o.fill }); } ctx.save(); ctx.font = `400 ${size}px ${FD}`; ctx.textAlign = o.align || 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  ctx.globalAlpha = .45; ctx.fillStyle = '#2a1a22'; ctx.fillText(s, x, y + size*.06); ctx.globalAlpha = 1; ctx.lineWidth = Math.max(1.6, size*.08); ctx.strokeStyle = '#2a1a22'; ctx.strokeText(s, x, y); ctx.fillStyle = o.fill || '#ffffff'; ctx.fillText(s, x, y); ctx.restore(); }
+  const ga = o.some ? ctx.globalAlpha : 1; ctx.globalAlpha = .45*ga; ctx.fillStyle = '#2a1a22'; ctx.fillText(s, x, y + size*.06); ctx.globalAlpha = ga; ctx.lineWidth = Math.max(1.6, size*.08); ctx.strokeStyle = '#2a1a22'; ctx.strokeText(s, x, y); ctx.fillStyle = o.fill || '#ffffff'; ctx.fillText(s, x, y); ctx.restore(); }
 // placa grafite inclinada, da família dos botões de pausa e som (preço, aviso, contagem): letra clara sobre ela passa de 10:1. O bege antigo não dava leitura (Hugo, 25/12)
 function pilulaD(x, y, w, h) { BTN_TX = false; if (C) { if (C.saldo === 'pilula' && C.pil) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, C.pilR ?? h/2); ctx.fillStyle = C.pil.f; ctx.fill(); if (C.pil.bc) { ctx.lineWidth = 2; ctx.strokeStyle = C.pil.bc; ctx.stroke(); } ctx.restore(); } return; } ctx.save(); placaT(x, y + 2.5, w, h); ctx.fillStyle = 'rgba(30,18,24,.22)'; ctx.fill(); ctx.restore(); ctx.save(); placaT(x, y, w, h); ctx.fillStyle = TEMA.placa; ctx.fill(); ctx.restore(); }
 function placaT(x, y, w, h, r = 6) { ctx.translate(x + w/2, y + h/2); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-x - w/2, -y - h/2); ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }   /* só o contorno, já inclinado: quem chama salva e restaura o ctx */
@@ -1915,7 +1908,8 @@ function iconeSombra(id, im, x, y, raio, sombra, pinta) { const t = ctx.getTrans
   const chave = [t.a, t.d, raio, (px - ix).toFixed(3), (py - iy).toFixed(3)].join(); let o = HUD_IC[id];
   if (!o || o.chave !== chave || o.im !== im) { const m = Math.ceil(raio*t.a) + 2*sombra.blur + 4, c = o ? o.c : document.createElement('canvas');
     c.width = c.height = 2*m + 1; o = HUD_IC[id] = { chave, im, c, m };
-    const keep = ctx; ctx = c.getContext('2d'); ctx.setTransform(t.a, 0, 0, t.d, m + px - ix, m + py - iy); comSombra(); pinta(0, 0); ctx = keep; }
+    const g = c.getContext('2d'); if (!g) { delete HUD_IC[id]; ctx.save(); comSombra(); pinta(x, y); ctx.restore(); return; }   // celular sem memória para mais uma tela: desenha direto
+    const keep = ctx; ctx = g; try { ctx.setTransform(t.a, 0, 0, t.d, m + px - ix, m + py - iy); comSombra(); pinta(0, 0); } finally { ctx = keep; } }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(o.c, ix - o.m, iy - o.m); ctx.restore(); }
 
 // ---- HUD da partida (Hugo, 24/12, versão B): vida e ouro sem fundo atrás, ícone solto com contorno escuro e sombra,
@@ -1923,7 +1917,7 @@ function iconeSombra(id, im, x, y, raio, sombra, pinta) { const t = ctx.getTrans
 // Tocar no ícone abre um balão curto com o que ele faz. Onda e recorde no canto de baixo à esquerda.
 function valorHud(ic, txt, x, y, o = {}) { const is = o.is || 38, sz = o.sz || 30, b = o.bump || 1, dx = o.dx || 0;   // devolve a largura (unidades do HUD)
   iconeSombra(ic, IM[ic], x + is/2, y, is*b*.75 + 2.6, { cor:'rgba(8,4,16,.6)', blur:5 }, (px, py) => iconFit(ic, px, py, is*b, 2.6));
-  dtxt(txt, x + is + 6 + dx, y, sz, { fill:o.fill }); ctx.font = `400 ${sz}px ${FD}`; return is + 6 + dx + ctx.measureText(txt).width + sz*.24; }
+  dtxt(txt, x + is + 6 + dx, y, sz*(o.cresce || 1), { fill:o.fill }); ctx.font = `400 ${sz}px ${FD}`; return is + 6 + dx + ctx.measureText(txt).width + sz*.24; }
 // os debuffs de agora: inverno e noite (verão e dia não mostram nada)
 function debuffs() { const f = FASE(), L = []; if (!f.est) return L;
   if (f.est === 'inverno') L.push({ k:'neve', titulo:'Inverno', sub:'Fogo mais fraco, gelo mais forte' });
@@ -1958,31 +1952,54 @@ function painelNovo() { const hb = 1 + .35*Math.sin(cl(S.heartBump/.4)*Math.PI),
     if (rc) w1 += gap + valorHud('ui_trofeu', String(rc), w1 + gap, L1, { is:34, fill:rcF });
     if (debuffIcons(19, 112, true)) h = 137;   /* floco e lua na altura dos poderes (2ª linha) */ }
   else { const wd = debuffIcons(19, 50, false); if (wd) h = 50 + wd; }   // tela deitada: debuffs em coluna embaixo da vida
-  PAINEL.w = Math.ceil(Math.max(w1, 50) + 4); PAINEL.h = h; ctx.restore();
+  PAINEL.w = Math.ceil(Math.max(w1, 50) + 4); PAINEL.h = h; premioOnda(BAR.on); ctx.restore();
   if (!BAR.on) { const B = ondaBaixo(); ctx.save(); ctx.translate(B.x, B.y); ctx.scale(hs, hs);   // canto de baixo à esquerda: onda e recorde
-    const w = valorHud('bandeira', onda, 0, B.col && rc ? -50 : 0, { is:34, sz:28, dx:-8 }); if (rc) valorHud('ui_trofeu', String(rc), B.col ? 0 : w + gap, 0, { is:34, sz:28, fill:rcF }); ctx.restore(); } }
+    const w = valorHud('bandeira', onda, 0, B.col && rc ? -50 : 0, { is:34, sz:28, cresce:ondaPulo(), dx:-8, fill: S.ondaBump > 0 ? '#ffd23f' : null }); if (rc) valorHud('ui_trofeu', String(rc), B.col ? 0 : w + gap, 0, { is:34, sz:28, fill:rcF }); ctx.restore(); } }
+// a onda começou: o número dela cresce e volta, em amarelo
+const ondaPulo = () => 1 + .4*Math.sin(cl((S.ondaBump || 0)/.7)*Math.PI);
+// fim de onda: "+95" sobe até o contador de ouro e, se o portão não apanhou, um selo pequeno embaixo (na tela em pé, ao lado)
+function premioOnda(faixa) { const p = S.premioFx; if (!p) return; const x = 46, y = (faixa ? 66 : 72) + 10*(1 - ease(cl(p.t/.5))), t = `+${p.v}`, L = [[t, 24, '#ffd23f', 24]]; if (p.perf) L.push(['Perfeita!', 20, '#7dff8a']);
+  ctx.save(); ctx.globalAlpha = Math.min(cl(p.t/.15), cl((PREMIO_T - p.t)/.4)); const W = L.map(([t, z, , m]) => { ctx.font = `400 ${z}px ${FD}`; return ctx.measureText(t).width + (m || 0); }), risca = (i, x, y) => { const [t, z, fill, m] = L[i]; if (m) imgC('moeda', x + 9, y, 20); dtxt(t, x + (m || 0), y, z, { fill, some:true }); };
+  if (faixa) { let q = x + 10; pilulaD(x, y - 15, W.reduce((a, w) => a + w + 10, 10), 30); L.forEach((_, i) => { risca(i, q, y); q += W[i] + 10; }); }
+  else { pilulaD(x, y - 16, Math.max(...W) + 20, L.length*27 + 4); L.forEach((_, i) => risca(i, x + 10, y + i*26)); }
+  ctx.restore(); }
+const PREMIO_T = 1.8;
 // onda e recorde no canto de baixo à esquerda: em linha; se a linha encostar na plataforma do canto, um em cima do outro
-function ondaBaixo() { const hs = HUD.s, m = 10*DPR/SC, x = SEG[0] + m, y = SEG[3] - m - 24*hs, [px, py] = SPOTS[2], lin = x + 140*hs < px - 50 - 4 || y - 24*hs > py + 26 + 4;
+function ondaBaixo() { const hs = HUD.s, m = 10*DPR/SC, y = SEG[3] - m - 24*hs; let x = SEG[0] + m;
+  const pe = habBtns().filter(b => !b.fora && b.y + b.r > y - 24*hs && b.x - b.r < x + 80*hs); if (pe.length) x = Math.max(...habBtns().map(b => b.x + b.r)) + 12*hs;   /* poderes no canto (sertão no celular pequeno): a onda vai para o lado deles */
+  const lin = !SPOTS.some(([px, py], i) => !ARMA_SPOT[i] && px + 54 > x && x + 140*hs > px - 54 && y - 24*hs < py + 30);
   return lin ? { x, y, col:false, box:[x, y - 24*hs, x + 140*hs, y + 24*hs] } : { x, y, col:true, box:[x, y - 74*hs, x + 80*hs, y + 24*hs] }; }
 // contagem da próxima onda: a placa com o tempo ao lado do botão das espadas; o ouro de quem chama antes fica na etiqueta do próprio botão, que é quem dá o ouro
-function contagemOnda(b, sec, k, p) { const hs = HUD.s, bon = chamarBonus(), rot = BAR.on ? 'Vem em' : `Onda ${S.wave + 1} em`, T1 = 23, T2 = 29, vao = 7, larg = (t, z) => { ctx.font = `400 ${z}px ${FD}`; return ctx.measureText(t).width; };
-  const lw = larg(rot, T1), nw = larg(`${sec}s`, T2), w = Math.ceil(lw + vao + larg('00s', T2) + 36), h = 46, cx = BAR.on ? b.x + b.r + (24 + w/2)*hs : b.x - b.r - (14 + w/2)*hs, x = -(lw + vao + nw)/2, y = -3;   /* w sempre com lugar para dois algarismos: a placa não muda de tamanho enquanto conta */
+// quem vem na próxima onda, para a contagem: o chefão primeiro, depois os mais numerosos (até 2). Na Neblina não se mostra
+function quemVem() { if (PROG.regra('neblina')) return []; const L = ondaGuardada(S.wave); if (L.quem) return L.quem; const n = {}; for (const x of L) { const k = x.kind === 'filhote' ? 'aranha' : x.kind; n[k] = (n[k] || 0) + 1; }
+  return L.quem = Object.entries(n).map(([k, q]) => ({ k, n:q })).sort((a, b) => !!KIND[b.k].chefe - !!KIND[a.k].chefe || b.n - a.n).slice(0, 2); }
+const quemLarg = Q => { ctx.font = `400 21px ${FD}`; return Q.reduce((a, q) => a + 38 + ctx.measureText(String(q.n)).width, (Q.length - 1)*6); };
+function quemPinta(Q, x, y) { for (const q of Q) { const n = String(q.n); ctx.beginPath(); ctx.arc(x + 17, y, 17, 0, 7); ctx.fillStyle = '#e9dcc0'; ctx.fill(); cabecinha(q.k, x + 17, y, 34, true); dtxt(n, x + 38, y + 1, 21); ctx.font = `400 21px ${FD}`; x += 44 + ctx.measureText(n).width; } }
+// retrato do Catálogo em tamanho de etiqueta, guardado já reduzido (reduzir o grande a cada quadro pesa). Faz um por quadro, para não travar
+const CABECAS = {}; let cabecaT = 0;
+function cabecinha(kind, cx, cy, s, rosto) { const m = ctx.getTransform(), px = Math.round(s*Math.hypot(m.a, m.b)), id = kind + px + (rosto ? 'r' : ''); let c = CABECAS[id];
+  if (!c) { if (cabecaT === UI.t) return false; cabecaT = UI.t; const P = bestRetrato(kind); if (!P) return false; const f = P.fit || { x:0, y:0, w:P.c.width, h:P.c.height }, alto = rosto && kind !== 'mula' && f.h > f.w*1.15, q = px/(alto ? f.h*.62 : Math.max(f.w, f.h));   /* rosto: quem é alto aparece da cintura para cima, dentro do disco (a mula não tem cabeça: vai inteira) */
+    c = CABECAS[id] = document.createElement('canvas'); c.width = c.height = px + 4; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; if (rosto) { g.arc(px/2 + 2, px/2 + 2, px/2, 0, 7); g.clip(); } g.drawImage(P.c, px/2 + 2 - (f.x + f.w/2)*q, alto ? 4 - f.y*q : px/2 + 2 - (f.y + f.h/2)*q, P.c.width*q, P.c.height*q); }
+  const w = s*c.width/px; ctx.drawImage(c, cx - w/2, cy - w/2, w, w); return true; }
+function contagemOnda(b, sec, k, p) { const hs = HUD.s, bon = chamarBonus(), rot = BAR.on ? 'Vem em' : `Onda ${S.wave + 1} em`, T1 = 23, T2 = 29, larg = (t, z) => { ctx.font = `400 ${z}px ${FD}`; return ctx.measureText(t).width; };
+  const quem = BAR.on ? [] : quemVem(), vao = quem.length ? 14 : 7, lw = quem.length ? quemLarg(quem) + 2 : larg(rot, T1), nw = larg(`${sec}s`, T2), w = Math.ceil(lw + vao + larg('00s', T2) + (quem.length ? 24 : 36)), h = 46, cx = BAR.on ? b.x + b.r + (24 + w/2)*hs : b.x - b.r - (14 + w/2)*hs, x = -(lw + vao + nw)/2, y = -3;   /* w sempre com lugar para dois algarismos: a placa não muda de tamanho enquanto conta. Com a tela deitada, quem vem entra no lugar do texto */
   ctx.save(); ctx.translate(cx, b.y); ctx.scale(hs, hs); pilulaD(-w/2, -h/2, w, h);
   ctx.save(); placaT(-w/2, -h/2, w, h); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-w/2, h/2 - 6, w, 6); ctx.fillStyle = '#ffd23f'; ctx.fillRect(-w/2, h/2 - 6, w*k, 6); ctx.restore();   /* o tempo que falta, no pé da placa */
-  dtxt(rot, x, y, T1); dtxt(`${sec}s`, x + lw + vao, y, T2); ctx.restore();
+  if (quem.length) { quemPinta(quem, x, y); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + lw + 6, y - 11, 2, 22); } else dtxt(rot, x, y, T1); dtxt(`${sec}s`, x + lw + vao, y, T2); ctx.restore();
   if (bon > 0) { const s = `+${bon}`, W = Math.ceil(larg(s, 22) + 28 + 24), Y = -b.r/hs - 10; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(p*hs, p*hs); pilulaD(-W/2, Y - 15, W, 30); imgC('moeda', -W/2 + 24, Y, 24); dtxt(s, -W/2 + 39, Y, 22, { fill:'#ffd23f' }); ctx.restore(); } }
 function drawHUD() { if ((S.end && S.end.t >= 0) || S.mode === 'chance') return;   /* placar do fim: vida, ouro e botões somem, para o título ficar limpo */
   ctx.save(); ctx.setTransform(WT); const FF = sz => `400 ${sz}px ${FD}`;
   if (BAR.on) { woodBar(VR[1], BAR.top, true); woodBar(BAR.bot, VR[3], false);
     const b = BTN.wave, waiting = S.mode === 'build', info = waveInfo();
     if (info && waiting) {   // o texto cabe entre a borda e o botão: diminui até o mínimo de 12 px e, se ainda não couber, vai em duas linhas
-      const x = b.x - b.r - 28*HUD.s, maxW = x - VR[0] - 12, min = 12.5*DPR/SC, base = 28*HUD.s, fit = (t, sz) => { ctx.font = FF(sz); return Math.max(min, Math.min(sz, sz*maxW/(ctx.measureText(t).width + sz*.24))); };
+      const x = b.x - b.r - 28*HUD.s, maxW = x - VR[0] - 12, quem = quemVem(), min = 12.5*DPR/SC, base = 28*HUD.s, fit = (t, sz) => { ctx.font = FF(sz); return Math.max(min, Math.min(sz, sz*maxW/(ctx.measureText(t).width + sz*.24))); };
       const one = fit(info, base); ctx.font = FF(one);
-      if (ctx.measureText(info).width + one*.24 <= maxW) dtxt(info, x, b.y, one, { align:'right' });
+      if (quem.length) { const hs = HUD.s; ctx.save(); ctx.translate(x, b.y); ctx.scale(hs, hs); const wq = quemLarg(quem), t = `Onda ${S.wave + 1}`; ctx.font = FF(23); const w = Math.max(wq, ctx.measureText(t).width); pilulaD(-w - 12, -38, w + 24, 76); dtxt(t, 0, -21, 23, { align:'right', fill:'#ffd23f' }); quemPinta(quem, -wq, 13); ctx.restore(); }   /* quem vem, igual à tela deitada */
+      else if (ctx.measureText(info).width + one*.24 <= maxW) dtxt(info, x, b.y, one, { align:'right' });
       else { const l1 = info.slice(0, info.indexOf(':') + 1); let l2 = info.slice(info.indexOf(':') + 2), sz = Math.min(fit(l1, base*.85), fit(l2, base*.85));
         ctx.font = FF(sz); if (ctx.measureText(l2).width > maxW) { l2 = `${ondaGuardada(S.wave).length} inimigos`; sz = Math.min(fit(l1, base*.85), fit(l2, base*.85)); }
         dtxt(l1, x, b.y - sz*.62, sz, { align:'right', fill:'#ffd23f' }); dtxt(l2, x, b.y + sz*.62, sz, { align:'right' }); } }
-    else if (info) dtxt(info, b.x, b.y, 28*HUD.s, { align:'center' }); }
+    else if (info) dtxt(info, b.x, b.y, 28*HUD.s*(1 + (ondaPulo() - 1)*.5), { align:'center', fill: S.ondaBump > 0 ? '#ffd23f' : null }); }
   painelNovo();
   // pausa, velocidade e som: botões quadrados 3D
   hudBtn(BTN.pause, BT.cinza); pauseIcon(); ctx.restore();
@@ -1994,7 +2011,6 @@ function drawHUD() { if ((S.end && S.end.t >= 0) || S.mode === 'chance') return;
     contagemOnda(b, sec, cl(S.next/tot), p); }
   drawChefeBar();
   drawHab();
-  missaoAviso();
   ctx.restore();
 }
 
@@ -2014,31 +2030,13 @@ function artMissao(m, cx, cy, s, semDisco) { const ret = m.mon && bestRetrato(m.
   if (!semDisco) { ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, s*.68, 0, 7); ctx.fillStyle = 'rgba(233,220,192,.30)'; ctx.fill(); ctx.restore(); }   /* disco claro: arte escura (aranha) não some no cartão escuro */
   if (ret && ret.c) { const c = ret.c, f = ret.fit || { x:0, y:0, w:c.width, h:c.height }, q = s*1.2/Math.max(f.w, f.h);   /* o retrato tem folga em volta: um pouco maior que o ícone */
     ctx.save(); ctx.shadowColor = 'rgba(255,236,200,.95)'; ctx.shadowBlur = Math.max(3, s*.07); for (let j = 0; j < 2; j++) ctx.drawImage(c, cx - (f.x + f.w/2)*q, cy - (f.y + f.h/2)*q, c.width*q, c.height*q); ctx.restore();   /* contorno claro: monstro escuro (aranha) lê no fundo escuro */
-    if (m.ic && IM[m.ic]) iconFit(m.ic, cx + s*.42, cy + s*.3, s*.5); return; }
+    if (m.ic && IM[m.ic]) iconFit(m.ic, cx + s*.34, cy + s*.3, s*.46); return; }
   if (!m.ic) return;   /* retrato do chefão ainda carregando (chega depois no celular): não desenha nada */
   if (m.ic === 'lua') { ctx.save(); ctx.translate(cx, cy); icLua(s); ctx.restore(); return; }
   if (m.ic === 'estrelas3') { const r = s*.23; ctx.save(); { const o = Math.max(1, s*.022)*DPR, c = '#2a1a10'; ctx.filter = `drop-shadow(${o}px 0 0 ${c}) drop-shadow(${-o}px 0 0 ${c}) drop-shadow(0 ${o}px 0 ${c}) drop-shadow(0 ${-o}px 0 ${c})`; }   /* contorno escuro, como o pergaminho e as espadas */
     star(cx - s*.29, cy + s*.13, r); star(cx + s*.29, cy + s*.13, r); star(cx, cy - s*.11, r*1.3); ctx.restore(); return; }   /* leque bem arqueado, ~80% do disco */   /* missões de estrelas das fases: 3 em leque, como a nota da fase (a estrela única é a do XP) */
   if (!IM[m.ic]) { if (typeof icUI === 'function') icUI(m.ic, cx, cy, s); return; }   /* relógio: ícone da interface, não do HUD */
   iconFit(m.ic, cx, cy, s*({ ic_fogo:.82, ic_raio:.9 }[m.ic] || 1)); }
-// missão completa: um cartão na zona dos avisos, com o prêmio (não pausa o jogo). A chamada em drawHUD não desenha nada:
-// quem desenha é drawBanner, quando a missão chega na vez dela na fila.
-function missaoAviso(z) { const a = S.banner; if (!z || !a || a.tipo !== 'missao') return;
-  const m = a.m, hs = HUD.s, ent = ease(cl(a.t/.3)), sai = cl((a.t - (a.dur - .4))/.4), h = 108;
-  const fw = (x, y) => WT.inverse().transformPoint(UT.transformPoint(new DOMPoint(x, y))), p0 = fw(z.cx - z.w/2, z.y), p1 = fw(z.cx + z.w/2, z.y);
-  ctx.save(); ctx.setTransform(WT); const w = (p1.x - p0.x)/hs, cx = (p0.x + p1.x)/2, cy = p0.y + (h/2)*hs;   /* mesma largura e mesmo eixo dos outros cartões da zona */
-  const c0 = WT.transformPoint(new DOMPoint(cx - w/2*hs, p0.y)), c1 = WT.transformPoint(new DOMPoint(cx + w/2*hs, p0.y + h*hs)); a.caixa = [c0.x, c0.y, c1.x, c1.y];
-  ctx.translate(cx, cy - (1 - ent)*30*hs); ctx.scale(hs, hs); ctx.globalAlpha = (1 - sai)*cl(a.t/.15);
-  ctx.save(); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.beginPath(); ctx.roundRect(-w/2, -h/2, w, h, 8); ctx.fillStyle = 'rgba(24,22,28,.94)'; ctx.fill();
-  ctx.restore();
-  artMissao(m, -w/2 + 52, 4, 64, true); const tx = -w/2 + 104, tw = w/2 - 16 - tx;
-  dtxt('Missão completa!', tx, -h/2 + 22, 22, { fill:'#7dff8a' });
-  ctx.save(); let fz = 24; ctx.font = `700 ${fz}px ${FT}`; while (fz > 22 && ctx.measureText(m.txt).width > tw) ctx.font = `700 ${--fz}px ${FT}`;
-  let t = m.txt; while (ctx.measureText(t + '…').width > tw && t.length > 4) t = t.slice(0, -1); if (t !== m.txt) t = t.trimEnd() + '…';
-  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(t, tx, -2); ctx.restore();
-  ess(tx + 12, h/2 - 24, 13); dtxt(String(m.premio), tx + 30, h/2 - 24, 24);
-  if (m.xp) { xpMarca(tx + 106, h/2 - 24); dtxt(String(m.xp), tx + 126, h/2 - 24, 24); } else if (m.dm) { gem(tx + 100, h/2 - 24, 12); dtxt(String(m.dm), tx + 116, h/2 - 24, 24); }
-  ctx.restore(); }
 // ---- habilidades: desenho ----
 // ícones desenhados no próprio canvas (sem imagem nova), em unidades de um botão de raio 30
 const HAB_ICONE = { raio:'ic_raio', meteoro:'ic_meteoro', tempo:'ic_tempo', escudo:'ic_escudo', terremoto:'ic_terremoto', vendaval:'ic_vendaval', bencao:'ic_bencao' };   // ícones pintados (Gemini), mesma família dos ic_* das torres
@@ -2215,6 +2213,7 @@ function drawMenu() { // menu em cima da plataforma escolhida: escolher o tipo d
     [ex, ey] = t.type === 'oleo' ? POCA : [x, y]; ctx.beginPath(); ctx.ellipse(ex, ey, R, R/(t.type === 'oleo' ? 2.4 : 1.15), 0, 0, 7); ctx.fillStyle = `rgba(${c},.13)`; ctx.fill(); ctx.setLineDash([10, 8]); ctx.strokeStyle = `rgba(${c},.85)`; ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]); }
   if (ALTO.has(i)) { const L = menuBtns(i), b = L[0], baixo = y + 66*HUD.s, dz = b.y < y && L.find(m => m.destroi && m.y > y + 20*HUD.s), lado = dz && (dz.x < (VR[0] + VR[2])/2 ? 1 : -1), px = dz ? dz.x + lado*(34 + 14 + 122)*HUD.s : x, lo = Math.max(...L.map(m => m.y)), hi = Math.min(...L.map(m => m.y)), ty = dz ? dz.y : lo > y + 20*HUD.s ? (lo + 88*HUD.s <= VR[3] - 18*HUD.s ? lo + 88*HUD.s : hi - 80*HUD.s) : b.y < y ? (baixo <= VR[3] - 24*HUD.s ? baixo : b.y - 112*HUD.s) : b.y + 82*HUD.s;   /* menu com duas fileiras: a pílula vai abaixo dos preços (ou acima de tudo) */   /* com destruir embaixo da torre, a pílula fica ao lado dele, do lado do meio da tela */   // colina: avisa o bônus embaixo da plataforma (em cima fica a barra de vida da torre)
     let pc = Math.max(VR[0] + 134*HUD.s, Math.min(VR[2] - 134*HUD.s, px)); if (ty - 30*HUD.s < HUD.y + (108 + 12)*HUD.s && pc - 122*HUD.s < HUD.x + (206 + 18)*HUD.s) pc = HUD.x + (206 + 18 + 122)*HUD.s;   /* a pílula não encosta no painel do canto */
+    if (!BAR.on) { const B = ondaBaixo(), dir = B.x + (B.col ? 90 : 150)*HUD.s; if (ty + 24*HUD.s > B.y - (B.col ? 74 : 24)*HUD.s && pc - 122*HUD.s < dir) pc = dir + 130*HUD.s; }   /* nem na bandeira e no troféu do canto de baixo */
     ctx.save(); ctx.translate(pc, ty); ctx.scale(HUD.s, HUD.s); pilulaD(-122, -16, 244, 32); dtxt('Colina: +25% de alcance', 0, 0, 20, { align:'center', fill:'#c8f59a' }); ctx.restore(); }
   for (const m0 of menuBtns(i)) drawMenuBtn(m0);
   ctx.restore();
@@ -2234,7 +2233,9 @@ function drawMenuBtn(m0) { const vida = m0.build && !TT[m0.build].arma && PROG.r
   circ3d(0, 0, br, m0.cost == null || ok ? BT.madeira : BT.ardosia);   // sem ouro: ardósia apagada (nunca transparente)
   if (m0.build || runa || m0.n5 || m0.vira) { const c = runa || (m0.n5 ? '#ff8a3a' : m0.vira ? '#ffd23f' : LOOK[m0.build].cor || '#ffd23f');   /* os dois caminhos com o mesmo aro */   /* vira: caminho do arqueiro (balista ou bando), com nome em cima */ ctx.beginPath(); ctx.arc(0, -1, br - 5, 0, 7); ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.stroke();   // cor e nome do tipo, da runa ou do nível 5
     nome(m0.build ? TT[m0.build].nome : m0.nome, m0.build ? 22 : 20, { align:'center' });   /* nome em branco: colorido sumia na grama (Hugo, 25/12) */ }
-  if (runa) { dtxt(m0.runa, 0, 1, 46, { align:'center', fill:runa }); }
+  const rim = runa && RUNA_IM(m0.tipo, m0.runa);
+  if (rim) { const q = br*1.2/Math.max(rim.width, rim.height); if (!ok) ctx.filter = 'saturate(.35) brightness(.85)'; desIcone(rim, -rim.width*q/2, -1 - rim.height*q/2, rim.width*q, rim.height*q); ctx.filter = 'none'; }
+  else if (runa) { dtxt(m0.runa, 0, 1, 46, { align:'center', fill:runa }); }   /* torre que ainda não tem o ícone do caminho: letra (pedidos em frentes/icones/PEDIDOS.md) */
   else if (m0.img) { if (!(m0.cost == null || ok)) ctx.filter = 'saturate(.35) brightness(.85)'; iconFit(m0.img, 0, -1, m0.clear ? 40 : br*(MP.sertao && /^ic_(panela|frigideira|pilao|estilingue|oleo|def)/.test(m0.img) ? 1.75 : 1.2), m0.clear ? 2.2 : 0); ctx.filter = 'none'; }
   if (m0.clear) nome('Limpar', 22, { align:'center' });
   if (m0.up || m0.fix || m0.reforco) nome(m0.fix ? 'Consertar' : m0.reforco ? 'Reforçar' : 'Melhorar', 22, { align:'center', fill: m0.cost == null || ok ? '#8ef05a' : '#ffffff' });   /* verde só quando dá */
@@ -2295,7 +2296,7 @@ function torreBtns(t, x, uy, n, ty) { const hs = HUD.s, cx = v => Math.max(VR[0]
     const viz = (px, py) => Math.min(1e9, ...S.towers.filter(o => o && o !== t && o.spot != null).map(o => Math.hypot(SPOTS[o.spot][0] - px, SPOTS[o.spot][1] - 40*hs - py)));   // distância da torre vizinha mais perto
     const cand = [vy, uy < ty ? ty + 100*hs : ty - 150*hs].filter(v => v - 62*hs >= VR[1] && v + 48*hs <= VR[3] && !naOnda({ x:c, y:v, r:34*hs }) && !(c - 34*hs < HUD.x + PAINEL.w*hs && v - 62*hs < HUD.y + PAINEL.h*hs)), dy = cand.length ? cand.reduce((a, b) => viz(c, b) > viz(c, a) ? b : a) : uy, dx2 = cand.length ? c : c + 194*hs <= VR[2] - 62*hs ? c + 194*hs : c - 194*hs;   // sem lugar em cima nem embaixo: ao lado do B (ou do A)   // destruir em cima ou embaixo: onde fica mais longe das torres vizinhas
     const canto = x > VR[2] - 140*hs ? -1 : x < VR[0] + 140*hs ? 1 : 0, xa = canto < 0 ? x - 208*hs : canto > 0 ? x + 84*hs : c - 70*hs, xb = canto < 0 ? x - 84*hs : canto > 0 ? x + 208*hs : c + 70*hs;   /* na borda, A e B ficam do lado de dentro, sem cobrir a torre */
-    return [{ x:xa, y:uy, r:34*hs, runa:'A', nome:RUNA[t.type].A.nome, img:ICONE[t.type], cost:precoT(RUNA_CUSTO[t.type]) }, { x:xb, y:uy, r:34*hs, runa:'B', nome:RUNA[t.type].B.nome, img:ICONE[t.type], cost:precoT(RUNA_CUSTO[t.type]) },
+    return [{ x:xa, y:uy, r:34*hs, runa:'A', tipo:t.type, nome:RUNA[t.type].A.nome, img:ICONE[t.type], cost:precoT(RUNA_CUSTO[t.type]) }, { x:xb, y:uy, r:34*hs, runa:'B', tipo:t.type, nome:RUNA[t.type].B.nome, img:ICONE[t.type], cost:precoT(RUNA_CUSTO[t.type]) },
             { ...destroi, x:dx2, y:dy }]; }
   if (t.runa && !t.n5 && maxLvl() >= 5) return [{ x: ux, y: uy, r:38*hs, n5:true, nome:'Nível 5', img:ICONE[t.type], cost:precoT(NIVEL5.custo(t.type)) }, destroi];
   const pode = n < Math.min(3, maxLvl()), vias = n === 1 && CAMINHO[t.type] ? CAMINHO[t.type].filter(k => lojaLv(k) || S.lvlTeste) : [];
@@ -2637,7 +2638,7 @@ function drawSaguao(b) { const t = UI.t, zoom = 1.03 + .02*Math.sin(t*.35), Q = 
 const MB = { aba:'T', troca:null, compra:null, msg:null, pulo:null };
 const MBD = {   /* nome curto, frase do cartão, degradê do centro para a borda */
   mago:['Atirador', 'Acerta monstro voador', '#c9a2ff', '#6a38d6'], fogo:['Fogo', 'Queima o grupo todo', '#ffb03a', '#d8361a'], gelo:['Gelo', 'Deixa todos lentos', '#a5f0ff', '#1f8fc4'],
-  mira:['Mira', 'Tiro forte de longe', '#c2ea6a', '#4a8a26'], alqui:['Raizeira', 'Veneno fura armadura', '#ff9be8', '#a32aa8'], druida:['Pajé', 'Prende com raízes', '#ffdf6b', '#b8741a'],
+  mira:['Arqueira', 'Tiro forte de longe', '#c2ea6a', '#4a8a26'], alqui:['Raizeira', 'Veneno fura armadura', '#ff9be8', '#a32aa8'], druida:['Pajé', 'Prende com raízes', '#ffdf6b', '#b8741a'],
   raio:['Corisco', 'Salta de um para outro', '#ffe96b', '#d98a10'], meteoro:['Foguetório', 'Rojões do céu', '#ff9a4a', '#b8281c'], tempo:['Uirapuru', 'Todos param', '#f2cf9a', '#96592c'], escudo:['Escudo', 'Protege as torres', '#ff8f8f', '#a81f3c'],
   terremoto:['Cobra Grande', 'Prende no chão', '#e8b48a', '#7a4630'], vendaval:['Redemoinho', 'Sopra todos para trás', '#b5f5ec', '#1f8f94'], bencao:['Fita do Bonfim', 'Mais ouro por monstro', '#d6f07a', '#3f8a3a'] };
 const VL = { mago:'Tiro certeiro, que alcança até monstro voador', fogo:'A bola de fogo explode e queima o grupo todo', gelo:'O frio deixa os monstros bem mais lentos', mira:'Um tiro forte, que acerta de muito longe', alqui:'O veneno passa por qualquer armadura', druida:'As raízes seguram os monstros no lugar', raio:'O corisco cai num monstro e salta para os outros', meteoro:'Três rojões caem onde você tocar', tempo:'O canto para todos os monstros por 4 segundos', escudo:'Protege as torres e o portão dos ataques', terremoto:'A cobra treme o chão e segura os monstros', vendaval:'O vento sopra os monstros para trás', bencao:'Por um tempo, cada monstro dá mais ouro' };   /* a frase inteira, no rodapé da compra */
@@ -2763,13 +2764,13 @@ function drawMissoes(b) { topo(b, 'Missões');
     painel(r); torto(r, () => { const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); g.addColorStop(0, 'rgba(255,210,63,.20)'); g.addColorStop(.6, 'rgba(255,210,63,0)'); ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 6); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,210,63,.75)'; ctx.stroke(); ctx.restore(); });
     dlabel('Semanal', naPlaca(r, p, r.y + 14, ws - 2*p, 34), 30, { fill:'#ffd23f', box:b }); dlabel(m.pega ? 'Nova no domingo' : m.n >= m.max ? 'Pronta!' : 'Acaba domingo', naPlaca(r, p, r.y + 50, ws - 2*p, 26), 22, { fill:'#dfe2e8', box:b });
     const br = naPlaca(r, p, r.y + h - p - 60, ws - 2*p, 60), py = br.y - SP.sm - 16, by = py - 46, ty = by - SP.sm - 3*26, s = Math.max(48, Math.min(88, ty - r.y - 88));
-    const NS = lines(m.txt, 22, ws - 2*p, 700).slice(0, 3), folga = (3 - NS.length)*13, ay = r.y + 80 + (ty - r.y - 80)/2 + folga;   /* nome curto: arte e nome descem juntos, sem buraco antes da barra */
+    const NS = semViuva(lines(m.txt, 22, ws - 2*p, 700)).slice(0, 3), folga = (3 - NS.length)*13, ay = r.y + 80 + (ty - r.y - 80)/2 + folga;   /* nome curto: arte e nome descem juntos, sem buraco antes da barra */
     arteMissaoTela(m, iS, cx(ay), ay, s, b);
     NS.forEach((t, j) => label(t, naPlaca(r, p, ty + folga + j*26, ws - 2*p, 26), 22, { weight:700, box:b }));
     barraMissao(cx(by) - 90, by, 112, m, b, k);
     const it = [['e', m.premio], ['d', m.dm], ['p', 1]].filter(q => q[1]); ctx.save(); ctx.font = `400 22px ${FD}`; const lg = it.map(q => 32 + ctx.measureText(String(q[1])).width); ctx.restore();
     let x = cx(py) - (lg.reduce((a, c) => a + c, 0) + (it.length - 1)*SP.xs)/2;
-    it.forEach(([t, v], j) => { if (t === 'e') ess(x + 11, py, 12); else if (t === 'd') gem(x + 11, py, 11); else icUI('presente', x + 11, py, 28); dlabel(String(v), R(x + 25, py - 16, lg[j] - 25, 32), 22, { align:'left', box:b }); x += lg[j] + SP.xs; });
+    it.forEach(([t, v], j) => { if (t === 'e') ess(x + 11, py, 12); else if (t === 'd') gem(x + 11, py, 11); else icUI('presente', x + 11, py, 24); dlabel(String(v), R(x + 25, py - 16, lg[j] - 25, 32), 22, { align:'left', box:b }); x += lg[j] + SP.xs; });
     receberMissao(m, iS, br, b, 'semana', [r.x + ws/2, py]); });
   const inc = y => ws ? segue(R(x0, top, ws, h), y) : 0;
   dlabel('Diárias', R(lx + SP.md + inc(top + 15), top, 200, 30), 30, { align:'left', box:b });
@@ -2780,7 +2781,7 @@ function drawMissoes(b) { topo(b, 'Missões');
     const TL = lines(m.txt, 22, tw, 700).slice(0, 2), alt = TL.length*26 + 22, y0 = cy - alt/2;
     TL.forEach((t, j) => label(t, naPlaca(r, tx, y0 + j*26, tw, 26), 22, { weight:700, align:'left', box:b }));
     { const yb = y0 + TL.length*26 + 8, q = naPlaca(r, tx, yb, 150, 12); barraMissao(q.x, yb, 150, m, b, k); }
-    { const px = r.x + lw - 262 + segue(r, cy); ctx.save(); if (m.pega) ctx.globalAlpha *= .45; ess(px, cy - 18, 13); dlabel(String(m.premio), R(px + 20, cy - 34, 52, 32), 24, { align:'left', box:b }); xpMarca(px, cy + 18, b); dlabel(String(m.xp), R(px + 20, cy + 2, 52, 32), 24, { align:'left', box:b }); ctx.restore(); }
+    { const px = r.x + lw - 250 + segue(r, cy); ctx.save(); if (m.pega) ctx.globalAlpha *= .45; ess(px, cy - 18, 13); dlabel(String(m.premio), R(px + 20, cy - 34, 52, 32), 24, { align:'left', box:b }); xpMarca(px, cy + 18, b); dlabel(String(m.xp), R(px + 20, cy + 2, 52, 32), 24, { align:'left', box:b }); ctx.restore(); }
     receberMissao(m, i, naPlaca(r, lw - SP.lg - 144, cy - 30, 144, 60), b, 'missao', [r.x + lw - 232, cy]);
     if (troca && !m.pega && m.n < m.max) { const q = R(r.x + lw + SP.sm + segue(r, cy), cy - 30, 60, 60), f = btn3d(q, BT.troca, () => { if (PROG.trocar(i)) SFX.play('toque'); }, { box:b, group:'troca', label:'botão trocar' });
       for (const a of [0, Math.PI]) { ctx.save(); ctx.translate(f.x + f.w/2, f.y + f.h/2); ctx.rotate(a); icUI('voltar', 0, -10, 28); ctx.restore(); } reg('img', R(f.x + 10, f.y + 6, f.w - 20, f.h - 12), { box:q, label:'setas de troca', parent:true }); } }); });
@@ -2902,7 +2903,7 @@ function drawScreen() {
   let panel;
   if (UI.screen === 'howto') {
     const tips = [['ic_fogo', 'Atirador acerta forte. Fogo queima vários.'],
-                  ['ic_gelo', 'Gelo deixa lento. Mira acerta longe.'],
+                  ['ic_gelo', 'Gelo deixa lento. Arqueira acerta longe.'],
                   ['up', 'Toque na torre: melhorar ou destruir.'],
                   ['coracao', 'As ondas não param. Defenda a vila!'],
                   ['essencia', 'Boas jogadas dão essência.']];
@@ -3039,14 +3040,14 @@ const BT = { troca:['#4a9fe0', '#3581bd', '#1f5482'], verde:['#22913d', '#177532
   amarelo:['#ffe75c', '#ffb61f', '#d9780a'], madeira:['#d9a066', '#a8692f', '#6e4220'], cinza:['#4b4753', '#3d3944', '#29262e'] };   /* cinza escuro dos painéis: botão sem ação, 'Pego' e utilidade; cor só com significado */
 // ícone do item, solto e grande, com sombra no chão e brilho atrás
 const ICK = { ic_balista:1.22, lanca:1.15 };   /* desenho largo e fino: cresce para ter a mesma massa dos outros */
-function iconeItem(it, x, y, s, semSombra) { ctx.save();
+function iconeItem(it, x, y, s, semSombra, nv = lojaLv(it.id)) { ctx.save();
   const k = ICK[it.ic] || .92, bb = it.ic === 'raio' || it.ic === 'moedas' ? .44 : (([, , bw, bh]) => k*bh/Math.max(bw, bh)/2)(bboxOf(it.ic));   /* base do desenho: a sombra encosta nela */
   const gl = ctx.createRadialGradient(x, y, 0, x, y, s*.75); gl.addColorStop(0, `rgba(255,255,255,${it.ic === 'raio' ? .8 : .5})`); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, s*.75, 0, 7); ctx.fill();
   if (!semSombra) { ctx.fillStyle = 'rgba(20,10,40,.35)'; ctx.beginPath(); ctx.ellipse(x, y + s*(bb - .02), s*.36, s*.09, 0, 0, 7); ctx.fill(); }   /* com barra de nível embaixo não há sombra: as duas se misturavam */
   if (it.ic === 'raio') { nuvem(x, y - s*.16, s*.3); raioIcon(x + 2, y + s*.13, s*.26); }
   else if (it.ic === 'moedas') { iconFit('moeda', x - s*.16, y + s*.09, s*.7); iconFit('moeda', x + s*.16, y - s*.09, s*.7); }
-  else { if (it.ic === 'torre') ctx.filter = 'saturate(1.5) contrast(1.15)'; iconFit(it.ic, x, y, s*k); ctx.filter = 'none'; }
-  if (it.selo) selo(it.selo, x + s*.3, y + s*.3, s*.15);
+  else iconFit(it.ic, x, y, s*k);
+  if (it.selo) selo(it.selo(nv), x + s*.3, y + s*.3, s*.15);
   ctx.restore(); }
 // quebra em até 2 linhas equilibradas (sem palavra sozinha na segunda linha)
 function linhas2(s, size, w) { let L = lines(s, size, w, 800); if (L.length !== 2) return L.slice(0, 2);
@@ -3105,8 +3106,10 @@ function feito(br, t) { const f = btn3d(br, BT.roxo); ctx.save(); ctx.lineCap = 
 const moeda = (m, x, y, r) => m === 'es' ? ess(x, y, r) : gem(x, y, r);
 function ess(x, y, r) { iconFit('essencia', x, y, r*2.3); }
 const irDiamantes = () => { SFX.play('toque'); UI.aba = 'diamantes'; UI.modal = null; if (UI.screen !== 'loja') go('loja'); else UI.lojaAlvo = LOJA_SEC.diamantes; };
-function valorBtn(f, m, n, ok) { ctx.font = `400 34px ${FD}`; const t = String(milhar(n)), is = 30, tw = ctx.measureText(t).width + 34*.24, w = Math.min(f.w - 12, is + 4 + tw), x0 = f.x + (f.w - w)/2, xi = x0; ctx.save(); if (!ok) { ctx.globalAlpha = .75; ctx.filter = 'saturate(.35) brightness(1.5)'; } moeda(m, xi + is/2, f.y + f.h/2, is/2); ctx.restore();
-  dlabel(t, R(xi + is + 4, f.y, x0 + w - xi - is - 4, f.h), 34, { fill: ok ? '#ffffff' : '#c3cad6', box:f, parent:true }); }
+function valorBtn(f, m, n, ok) { const sz = 30, vao = 5, es = m === 'es', t = String(milhar(n)); ctx.font = `400 ${sz}px ${FD}`; const tw = ctx.measureText(t).width*(C ? C.k : 1) + sz*.16;   /* a loja encolhe a letra (C.k): sem isso o conjunto saía do centro */
+  const kw = es ? .94 : 1.1, is = Math.max(22, Math.min(30, (f.w - 12 - vao - tw)/kw)), iw = is*kw, xi = f.x + (f.w - iw - vao - tw)/2;   /* a chama é estreita: um pouco maior, para pesar igual ao diamante */
+  ctx.save(); if (!ok) { ctx.globalAlpha = .75; ctx.filter = 'saturate(.35) brightness(1.5)'; } moeda(m, xi + iw/2, f.y + f.h/2, is/2*(es ? 1.12 : 1)); ctx.restore();
+  dlabel(t, R(xi + iw + vao, f.y, tw, f.h), sz, { fill: ok ? '#ffffff' : '#c3cad6', box:f, parent:true }); }
 // o botão do "sim" mostra tudo o que vai sair: os diamantes e, para completar o preço, a essência que o jogador tem
 function simBtn(f, e, d) { const is = 26, p = e ? [['es'], [milhar(e)], [`+ ${d}`], ['dm']] : [['Sim'], [String(d)], ['dm']];
   ctx.font = `400 30px ${FD}`; const larg = ([v]) => v === 'es' || v === 'dm' ? is : ctx.measureText(v).width + 30*.24, W = p.reduce((a, q) => a + larg(q), 0) + 4*(p.length - 1), k = Math.min(1, (f.w - 12)/W);
@@ -3116,8 +3119,8 @@ function precoDuplo(br, p, fn, o) { const a = UI.armado, agora = performance.now
     const nw = (br.w - SP.xs)*.32, nao = btn3d(R(br.x, br.y, nw, br.h), BT.madeira, () => { UI.armado = null; SFX.play('toque'); }, { ...o, label:`${o.label} (não)` }); dlabel('Não', R(nao.x + 2, nao.y, nao.w - 4, nao.h), 28, { box:nao, parent:true });
     const f = btn3d(R(br.x + nw + SP.xs, br.y, br.w - nw - SP.xs, br.h), BT.verde, () => { if (performance.now() - a.t < 350) return; UI.armado = null; fn(a.m); }, { ...o, label:`${o.label} (sim)` });   /* um toque duplo sem querer não gasta */
     simBtn(f, a.m === 'mix' ? essencia() : 0, n); return; }
-  const w = (br.w - SP.xs)/2;
-  ['es', 'dm'].forEach((m, i) => { const ok = pode(m, p), r = R(br.x + i*(w + SP.xs), br.y, w, br.h), arma = k => () => { UI.armado = { k:o.chave, m:k, t:performance.now() }; SFX.play('toque'); };
+  const we = (br.w - SP.xs)*(p >= 1000 ? .54 : .5), wd = br.w - SP.xs - we;   /* preço de 4 dígitos: o botão da essência fica mais largo, sem encolher a chama */
+  ['es', 'dm'].forEach((m, i) => { const ok = pode(m, p), r = R(br.x + i*(we + SP.xs), br.y, i ? wd : we, br.h), arma = k => () => { UI.armado = { k:o.chave, m:k, t:performance.now() }; SFX.play('toque'); };
     const toque = m === 'es' ? (ok ? () => fn('es') : pode('mix', p) ? arma('mix') : o.falta || (() => SFX.play('nega'))) : (ok ? arma('dm') : irDiamantes);
     const f = btn3d(r, ok ? BT.verde : BT.ardosia, toque, { ...o, label:`${o.label} ${m === 'es' ? '(essência)' : '(diamante)'}` }); valorBtn(f, m, m === 'es' ? p : custoDm(p), ok); }); }
 function precoTravado(br, n, o) { const f = btn3d(br, BT.cinza, () => SFX.play('nega'), o); dlabel(`Faltam ${n} partidas`, R(f.x + SP.xs, f.y, f.w - 2*SP.xs, f.h), 28, { fill:'#c3cad6', box:f, parent:true }); }
@@ -3159,103 +3162,129 @@ function fileira(area, n, wmax, hmax, gap) { const ch = Math.min(hmax, area.h), 
 
 
 
-// ---- avisos da partida: uma zona e uma fila (24/12) ----
-// Regra: o que aparece e some (onda, estação, monstro novo, chefão, desafio, chance, missão completa, Catálogo) fica numa
-// zona só, no alto ao centro: abaixo da fileira de poderes e botões, à direita do painel do canto (e abaixo da barra do
-// chefão quando ela está no alto). Nunca cobre o HUD nem um botão. Um aviso por vez; a fila decide quem vem pela prioridade.
-// - Chegam juntos: "Onda vencida" + estação viram um cartão só; uma onda nova tira da fila a onda velha.
-// - Mais importante passa na frente: o que foi interrompido volta para a fila (a onda velha some; a estação volta se mal apareceu).
-// - O jogador mirando um poder (ou lendo o aviso do botão) tem a vez: a zona some e o relógio dela para.
+// ---- avisos da partida: uma etiqueta pequena num lugar fixo (29/12, no lugar do cartão de 24/12) ----
+// Regra: aviso nenhum cobre estrada, torre, lugar de construir, portão, monstro nem botão. O lugar é um só: embaixo de som, velocidade
+// e pausa, encostado na direita; na tela em pé, dentro da faixa de cima, ao lado dos poderes. avisosAudit() confere.
+// - Durante a onda só aparecem monstro novo, chefão e a resposta a um toque, um por vez, pela prioridade.
+// - Estação, missão, marco, mapa novo e Catálogo esperam a onda acabar e saem juntos numa etiqueta só (S.inter).
+// - Onda nova e prêmio não têm aviso: o número da onda cresce e o ouro sobe até o contador.
+// - O jogador mirando um poder, lendo o aviso do botão ou com um menu aberto no mesmo lugar tem a vez: a etiqueta some e o relógio dela para.
 // - Tempo real: no 2x e no 3x os avisos duram o mesmo para ler.
-const AV = { resposta:[0, 2.2], chefe:[1, 6.6], monstro:[2, 6.6], desafio:[3, 5.5], chance:[3, 4.5], fase:[4, 3], mapa:[3, 4.5], onda:[5, 2.4], missao:[6, 3], catalogo:[7, 2.4] };   // [prioridade, segundos]
+const AV = { resposta:[0, 2.2], chefe:[1, 2.5], monstro:[2, 3], desafio:[3, 5.5], chance:[3, 3], inter:[9, 3] };   // [prioridade, segundos]
+const AV_INTER = { fase:0, missao:1, marco:2, mapa:3, catalogo:4 };   // os que esperam o intervalo, na ordem em que aparecem
 const avVivo = b => !!b && !!(b.text || b.tipo) && (b.hold || b.t < (b.dur || 2.4));
-const avPri = b => b.pri ?? (b.kind ? AV[KIND[b.kind] && KIND[b.kind].chefe ? 'chefe' : 'monstro'][0] : AV.onda[0]);   // aviso antigo, sem tipo (testes, abertura)
-const avEspera = () => !!S.mira || !!(S.aviso && S.aviso.t < AVISO_T) || (typeof DICA !== 'undefined' && !!DICA && DICA.k != null);   // mirando, lendo o aviso do botão ou o balão da estação (frente do HUD): a zona espera
+const avPri = b => b.pri ?? AV[avTipo(b)]?.[0] ?? 5;   // aviso sem tipo (testes, abertura)
+const avTipo = b => b.tipo || (b.kind ? KIND[b.kind] && KIND[b.kind].chefe ? 'chefe' : 'monstro' : 'abertura');
+const avEspera = () => !!S.mira || !!(S.aviso && S.aviso.t < AVISO_T) || (typeof DICA !== 'undefined' && !!DICA && DICA.k != null) || avNoMenu();
+// um botão do menu de torre aberto cai em cima da etiqueta
+const AV_MENU = { t:-1, v:false };   // a conta do menu é cara: uma vez por quadro
+function avNoMenu() { if (S.sel == null || !avVivo(S.banner) || !S.banner.caixa) return false; if (AV_MENU.t === UI.t) return AV_MENU.v; const [x0, y0, x1, y1] = S.banner.caixa; AV_MENU.t = UI.t;
+  return AV_MENU.v = Cam.naMundo(() => menuBtns(S.sel).some(b => { const p = WT.transformPoint(new DOMPoint(b.x, b.y)), r = (b.r + 28*HUD.s)*WT.a; return p.x + r > x0 && p.x - r < x1 && p.y + r > y0 && p.y - r < y1; })); }
 function avFila(a) { const F = S.fila; F.push(a); F.sort((p, q) => p.pri - q.pri || p.seq - q.seq); }
-// o aviso interrompido: onda velha some (a estação junto volta se mal apareceu); o resto volta para a fila no ponto onde parou
-function avDevolve(b) { if (!avVivo(b) || b.hold) return; const onda = !b.tipo || b.tipo === 'onda';
-  if (onda) { if (b.fase && b.t < 1.2) avFila({ ...b.fase, t:0 }); return; }
-  if ((b.dur || 2.4) - b.t > .8) avFila(b); }
-function avisar(o) { if (!S || !S.fila) return null; const [pri, dur] = AV[o.tipo]; S.avSeq = (S.avSeq || 0) + 1;
-  let a = { t:0, dur, ...o, pri: o.pri ?? pri, seq:S.avSeq }; const cur = S.banner, F = S.fila;
-  if (a.tipo === 'mapa') a = { ...a, text:o.titulo, sub:o.sub, icone:o.icone };   // mapa novo: cartão como o da estação, sem juntar com a onda
-  if (a.tipo === 'fase') { a = { ...a, text:o.titulo, sub:o.sub, icone:o.icone };
-    const alvo = [cur, ...F].find(b => avVivo(b) && b.tipo === 'onda' && !b.fase && (b !== cur || b.t < .6));
-    if (alvo && a.pri === AV.fase[0]) { alvo.fase = a; alvo.dur = Math.max(alvo.dur, AV.fase[1] + .4); return alvo; }   // onda vencida + estação: um cartão só
-    S.fila = F.filter(b => b.tipo !== 'fase'); }
-  if (a.tipo === 'onda') { S.fila = []; for (const b of F) if (b.tipo !== 'onda') avFila(b); else if (b.fase) avFila({ ...b.fase, t:0 }); }   // a onda mais nova vale
+// o aviso interrompido volta para a fila no ponto onde parou; o do intervalo devolve o que ainda não se leu
+function avDevolve(b) { if (!avVivo(b) || b.hold) return;
+  if (b.tipo === 'inter') { S.inter.unshift(...b.itens.filter(o => o.pg*AV.inter[1] + 1.2 > b.t)); return; }
+  if (b.tipo && (b.dur || 2.4) - b.t > .8) avFila(b); }
+function avisar(o) { if (!S || !S.fila) return null; S.avSeq = (S.avSeq || 0) + 1;
+  if (o.tipo in AV_INTER) { if (o.tipo === 'fase') S.inter = S.inter.filter(x => x.tipo !== 'fase'); S.inter.push(o); S.interT = 0; return o; }   // a estação mais nova vale
+  const [pri, dur] = AV[o.tipo], a = { t:0, dur, ...o, pri: o.pri ?? pri, seq:S.avSeq }, cur = S.banner;
   if (!avVivo(cur)) { S.banner = a; return a; }
-  if (a.tipo === 'onda' && (!cur.tipo || cur.tipo === 'onda')) { avDevolve(cur); S.banner = a; return a; }
   if (a.pri < avPri(cur) && !cur.hold) { avDevolve(cur); S.banner = a; return a; }   // mais importante: passa na frente
   avFila(a); return a; }
-// a cada passo: recolhe o que chegou por fora (estação tocada no HUD, missão do progresso.js, Catálogo), anda o relógio e chama o próximo
-function avisosUpdate(dt) {
-  if (S.avisoFase) { const f = S.avisoFase; S.avisoFase = null; avisar({ tipo:'fase', icone:f.icone, titulo:f.titulo, sub:f.sub, pri:0 }); }   // tocou na estação: responde já
-  if (S.missaoOk) { const o = S.missaoOk; S.missaoOk = null; avisar({ tipo:'missao', m:o.m, t:o.t || 0 }); }
+// a cada passo: recolhe o que chegou por fora (missão do progresso.js, Catálogo), anda o relógio e chama o próximo
+function avisosUpdate(dt) { const real = dt/S.speed;
+  if (S.missaoOk) { const o = S.missaoOk; S.missaoOk = null; avisar({ tipo:'missao', m:o.m }); }
   while (BEST.toast.length) avisar({ tipo:'catalogo', e:BEST.toast.shift().e });
+  S.ondaBump = Math.max(0, (S.ondaBump || 0) - real); if (S.premioFx && (S.premioFx.t += real) >= PREMIO_T) S.premioFx = null;
+  if (S.mode === 'wave' && S.banner && S.banner.tipo === 'inter') { avDevolve(S.banner); S.banner = { text:'', t:0 }; }   // chamou a onda: o resto espera o próximo intervalo
   if (avEspera()) return;
-  const b = S.banner; if (b && !b.hold) b.t += dt/S.speed;
-  if (!avVivo(S.banner) && S.fila.length) S.banner = S.fila.shift(); }
-// a zona, em unidades da tela (UT): x0 a x1 é onde o cartão pode ficar; y é o topo dele
-function painelHud() { return typeof PAINEL === 'object' && PAINEL ? PAINEL : { w:208, h:116 }; }   // a frente do HUD mede o painel a cada quadro (PAINEL)
-const chefeNoAlto = () => { const ch = S.trolls.find(o => KIND[o.kind].chefe && alive(o)); return !!ch && !ch.barBaixo && S.mode !== 'lost'; };
-function zonaAvisos() { const toUI = (x, y) => UT.inverse().transformPoint(WT.transformPoint(new DOMPoint(x, y))), b = screenBox(), hs = HUD.s;
-  const z = BAR.on ? { x0:b.x, x1:b.x + b.w, y: toUI(0, BAR.top + (chefeNoAlto() ? 70*hs : 0)).y + SP.md }   // tela alta: logo abaixo da faixa (e da barra do chefão)
-    : { x0: toUI(HUD.x + (painelHud().w + 8)*hs, 0).x + SP.sm, x1: b.x + b.w, y: toUI(0, BTN.pause.y + (chefeNoAlto() ? 106 : 56)*hs).y + SP.sm };   // abaixo dos poderes e da recarga (ou da barra do chefão)
-  z.w = Math.min(AV_W, z.x1 - z.x0); z.cx = Math.max(z.x0 + z.w/2, Math.min(z.x1 - z.w/2, UW/2)); return z; }   // todo cartão: mesma largura e mesmo eixo
-const AV_W = 540;   // a largura que o cartão com retrato já usava: texto em 2 a 3 linhas parelhas
-const avCaixa = r => { const c0 = UT.transformPoint(new DOMPoint(r.x, r.y)), c1 = UT.transformPoint(new DOMPoint(r.x + r.w, r.y + r.h)); return [c0.x, c0.y, c1.x, c1.y]; };   // em pixels da tela
-// Catálogo (só monstro sem cartão próprio): o mesmo cartão dos outros avisos, com o retrato do monstro, o que aconteceu e o nome
-function catalogoAviso(bn, z, k) { const s1 = 'Novo no Catálogo', s2 = bestNome(bn.e), P = 60, pad = SP.md;
-  ctx.font = `700 22px ${FT}`; const w1 = ctx.measureText(s1).width + 22*.12; ctx.font = `400 32px ${FD}`; const w2 = ctx.measureText(s2).width + 32*.24;
-  const w = Math.min(z.w, pad + P + SP.md + Math.max(w1, w2) + pad + SP.sm), h = 88, x = z.cx - w/2, y = z.y - (1 - k)*16, tx = x + pad + P + SP.md, tw = x + w - pad - tx, ret = bestRetrato(bn.e.id);
-  bn.caixa = avCaixa(R(x, z.y, w, h)); ctx.save(); placaT(x, y, w, h, 8); ctx.fillStyle = 'rgba(24,22,28,.94)'; ctx.fill(); ctx.restore();
-  if (ret && ret.c) artMissao({ mon:bn.e.id }, x + pad + P/2, y + h/2, P*.8); else livroIcon(x + pad + P/2, y + h/2, 48);
-  dlabel(s1, R(tx, y + 14, tw, 26), 22, { align:'left', fill:'#ffd23f' }); dlabel(s2, R(tx, y + 40, tw, 36), 32, { align:'left' }); }
-// a estação dentro do cartão da onda: fio em cima, ícone e nome em amarelo, e o que muda; tudo numa linha quando cabe
-const avFase = (F, iw) => { ctx.font = `400 26px ${FD}`; const t1 = ctx.measureText(F.text).width + 26*.24; ctx.font = `600 22px ${FT}`; const t2 = F.sub ? ctx.measureText(F.sub).width : 0, uma = 34 + t1 + 12 + t2 <= iw;
-  return { h: uma ? 42 : 40 + ENTRE_T(22)*lines(F.sub, 22, iw).length, draw: (r, box) => { ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(r.x + r.w*.12, r.y, r.w*.76, 2);
-    const tw = uma ? 34 + t1 + 12 + t2 : 34 + t1, x = r.x + (r.w - tw)/2, y = r.y + 14 + 13; icone(F.icone, x + 12, y, 11);
-    dlabel(F.text, R(x + 34, y - 13, t1, 26), 26, { fill:'#ffd23f', box, align:'left' });
-    if (uma) label(F.sub, R(x + 34 + t1 + 12, y - 13, t2 + 4, 26), 22, { weight:600, box, align:'left' });
-    else Para(F.sub, 22, iw).draw(R(r.x, r.y + 40, r.w, r.h - 40), box); } }; };
-// título do cartão com o ícone da estação à esquerda (sol, lua, neve)
-const avMini = h => ({ h, draw: r => { const M = IM['mini_' + MAPA_NOVO], [sx, sy, sw, sh] = miniCorte(MAPA_NOVO, M), w = h*sw/sh, x = r.x + (r.w - w)/2;   // miniatura do mapa novo, centrada, no alto do cartão
-  ctx.save(); ctx.beginPath(); ctx.roundRect(x, r.y, w, h, 8); ctx.clip(); ctx.filter = MAPAS[MAPA_NOVO].miniFiltro || 'none'; ctx.drawImage(M, sx, sy, sw, sh, x, r.y, w, h); ctx.restore();
-  ctx.save(); ctx.beginPath(); ctx.roundRect(x, r.y, w, h, 8); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); ctx.restore(); } });
-const avTitulo = (txt, ic, h, size, fill) => ({ h, draw: (r, box) => { if (!ic) return dlabel(txt, r, size, { fill, box });
-  ctx.font = `400 ${size}px ${FD}`; const tw = Math.min(r.w - 44, ctx.measureText(txt).width + size*.24), x = r.x + r.w/2 - (tw + 44)/2;
-  icone(ic, x + 16, r.y + r.h/2, size*.42); dlabel(txt, R(x + 44, r.y, tw, r.h), size, { fill, box, align:'left' }); } });
-// auditoria: o cartão da vez não cobre HUD, botão nem barra do chefão, e não sai da tela (unidades do mundo)
-function avisosAudit() { const bn = S.banner, out = [], hs = HUD.s; if (!avVivo(bn) || !bn.caixa || avEspera() || S.paused) return { card:null, falhas:out };
-  const iv = WT.inverse(), a = iv.transformPoint(new DOMPoint(bn.caixa[0], bn.caixa[1])), c = iv.transformPoint(new DOMPoint(bn.caixa[2], bn.caixa[3])), card = [a.x, a.y, c.x, c.y];
-  const circ = (b, e = 0) => [b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r + e], cruza = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3], P = painelHud();
-  const hud = [['pausa', circ(BTN.pause)], ['velocidade', circ(BTN.speed)], ['som', circ(BTN.sound)], ['painel', [HUD.x, HUD.y, HUD.x + P.w*hs, HUD.y + P.h*hs]], ...habBtns().map(b => ['poder', circ(b, 14*hs)])];
-  if (typeof PAINEL !== 'object') { if (TEMPO_ON) hud.push(['placa da estação', [HUD.x, HUD.y + 112*hs, HUD.x + 202*hs, HUD.y + 162*hs]]); }
-  if (!BAR.on) hud.push(['botão da onda', circ(BTN.wave)], ['aviso da onda', [BTN.wave.x - BTN.wave.r - 212*hs, BTN.wave.y - 24*hs, BTN.wave.x - BTN.wave.r - 12*hs, BTN.wave.y + 26*hs]]);
-  const ch = S.trolls.find(o => KIND[o.kind].chefe && alive(o)); if (ch && ch.barCaixa) hud.push(['barra do chefão', ch.barCaixa]);
-  for (const [n, r] of hud) if (cruza(card, r)) out.push(`${bn.tipo || 'aviso'} cobre ${n}`);
-  if (card[0] < VR[0] - 1 || card[2] > VR[2] + 1 || card[1] < VR[1] - 1 || card[3] > VR[3] + 1) out.push(`${bn.tipo || 'aviso'} sai da tela`);
-  return { card, tipo: bn.tipo || (bn.kind ? 'monstro' : 'onda'), fila: S.fila.map(b => b.tipo), falhas: out }; }
-function drawBanner() {
-  const bn = S.banner; if (!bn || !(bn.text || bn.tipo) || (S.paused && !bn.hold)) return;
-  if (!bn.hold && avEspera()) return;   // mirando um poder: a zona espera
-  const life = bn.hold ? 1 : cl(Math.min(bn.t/.25, ((bn.dur || 2.4) - bn.t)/.4)); if (life <= 0) return;
-  if (bn.tipo === 'missao') { missaoAviso(zonaAvisosW()); return; }
-  ctx.save(); if (bn.hold) dimAll(.45*life); ctx.setTransform(UT); ctx.globalAlpha = life; const b = screenBox(), z = zonaAvisos();
-  if (bn.kind && !bn.hold) { bannerMonstro(bn, b, z); ctx.restore(); return; }   // monstro novo e chefão: com o retrato
-  if (bn.tipo === 'catalogo') { catalogoAviso(bn, z, life); ctx.restore(); return; }
-  const w = bn.hold ? 620 : z.w, iw = w - 2*SP.lg, F = bn.fase;
-  const mapaV = bn.icone === 'mapa' && IM['mini_' + MAPA_NOVO], content = [mapaV && avMini(Math.round(92*Math.min(1.8, Math.max(1, .62/(UT.a/DPR))))),   /* celular em pé: a interface encolhe; a miniatura cresce para ficar do mesmo tamanho real */ avTitulo(bn.text, mapaV ? null : bn.icone, bn.hold ? 62 : 44, bn.hold ? 48 : 36, '#ffd23f'),   /* mapa novo: a miniatura grande em cima do título, não espremida ao lado dele (revisor, 24/12) */
-                   bn.sub && Para(bn.sub, bn.sub2 ? 22 : 24, iw, bn.sub2 ? { viuva:true } : {}), bn.sub2 && Para(bn.sub2, 22, iw, { viuva:true }),   /* duas regras: um ponto menor, cada uma cabe numa linha no 568 */ bn.meta && Para(bn.meta, 24, iw, { fill:'#ffd23f', stroke:'#1b1030' }),   /* a meta (vale estrela) em linha própria, dourada */
-                   F && avFase(F, iw)].filter(Boolean);   /* a estação junto: abaixo de um fio, compacta */
-  const scroll = Scroll(w, content, SP.sm, 0, bn.hold ? SP.lg : SP.md);   // título e texto: separados por SP.sm, mais que a entrelinha
-  if (bn.hold) vstack(b, [scroll, { h:36, draw: r => dlabel('Toque para continuar', r, 28, { box:b }) }], SP.sm);
-  else { const x = z.cx - w/2, r = R(x, z.y, w, scroll.h), s = .92 + .08*ease(cl(bn.t/.25)); bn.caixa = avCaixa(r);
-    ctx.translate(x + w/2, z.y); ctx.scale(s, s); ctx.translate(-x - w/2, -z.y); scroll.draw(r); }
-  ctx.restore();
-}
-const zonaAvisosW = () => { ctx.save(); ctx.setTransform(UT); const z = zonaAvisos(); ctx.restore(); return z; };
+  const b = S.banner; if (b && !b.hold) b.t += real;
+  if (avVivo(S.banner)) return;
+  if (S.fila.length) S.banner = S.fila.shift();
+  else if (S.mode === 'build' && S.inter.length && (S.interT = (S.interT || 0) + real) > .5) {   // meio segundo para juntar tudo o que chegou com o fim da onda
+    const itens = S.inter.sort((p, q) => AV_INTER[p.tipo] - AV_INTER[q.tipo]), linhas = []; S.inter = [];
+    for (const o of itens) { let l = linhas.find(l => l.tipo === o.tipo); if (!l) linhas.push(l = { tipo:o.tipo, L:[] }); l.L.push(o); o.pg = Math.floor(linhas.indexOf(l)/2); }
+    S.banner = { tipo:'inter', t:0, itens, linhas, dur:AV.inter[1]*Math.ceil(linhas.length/2) }; } }
+// ---- o lugar da etiqueta, em unidades do mapa sem zoom. w é a largura livre em unidades do HUD ----
+const AV_H = 48, AV_MAX = 300, ESTRADA = 39;   // ESTRADA: meia largura da terra
+const TORRE_CAIXAS = [[60, 144], [45, 156], [36, 166], [19, 176]];   // silhueta da torre mais larga e mais alta, em degraus: meia largura até cada altura (medido nas 8 torres, em todos os níveis)
+let AV_LUGAR = null;
+// o que não se cobre: a estrada com quem anda nela, a torre mais alta em cada plataforma, as vagas do castelo e o portão
+const avObstaculos = () => { const L = [[GATE_BOX[0], GATE_BOX[1], GATE_BOX[0] + GATE_BOX[2], GATE_BOX[1] + GATE_BOX[3]]];
+  for (let d = 0; d < TOTAL; d += 12) { const [x, y] = at(d); L.push([x - ESTRADA, y - 95, x + ESTRADA, y + ESTRADA]); }
+  SPOTS.forEach(([x, y], i) => ARMA_SPOT[i] ? L.push([x - 30, y - 50, x + 30, y + 16]) : L.push(...torreCaixas(x, y))); return L; };
+const torreCaixas = (x, y) => TORRE_CAIXAS.map(([m, a]) => [x - m, y - a, x + m, y + 30]);
+function zonaAvisos() { const hs = HUD.s, h = AV_H*hs;
+  if (BAR.on) { const n = debuffs().length, x0 = HUD.x + (n ? n*50 + 8 : 0)*hs, bs = habBtns(), x1 = bs.length ? Math.min(...bs.map(b => b.x - b.r)) - 12*hs : BTN.pause.x + BTN.pause.r;
+    return { x0, x1, y:BTN.pause.y + 78*hs - h/2, w:Math.min(AV_MAX, (x1 - x0)/hs), dir:-1 }; }   // tela em pé: na 2ª linha da faixa, à esquerda dos poderes
+  const x1 = BTN.pause.x + BTN.pause.r, y = BTN.pause.y + BTN.pause.r + 8*hs, chave = [x1, y, hs].join();
+  if (!AV_LUGAR || AV_LUGAR.chave !== chave) { let x0 = x1 - AV_MAX*hs, xd = x1; for (const o of avObstaculos()) if (o[0] < x1 && o[1] < y + h && o[3] > y && o[2] + 3 > x0) x0 = o[2] + 3;
+    if (x1 - x0 < 160*hs) xd = Math.max(x1, SEG[2] - 8*DPR/SC);   /* lugar apertado: vai até a margem da tela */ AV_LUGAR = { chave, x0, x1:xd, y, w:(xd - x0)/hs, dir:1 }; }
+  return AV_LUGAR; }
+const avCaixa = (x, y, w, h) => { const a = WT.transformPoint(new DOMPoint(x, y)), b = WT.transformPoint(new DOMPoint(x + w, y + h)); return [a.x, a.y, b.x, b.y]; };   // em pixels da tela
+// auditoria: a etiqueta da vez não cobre nada do jogo nem do HUD e não sai da tela. Devolve a caixa em unidades do mapa sem zoom
+function avisosAudit() { const bn = S.banner, out = [], hs = HUD.s; if (!avVivo(bn) || bn.hold || !bn.caixa || avEspera() || S.paused) return { card:null, falhas:out };
+  const iv = WT.inverse(), a = iv.transformPoint(new DOMPoint(bn.caixa[0], bn.caixa[1])), c = iv.transformPoint(new DOMPoint(bn.caixa[2], bn.caixa[3])), card = [a.x, a.y, c.x, c.y], z = Cam.z;
+  const circ = (b, e = 0) => [b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r + e], cruza = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3], P = PAINEL, tipo = avTipo(bn), nega = (n, r) => { if (cruza(card, r)) out.push(`${tipo} cobre ${n}`); };
+  const mapa = (n, x0, y0, x1, y1) => { const p = Cam.paraHud(x0, y0), q = Cam.paraHud(x1, y1); if (BAR.on && q[1] <= BAR.top) return; nega(n, [p[0], BAR.on ? Math.max(BAR.top, p[1]) : p[1], q[0], q[1]]); };   // na tela em pé, o mapa atrás da faixa já não aparece
+  nega('pausa', circ(BTN.pause)); nega('velocidade', circ(BTN.speed)); nega('som', circ(BTN.sound)); nega('painel', [HUD.x, HUD.y, HUD.x + P.w*hs, HUD.y + (BAR.on ? 48 : P.h)*hs]);
+  if (BAR.on) debuffs().forEach((d, i) => nega('ícone da estação', [HUD.x + (i*50 - 6)*hs, HUD.y + 87*hs, HUD.x + (i*50 + 44)*hs, HUD.y + 137*hs]));
+  for (const b of habBtns()) if (!b.fora) nega('poder', circ(b, 11*hs));
+  nega('botão da onda', circ(BTN.wave)); if (!BAR.on) nega('contagem da onda', [BTN.wave.x - BTN.wave.r - 212*hs, BTN.wave.y - 61*hs, BTN.wave.x - BTN.wave.r - 12*hs, BTN.wave.y + 26*hs]);
+  const ch = S.trolls.find(o => KIND[o.kind].chefe && alive(o)); if (ch && ch.barCaixa) nega('barra do chefão', ch.barCaixa);
+  for (let d = 0; d < TOTAL; d += 12) { const [x, y] = at(d); mapa('estrada', x - ESTRADA, y - ESTRADA, x + ESTRADA, y + ESTRADA); }
+  SPOTS.forEach(([x, y], i) => { const t = S.towers[i], arma = ARMA_SPOT[i]; if (!t && arma && !armaOk(i)) return; t ? arma ? mapa('torre', x - 30, y - 50, x + 30, y + 16) : torreCaixas(x, y).forEach(c => mapa('torre', ...c)) : arma ? mapa('lugar de construir', x - 26, y - 30, x + 26, y + 14) : mapa('lugar de construir', x - 50, y - (S.fechada.has(i) ? 60 : 34), x + 50, y + 26); });
+  mapa('portão', GATE_BOX[0], GATE_BOX[1], GATE_BOX[0] + GATE_BOX[2], GATE_BOX[1] + GATE_BOX[3]);
+  for (const t of S.trolls) if (alive(t)) { const [x, y] = onde(t), a = hgt(t); mapa('monstro', x - a*.3, y - a, x + a*.3, y); }
+  if (card[0] < VR[0] - 1 || card[2] > VR[2] + 1 || card[1] < VR[1] - 1 || card[3] > VR[3] + 1) out.push(`${tipo} sai da tela`);
+  return { card, tipo, zoom:z, fila: S.fila.map(b => b.tipo), falhas: [...new Set(out)] }; }
+// ---- desenho da etiqueta, em unidades do HUD ----
+const avLarg = (t, f) => { ctx.font = f; return ctx.measureText(t).width; };
+const avCabe = (t, max, f, z, min) => { while (z > min && avLarg(t, f(z)) > max) z -= .5; return z; };
+const AV_LIL = z => `400 ${z}px ${FD}`, AV_SIG = z => `700 ${z}px ${FT}`;
+// uma linha do intervalo: ícone, texto e o ganho no fim, se couber
+const AV_LINHA = {
+  fase: L => ({ t:[L[0].titulo], ic:(x, y) => icone(L[0].icone, x, y, 8) }),
+  missao: L => ({ t: L.length > 1 ? [`${L.length} missões`] : ['Missão feita'], ganho:L.reduce((s, o) => s + (o.m.premio || 0), 0), ic:(x, y) => icUI('missoes', x, y, 18) }),
+  marco: L => ({ t:[`Marco da onda ${L[0].onda}`, 'Marco!'], ganho:L[0].ess, dm:L[0].dm, ic:(x, y) => iconFit('ui_trofeu', x, y, 22) }),
+  mapa: L => ({ t:[`Novo mapa: ${L[0].nome}`, 'Novo mapa'], ic:(x, y) => icone('mapa', x, y, 6.5) }),
+  catalogo: L => ({ t: L.length > 1 ? [`${L.length} novos no Catálogo`, `${L.length} no Catálogo`, `${L.length} novos`] : [`${bestNome(L[0].e)} no Catálogo`, bestNome(L[0].e), 'No Catálogo'], ic:(x, y) => { if (!cabecinha(L[0].e.id, x, y, 24)) livroIcon(x, y, 22); } }) };
+function avLinha(l, max) { const o = AV_LINHA[l.tipo](l.L), f = AV_SIG(19), g = o.ganho ? 34 + avLarg(`+${o.ganho}`, AV_LIL(19)) : 0, d = o.dm ? 34 + avLarg(`+${o.dm}`, AV_LIL(19)) : 0;
+  for (const t of o.t) { const w = 28 + avLarg(t, f); if (w + g + d <= max) return { ...o, t, w:w + g + d, tw:w, g, d }; if (w + g <= max) return { ...o, t, w:w + g, tw:w, g, d:0 }; }
+  const t = o.t.find(t => 28 + avLarg(t, f) <= max) || o.t[o.t.length - 1], w = 28 + avLarg(t, f); return { ...o, t, w, tw:w, g:0, d:0 }; }
+function avPinta(q, x, y) { q.ic(x + 11, y); txtV(q.t, x + 28, y + 1, 19, { leve:true, peso:700, sombra:false });
+  let gx = x + q.tw + 8; if (q.g) { ess(gx + 10, y, 9); dtxt(`+${q.ganho}`, gx + 22, y, 19, { some:true }); gx += q.g; } if (q.d) { gem(gx + 10, y, 9); dtxt(`+${q.dm}`, gx + 22, y, 19, { some:true }); } }
+// abre a ficha do monstro com o jogo parado; ao voltar, a partida segue de onde estava
+function avFicha(id) { bestVer(id, true); S.paused = true; S.banner.t = 99; BEST.aba = 'monstros'; abrirBestiario('game'); BEST.aba = 'monstros'; bestAbrir(id); BEST.retoma = true; }
+function drawBanner() { const bn = S.banner; if (!bn || !(bn.text || bn.tipo) || (S.paused && !bn.hold)) return;
+  if (bn.hold) { drawRegra(bn); return; }
+  if (avEspera()) return; const dur = bn.dur || 2.4, ent = ease(cl(bn.t/.25)), al = Math.min(ent, cl((dur - bn.t)/.35)); if (al <= 0) return;
+  const z = zonaAvisos(), hs = HUD.s, tipo = avTipo(bn), pad = z.w < 160 ? 6 : 12, max = z.w - 2*pad, y1 = 14, y2 = 34; let w, pinta, toque = null;
+  ctx.save(); ctx.setTransform(WT);
+  if (bn.kind) { const id = bn.kind === 'filhote' ? 'aranha' : bn.kind, chefe = tipo === 'chefe', nome = NOMES[id], n19 = avLarg(nome, AV_LIL(19)), vao = z.w < 160 ? 5 : 7;   // retrato, o que é e o nome
+    const P = Math.min(40, Math.max(28, max - vao - n19)), iw = max - P - vao, corta = n19 > iw + 1 ? nome.lastIndexOf(' ') : -1, L = corta > 0 ? [nome.slice(0, corta), nome.slice(corta + 1)] : null;   /* nome comprido na tela pequena: em duas linhas, sem o rótulo */
+    const f = L ? 19 : avCabe(nome, iw, AV_LIL, 22, 19), r1 = chefe ? 'Chefão' : avLarg('Monstro novo', AV_SIG(19)) <= iw ? 'Monstro novo' : 'Novo';
+    w = P + vao + (L ? Math.max(...L.map(t => avLarg(t, AV_LIL(f)))) : Math.max(avLarg(r1, AV_SIG(19)), avLarg(nome, AV_LIL(f))));
+    pinta = x => { const tx = x + P + vao; ctx.beginPath(); ctx.arc(x + P/2, AV_H/2, P/2, 0, 7); ctx.fillStyle = '#e9dcc0'; ctx.fill(); cabecinha(id, x + P/2, AV_H/2, P, true);   /* disco claro: monstro escuro não some na etiqueta */
+      if (L) { L.forEach((t, i) => dtxt(t, tx, i ? y2 : y1, f, { fill:'#ffd23f', some:true })); return; }
+      txtV(r1, tx, y1, 19, { leve:true, peso:700, sombra:false, fill: chefe ? '#ff9b8a' : '#ffffff' }); dtxt(nome, tx, y2, f, { fill:'#ffd23f', some:true }); };
+    if (BEST_MON.has(id)) toque = () => avFicha(id); }
+  else if (tipo === 'inter') { const T = AV.inter[1], pg = Math.min(Math.ceil(bn.linhas.length/2) - 1, Math.floor(bn.t/T)), L = bn.linhas.map(l => avLinha(l, max)), Q = L.slice(pg*2, pg*2 + 2), u = bn.t - pg*T;   // até duas linhas por vez; com mais, a mesma etiqueta vira a página
+    w = Math.max(...L.map(q => q.w)); const vira = Math.min(pg ? cl(u/.2) : 1, pg < Math.ceil(L.length/2) - 1 ? cl((T - u)/.2) : 1);
+    pinta = x => { ctx.globalAlpha *= vira; Q.forEach((q, i) => avPinta(q, x, Q.length > 1 ? [y1, y2][i] : AV_H/2)); };
+    const c = bn.linhas.find(l => l.tipo === 'catalogo'); if (c) toque = () => avFicha(c.L[0].e.id); }
+  else { const t1 = bn.curto || bn.text, t2 = tipo === 'desafio' ? 'Ver a regra' : bn.sub, f = avCabe(t1, max, AV_LIL, 23, 19), g = t2 ? avCabe(t2, max, AV_SIG, 20, 19) : 0;   // título e uma linha curta
+    w = Math.min(max, Math.max(avLarg(t1, AV_LIL(f)), t2 ? avLarg(t2, AV_SIG(g)) : 0));
+    pinta = x => { dtxt(t1, x, t2 ? y1 : AV_H/2, f, { fill:'#ffd23f', some:true }); if (t2) txtV(t2, x, y2, g, { leve:true, peso:700, sombra:false }); };
+    if (tipo === 'desafio') toque = () => { bn.hold = true; bn.t = 1; }; }   // a regra inteira, com o jogo parado
+  const pp = cl((z.w - w)/2/12)*12 || pad; w += 2*pp; const x = z.dir > 0 ? z.x1 - w*hs : z.x0; bn.caixa = avCaixa(x, z.y, w*hs, AV_H*hs);
+  ctx.globalAlpha = al; ctx.translate(x + (1 - ent)*18*z.dir*hs, z.y); ctx.scale(hs, hs);
+  ctx.save(); placaT(0, 0, w, AV_H); ctx.fillStyle = 'rgba(24,22,28,.94)'; ctx.fill(); ctx.restore(); pinta(pp);
+  if (toque) addHit(w/2, AV_H/2, w, AV_H, toque); ctx.restore(); }
+// a regra inteira da fase ou do desafio: só abre quando o jogador toca na etiqueta, e o jogo espera
+function drawRegra(bn) { ctx.save(); dimAll(.45); ctx.setTransform(UT); const b = screenBox(), k = Math.max(1, (MIN.font + .5)*DPR/(22*UT.a)), z = n => Math.round(n*k), w = Math.min(b.w, 620*k), iw = w - 2*SP.lg;   /* na tela em pé a letra cresce até o mínimo */
+  const L = [{ h:z(62), draw:(r, box) => dlabel(bn.text, r, z(48), { fill:'#ffd23f', box }) }, bn.sub && Para(bn.sub, z(24), iw, bn.sub2 ? { viuva:true } : {}), bn.sub2 && Para(bn.sub2, z(22), iw, { viuva:true }), bn.meta && Para(bn.meta, z(24), iw, { fill:'#ffd23f', stroke:'#1b1030' }), { h:z(40), draw:(r, box) => dlabel('Toque para continuar', r, z(26), { box }) }].filter(Boolean);
+  vstack(b, [Scroll(w, L, SP.sm, 0, SP.lg)], SP.sm); ctx.restore(); }
 function drawPause() { if (!S.paused) return;
   ctx.save(); dimAll(.62); ctx.setTransform(UT); const b = screenBox();
   const items = [['Continuar', () => { S.paused = false; }], ['Reiniciar', newGame], ['Configurações', () => ajustes('game')], ['Catálogo', () => abrirBestiario('game')], ['Menu', () => { S.paused = false; go('menu'); }]]
@@ -3446,8 +3475,7 @@ function toque(e) {
   if (S.end && S.end.t < 0) { S.end.t = 0; S.gateFall = Math.max(S.gateFall, CENA.painel); return; }   // pula a cena da derrota
   if (S.end && S.end.frase) { if (S.end.tf > .8) { S.end.frase = null; SFX.play('toque'); } return; }
   if (S.end) { if (S.end.t >= 0 && S.end.t < END_T.done) { S.end.t = END_T.done; S.end.snd = 3; S.end.coin = true; } return; }
-  if (S.banner.hold) { SFX.play('toque'); S.banner.hold = false; S.banner.t = 2.4; return; }
-  { const bn = S.banner, c = bn.caixa; if (bn.kind && c && bn.t < bn.dur - .4 && px >= c[0] && px <= c[2] && py >= c[1] && py <= c[3]) { bn.t = bn.dur - .4; SFX.play('toque'); return; } }   // toque no cartão do monstro: fecha (some no mesmo esmaecer do fim)
+  if (S.banner.hold) { SFX.play('toque'); S.banner.hold = false; S.banner.t = 99; return; }
   if (hit(BTN.pause)) { S.paused = true; SFX.play('toque'); return; }
   if (hit(BTN.speed)) { S.speed = S.speed % 3 + 1;   /* 1x, 2x, 3x e volta */ SFX.play('toque'); return; }
   if (S.mode === 'build' && (hit(BTN.wave) || hit({ x:BTN.wave.x, y:BTN.wave.y - BTN.wave.r - 6*HUD.s, r:20*HUD.s }))) { const b = chamarBonus();   // chamou antes da hora: ganha ouro
@@ -3482,7 +3510,7 @@ function toqueMapa(e, x, y) {
       S.pre = null;
       if (m.cost == null) return;
       const pacto = m.build && !TT[m.build].arma && PROG.regra('pacto');   /* pacto: a torre custa vida do portão, não ouro */
-      if (m.build && !TT[m.build].arma && PROG.regra('magia') && nTorres() >= 3) { SFX.play('nega'); avisar({ tipo:'resposta', text:'Só 3 torres', sub:'Neste desafio, os poderes fazem o resto.' }); return; }
+      if (m.build && !TT[m.build].arma && PROG.regra('magia') && nTorres() >= 3) { SFX.play('nega'); avisar({ tipo:'resposta', text:'Só 3 torres', sub:'Use os poderes' }); return; }
       if (pacto) { if (S.lives <= PROG.PACTO) { SFX.play('nega'); return; } S.lives -= PROG.PACTO; S.heartBump = .4; S.gateHit = .35; }
       else { if (S.gold < m.cost) { SFX.play('sem_ouro'); return; }
         S.gold -= m.cost; S.coinBump = .3; }
@@ -3549,7 +3577,7 @@ function saidaAbertura(dt) { if (UI.saida == null) return; UI.saida += dt; const
 // ---- laço ----
 let last = 0;
 function frame(ts) { const t = ts/1000, dt = Math.min(.05, last ? t - last : 0); last = t;
-  UI.t += dt; tourVigia(dt); if (UI.screen === 'game' && !S.paused && !tourAtivo()) { const n = S.speed; for (let i = 0; i < n; i++) update(dt); ambiente(dt); }
+  UI.t += dt; tourVigia(dt); if (UI.screen === 'game' && !S.paused && !tourAtivo() && !(S.banner && S.banner.hold)) { const n = S.speed; for (let i = 0; i < n; i++) update(dt); ambiente(dt); }
   somTela(); draw(); saidaAbertura(dt); if (FPS) fpsMeter(ts); requestAnimationFrame(frame); }
 const ambiente = dt => Ambiente.on && Ambiente.update(dt, { monstros: S.trolls.filter(t => alive(t) && !KIND[t.kind].voa).map(t => onde(t)) });
 // ?fps na URL: mostra quadros por segundo e quanto do quadro vai para o cenário animado
@@ -3643,11 +3671,11 @@ const BEST_TORRES = [
   { id:'t_mago', tipo:'mago', ic:'ic_mago', frase:'Sobe no muro quando o sino toca.', forte:'Acerta monstro voador.', fraco:'Fraco em armadura e em quem resiste ao tiro dele.' },
   { id:'t_fogo', tipo:'fogo', ic:'ic_fogo', frase:'Bola de fogo que explode em área.', forte:'Queima vários e passa a armadura.', fraco:'Chefões de fogo quase não queimam.' },
   { id:'t_gelo', tipo:'gelo', ic:'ic_gelo', frase:'Um frio que deixa os monstros lentos.', forte:'Segura todos e, no nível 3, congela.', fraco:'Pouco dano no golpe.' },
-  { id:'t_mira', tipo:'mira', ic:'ic_mira', frase:'Besta certeira, de muito longe.', forte:'Às vezes acerta em cheio: dano dobrado.', fraco:'Atira devagar. A aranha desvia.' },
+  { id:'t_mira', tipo:'mira', ic:'ic_mira', frase:'Flecha certeira, de muito longe.', forte:'Às vezes acerta em cheio: dano dobrado.', fraco:'Atira devagar. A aranha desvia.' },
   { id:'t_alqui', tipo:'alqui', ic:'ic_alqui', frase:'Frascos de veneno que passam a armadura.', forte:'O veneno queima aos poucos e corrói.', fraco:'Pouco dano no golpe.' },
   { id:'t_druida', tipo:'druida', ic:'ic_druida', frase:'Sementes que viram raízes no chão.', forte:'Prende monstros no lugar.', fraco:'Não pega quem voa.' },
-  { id:'t_lanca', tipo:'lanca', ic:'ic_lanca', frase:'O arqueiro troca o arco por uma lança.', forte:'Fura a fila inteira.', fraco:'Atira devagar.' },
-  { id:'t_bando', tipo:'bando', ic:'ic_bando', frase:'Dois arqueiros no lugar de um, depois três.', forte:'Muitas flechas por vez.', fraco:'Cada flecha é fraca.' } ];
+  { id:'t_lanca', tipo:'lanca', ic:'ic_lanca', frase:'Um arco enorme montado na torre.', forte:'Fura a fila inteira.', fraco:'Atira devagar.' },
+  { id:'t_bando', tipo:'bando', ic:'ic_bando', frase:'Duas arqueiras no lugar de uma, depois três.', forte:'Muitas flechas por vez.', fraco:'Cada flecha é fraca.' } ];
 // poder do jogador (HAB) e arma do castelo (TT com arma:true)
 const BEST_PODERES = [
   { id:'h_raio', hab:'raio', ic:'ic_raio', nome:'Corisco', frase:'Uma nuvem chove e solta um raio que pega em área.', uso:'Toque no botão e depois onde o raio vai cair.' },
@@ -3704,7 +3732,7 @@ trocaMissoes();
 for (const id in BEST_LOJA) if (lojaLv(id)) bestVer(BEST_LOJA[id], true);
 // monstro da onda que o jogador nunca viu: ganha a apresentação com a imagem
 const bestIntro = list => { for (const e of list) { const k = e.kind === 'filhote' ? 'aranha' : e.kind; if (BEST_INTRO[k] && !bestTem(k)) return k; } return null; };
-function abrirBestiario(de) { BEST.volta = de; const L = BEST_ABAS.find(a => a[1] === BEST.aba)[2], novo = BEST_ABAS.find(a => bestNovos(a[2]));
+function abrirBestiario(de) { BEST.volta = de; BEST.retoma = false; const L = BEST_ABAS.find(a => a[1] === BEST.aba)[2], novo = BEST_ABAS.find(a => bestNovos(a[2]));
   if (novo && !bestNovos(L)) BEST.aba = novo[1]; BEST.sel = {}; go('bestiario'); }
 
 // ---- retrato do monstro: desenhado com o próprio esqueleto do jogo, na câmera 3/4 do mapa, recortado ----
@@ -3784,7 +3812,7 @@ function bestBotaoMenu(b) { const w = 250, h = BH + 6, r = R(b.x + b.w - w, b.y 
 
 // ---- tela do bestiário ----
 function drawBestiario(b0) { const b = R(UV[0] + UI.inL + SP.md, b0.y, UV[2] - UV[0] - UI.inL - UI.inR - 2*SP.md, b0.h);
-  const tw = topo(b, 'Catálogo', () => go(BEST.volta));
+  const tw = topo(b, 'Catálogo', () => { if (BEST.retoma) { BEST.retoma = false; S.paused = false; } go(BEST.volta); });
   // abas na barra do topo, à direita do título: a ativa é amarela, as outras neutras
   const ax0 = b.x + TB + SP.md + tw + SP.lg, NA = BEST_ABAS.length, xr = b.x + b.w - SP.md, aw = Math.min(210, (xr - ax0 - (NA - 1)*SP.xs)/NA), ax = xr - NA*aw - (NA - 1)*SP.xs;
   BEST_ABAS.forEach(([n, k, L], i) => { const r = R(ax + i*(aw + SP.xs), b.y, aw, TB), f = btn3d(r, k === BEST.aba ? BT.amarelo : BT.cinza, () => { BEST.aba = k; }, { box:b, group:'abas', label:`aba ${n}` });
@@ -3799,7 +3827,7 @@ function bestGrade(a, L, b, medir) { const C = 4, rows = Math.ceil(L.length/C), 
   if (medir) return rows*h + (rows - 1)*g; const x0 = a.x + (a.w - C*w - (C - 1)*g)/2, y0 = a.y;
   L.forEach((e, i) => { const r = R(x0 + (i % C)*(w + g), y0 + Math.floor(i/C)*(h + g), w, h), tem = bestTem(e.id), sel = BEST.sel[BEST.aba] === e.id;
     const f = btn3d(r, BT.cinza, () => bestAbrir(e.id), { box:b, group:'verbete' + Math.floor(i/C), label:`verbete ${tem ? bestNome(e) : '???'}` });
-    if (sel) { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x + 5, r.y + 5, r.w - 10, r.h - 10, 10); ctx.lineWidth = 6; ctx.strokeStyle = '#ffc21e'; ctx.stroke(); ctx.restore(); }   /* aberto: anel amarelo */
+    if (sel) torto(r, () => { ctx.beginPath(); ctx.roundRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6, 8); ctx.lineWidth = 6; ctx.strokeStyle = '#ffc21e'; ctx.stroke(); });   /* aberto: anel amarelo */
     const fr = R(f.x + SP.xs, f.y + SP.xs, f.w - 2*SP.xs, f.h - 2*SP.xs); bestFigura(e, fr, !tem);
     if (!tem) dlabel('?', R(f.x + f.w*.55, f.y + f.h*.52, f.w*.4, f.h*.44), 34, { box:f, parent:true });
     reg('img', fr, { box:f, label:'retrato', parent:true });
@@ -3810,9 +3838,7 @@ const semViuva = L => { const n = L.length; if (n > 1 && !L[n - 1].includes(' ')
   for (let i = 0; i < L.length - 1; i++) { const p = L[i].split(' '); if (p.length > 1 && p[p.length - 1].length <= 2) { L[i + 1] = p.pop() + ' ' + L[i + 1]; L[i] = p.join(' '); } } return L; };   /* depois: palavra curta ('a', 'e', 'de', 'ao') no fim da linha desce */
 /* ficha B: cabeçalho (retrato, nome, categoria, frase) e linhas separadas por fio; Forte e Fraco abrem com sinal verde/vermelho,
    o resto com um rótulo claro em cima; "Use" e a evolução em etiquetas (ícone + nome). Medidas fixas: vãos SP.md/SP.sm/SP.xs, texto 24, rótulo 22 */
-/* ícone de cada evolução do nível 4: quando o arquivo assets/runas/<torre>_<A|B>.png existir, ponha o nome em RUNA_ICS; até lá a etiqueta fica só com o nome */
-const RUNA_ICS = [], RUNA_IM = {};
-for (const k of RUNA_ICS) { const im = new Image(); im.onload = () => { RUNA_IM[k] = im; }; im.src = `assets/runas/${k}.png?v=1`; }
+/* ícone de cada evolução do nível 4: salve assets/runas/<torre>_<A|B>.png e ponha o nome na lista runa_ das imagens (RUNA_IM); até lá a etiqueta fica só com o nome */
 const BEST_ROT = '#d9c9a8', BEST_FIO = 'rgba(255,255,255,.16)', BEST_ETQ = '#e2dacb', BEST_TX = '#f4ead2';   /* painel preto: texto claro; a etiqueta clara continua com texto escuro */
 function bestFicha(a, e, b, medir) { const tem = bestTem(e.id), pad = SP.lg, TX = 24, LH = ENTRE_T(TX), RK = 22, LK = ENTRE(RK), FL = ENTRE_T(22);
   const P = Math.min(150, a.w*.32), iw = a.w - 2*pad - SP.md, nw = iw - P - SP.lg, fam = FF, SG = 32, CH = 48, CI = 32;   // iw: largura útil, já sem a barrinha
@@ -3832,7 +3858,7 @@ function bestFicha(a, e, b, medir) { const tem = bestTem(e.id), pad = SP.lg, TX 
     if (e.usa && e.usa.length) linhas.push({ p:[{ k:'Use' }, { E:etqs(e.usa.map(t => ({ ic:ICONE[t], nome:nomeT(t) })), iw) }] });
     if (e.tipo && RUNA[e.tipo]) { const c = CAMINHO[e.tipo], R4 = RUNA[e.tipo], p = [];
       if (c) p.push({ k:'Nível 2' }, { E:etqs(c.map(t => ({ ic:ICONE[t], nome:TT[t].nome })), iw) });
-      p.push({ k:'Nível 4' }, { E:etqs(['A', 'B'].map(q => ({ im:RUNA_IM[`${e.tipo}_${q}`], nome:R4[q].nome })), iw) }); linhas.push({ p }); }
+      p.push({ k:'Nível 4' }, { E:etqs(['A', 'B'].map(q => ({ im:RUNA_IM(e.tipo, q), nome:R4[q].nome })), iw) }); linhas.push({ p }); }
     if (e.hab) linhas.push({ p:[{ k:'Recarga' }, { L:[`${HAB[e.hab].cd} segundos`] }] }); }
   else linhas.push({ p:[{ k:'Como abrir' }, { L:quebra(BEST_MONSTROS.includes(e) ? 'Enfrente-o numa partida.' : e.hab || e.ic === 'lanca' || e.tipo === 'oleo' ? 'Compre na loja.' : 'Construa numa partida ou compre na loja.', TX, iw) }] });
   const pecaH = q => q.k ? LK : q.L ? q.L.length*LH : q.E.h, vao = (q, i, P2) => i === 0 ? 0 : P2[i - 1].k ? SP.xs : SP.md;
@@ -3887,36 +3913,14 @@ function bestFicha(a, e, b, medir) { const tem = bestTem(e.id), pad = SP.lg, TX 
 function bestCaminhos(e) { if (!e.tipo || !RUNA[e.tipo]) return []; const R4 = RUNA[e.tipo], c = CAMINHO[e.tipo];
   return [...(c ? [`Nível 2: ${c.map(t => TT[t].nome).join(' ou ')}`] : []), `Nível 4: ${R4.A.nome} ou ${R4.B.nome}`]; }
 
-// ---- apresentação do monstro novo: cartão com o retrato à esquerda e o texto ao lado, no alto entre o painel e os botões ----
-function bannerMonstro(bn, b, z) {   // na zona dos avisos: abaixo da fileira dos poderes e à direita do painel; nunca cobre um botão que se toca
-  const x0 = z.cx - z.w/2, x1 = z.cx + z.w/2, y = z.y;
-  const w = Math.min(540, x1 - x0), pad = SP.md, P = 124, tw = w - 2*pad - P - SP.md - SP.sm;   // 12 a mais de folga à direita (a moldura é grossa); estreito: deixa a estrada à vista dos dois lados
-  ctx.font = `600 22px ${FF}`; const quebra = mw => { const L = []; let l = ''; for (const wd of (bn.sub || '').split(' ').reduce((W, p) => { const u = W[W.length - 1]; if (u && u.length <= 2) W[W.length - 1] = u + ' ' + p; else W.push(p); return W; }, [])) { const t = l ? l + ' ' + wd : wd; if (ctx.measureText(t).width + 5 > mw && l) { L.push(l); l = wd; } else l = t; } if (l) L.push(l); return semViuva(L); };
-  const torto = L => { const m = L.map(x => ctx.measureText(x).width), c = m.slice(0, -1), mx = Math.max(...m); return Math.max(...m) + 5 > tw ? 1e9 : c.reduce((t, w) => t + (mx - w)**2, 0); };
-  let L = quebra(tw), n0 = L.length, s0 = torto(L); for (let mw = tw - 8; mw > tw*.6; mw -= 8) { const L2 = quebra(mw); if (L2.length > n0) break; const s2 = torto(L2); if (s2 < s0) { L = L2; s0 = s2; } }   // equilibra: entre as quebras com as mesmas linhas, a de linhas mais parecidas (sem linha curta no meio)
-  const chefe = bn.text.startsWith('Chefão: '), tit = chefe ? bn.text.slice(8) : bn.text, LK = 0;   // "Chefão" vira rótulo acima: o título fica no tamanho dos outros cartões
-  const lh = ENTRE_T(22), th = LK + 44 + SP.sm + L.length*lh, h = Math.max(P, th) + 2*pad, r = R(z.cx - w/2, y, w, h), s = .92 + .08*ease(cl(bn.t/.25));
-  const c0 = UT.transformPoint(new DOMPoint(r.x, r.y)), c1 = UT.transformPoint(new DOMPoint(r.x + w, r.y + h)); bn.caixa = [c0.x, c0.y, c1.x, c1.y];   // em pixels da tela: o toque nele fecha o cartão
-  ctx.translate(r.x + w/2, r.y); ctx.scale(s, s); ctx.translate(-r.x - w/2, -r.y);
-  painel(r);
-  const pr = R(r.x + pad, r.y + pad + (h - 2*pad - P)/2, P, P), pop = backOut(cl((bn.t - .1)/.35));
-  ctx.save(); ctx.translate(pr.x + P/2, pr.y + P); ctx.scale(pop, pop); ctx.translate(-pr.x - P/2, -pr.y - P); bestFigura({ id:bn.kind }, pr, false); ctx.restore();
-  reg('img', pr, { box:r, label:'retrato do monstro' });
-  const tx0 = pr.x + P + SP.md; let ty = r.y + (h - th)/2;
-  const tc = '#f4ead2', tc2 = '#d9c9a8';   /* painel preto: texto claro (o marrom sumia no fundo escuro) */
-  if (chefe) { const sw = 96, sh = 30, sx = pr.x + (P - sw)/2, sy = pr.y + P - sh + 6; ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, sh/2); ctx.fillStyle = '#c0392b'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke();
-    dlabel('Chefão', R(sx, sy, sw, sh), 22, { align:'center', box:r }); }   /* selo no pé do retrato: o cartão do chefão fica da altura dos outros */
-  dlabel(tit, R(tx0, ty, tw, 44), 38, { align:'left', fill:'#ffd23f', box:r }); ty += 44 + SP.sm;
-  L.forEach(s2 => { label(s2, R(tx0, ty, tw, lh), 22, { align:'left', fill:tc, box:r }); ty += lh; }); }
-
 Bichos.registra({ KIND, TIER, GATE, GATE_AT, NOMES, PLURAL, ELEM, INTRO:BEST_INTRO, FICHAS:BEST_MONSTROS, ARMOR, MAPA, jogo:{ TOTAL, STOP, PULO, ESC_RECUO, at, hurt, velK, PASSO, SFX, golpe:GATE.golpe, tapa:(x, y, r) => habBtns().some(b => Math.hypot(b.x - x, b.y - y) < b.r + r) } });
-window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < n && UI.screen === 'game' && !S.end; i++) update(dt); }, K: { SPOTS, FECHADA, ARMA_SPOT, OBRA, TORRE_HP, PATH, limparCusto, consertoCusto, rangeOf, LVL, TIPOS }, ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused) { update(dt); ambiente(dt); } } somTela(); draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, GATE, PREMIO, ELEM, RUNA, RUNA_CUSTO, LVL, NIVEL5, ECON, custoTorre, custoSobe, consertoCusto, waveCounts: i => waveList(i).reduce((n, x) => (n[x.kind] = (n[x.kind] || 0) + 1, n), {}), menuBtns, portaoBtn, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
+window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < n && UI.screen === 'game' && !S.end; i++) update(dt); }, K: { SPOTS, FECHADA, ARMA_SPOT, OBRA, TORRE_HP, PATH, limparCusto, consertoCusto, rangeOf, LVL, TIPOS }, ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused && !(S.banner && S.banner.hold)) { update(dt); ambiente(dt); } } somTela(); draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, GATE, PREMIO, ELEM, RUNA, RUNA_CUSTO, LVL, NIVEL5, ECON, custoTorre, custoSobe, consertoCusto, waveCounts: i => waveList(i).reduce((n, x) => (n[x.kind] = (n[x.kind] || 0) + 1, n), {}), menuBtns, portaoBtn, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
   hab: { usar: (k, x, y) => lancar(k, x, y), ouro: k => habOuro(k), pronta: k => habPronta(k), tocar: k => tocarHab(k), btns: () => habBtns(), HAB,
     nivel: (k, n) => { S.habNivel[k] = n; },
     torres: () => tiposOk().slice(), torrePosse: () => torrePosse(), alternarTorre: k => torreToggle(k), montagem: () => habMontagem().slice(), alternar: k => montarToggle(k), posse: () => habPosse(),
     liberar: v => { HAB_LIBERADAS.length = 0; HAB_LIBERADAS.push(...(v === 'todas' ? HAB_ORDEM : v === 'nenhuma' ? [] : [].concat(v))); } },
   res: s => { cv.width = W*s; cv.height = H*s; SC = s; WT = new DOMMatrix([s, 0, 0, s, 0, 0]); VR = [0, 0, W, H]; } };   // para inspeção
-Object.assign(window.__T, { avisar, avisosAudit, fila: () => S.fila, BEST, BEST_TODOS, BEST_ABAS, bestVer, bestAbrir, bestTem, bestNovo, bestNovos, bestSave, bestRetrato, abrirBestiario, bestIntro, bestLoja, bestTorre });
+Object.assign(window.__T, { avisar, avisosAudit, fila: () => S.fila, inter: () => S.inter, BEST, BEST_TODOS, BEST_ABAS, bestVer, bestAbrir, bestTem, bestNovo, bestNovos, bestSave, bestRetrato, abrirBestiario, bestIntro, bestLoja, bestTorre });
 window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 </script>
 <script src="corisco.js?v=3"></script>

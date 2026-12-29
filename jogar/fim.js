@@ -22,7 +22,7 @@ function usarChance() { const c = precoChance();
   const k = S.snap; S.chances++; fimLimpa(); Object.assign(S, { trolls:[], extra:[], shots:[], fire:[], trail:[], fx:[], pocas:[], list:[], queue:0, towers:k.towers.map(t => t && { ...t }), gold:k.gold + SEGUNDA.ouro,
     lives:S.livesMax, gateFall:-1, gateHit:0, hurt:0, shake:0, mode:'build', next:WAIT.between, oferta:null, sel:null, mira:null, portaoSel:false });
   FIM.onda = performance.now(); fimVibra(60);
-  avisar({ tipo:'chance', text:`Portão restaurado: onda ${S.wave + 1}`, sub:'Suas torres continuam aqui.' }); SFX.play('fim_restaura'); }
+  avisar({ tipo:'chance', text:'Portão de pé!', sub:'Torres mantidas' }); SFX.play('fim_restaura'); }
 
 // ---- peças de desenho ----
 // a tela do fim usa um miolo de altura fixa, centrado: no tablet não estica, no celular ocupa tudo

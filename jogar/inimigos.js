@@ -5,8 +5,6 @@
 const Inimigos = (() => {
 const RAD = Math.PI/180, cl = k => Math.max(0, Math.min(1, k)), ease = k => k < .5 ? 2*k*k : 1 - ((-2*k + 2) ** 2)/2;
 const IMG = {}; let AR = null, GN = null, DR = null, SA = null, JB = null; const SP = {};   // SP: poses do saci (c agachado, a no ar, h cabeçada)
-function white(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d');
-  g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return c; }
 // variações da aranha só por cor (sem imagem nova): a runa laranja muda de cor e o corpo ganha um tom
 const AR_TIER = { 2:{ rune:[235,40,40], tint:[1.18,.92,.92], k:1.3 }, 3:{ rune:[190,70,255], tint:[1.02,.92,1.22], k:1.6 } };
 function recolor(img, T) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
@@ -26,16 +24,16 @@ async function load(base = 'assets/inimigos/', semAranha = false) {   // semAran
   const names = [...semAranha ? [] : ['aranha34'], ...Object.keys(GN).map(n => /^(gnomo\d|cura)_/.test(n) ? n : 'gnomo_' + n), 'gnomo_perna_f', 'gnomo_perna_t', ...Object.keys(DR).flatMap(v => [0, 1, 2, 3, 's0', 's1', 's2'].map(k => 'dragao34_' + v + '_' + k)),
     ...Object.keys(SA).map(n => 'saci_' + n), ...POSES_SACI, ...Object.keys(JB).map(n => 'jabuti34_' + n)];
   NOMES_IMG = names; await baixa(base, names.filter(n => !adiante(n)));
-  for (const t of [2, 3]) for (const n of names.filter(n => n === 'aranha34')) { IMG[n + '_t' + t] = recolor(IMG[n], AR_TIER[t]); IMG[n + '_t' + t + '_w'] = IMG[n + '_w']; }
+  for (const t of [2, 3]) for (const n of names.filter(n => n === 'aranha34')) { IMG[n + '_t' + t] = recolor(IMG[n], AR_TIER[t]); }
 }
-const baixa = (base, names) => Promise.all(names.map(async n => { IMG[n] = await loadImg(base + n + '.png?v=12'); IMG[n + '_w'] = white(IMG[n]); }));
+const baixa = (base, names) => Promise.all(names.map(async n => { IMG[n] = await loadImg(base + n + '.png?v=12'); }));
 async function loadResto(base = 'assets/inimigos/', tipos = [...RESTO]) { const names = NOMES_IMG.filter(n => tipos.includes(tipoDe(n))); await baixa(base, names);
-  for (const n of names.filter(n => n.startsWith('dragao34'))) { IMG[n] = contorno(IMG[n], 4, '#2a0d06'); IMG[n].pad = 4; delete IMG[n + '_w']; }   // contorno grosso: lê no celular
-  for (const n of names.filter(n => n.startsWith('jabuti'))) { IMG[n] = contorno(IMG[n], 6, '#24180e'); IMG[n + '_w'] = white(IMG[n]); IMG[n + '_w'].pad = 6; }   // contorno grosso, como o do gnomo
-  for (const t of [2, 3]) for (const n of names.filter(n => n.startsWith('jabuti'))) { IMG[n + '_t' + t] = recolorJB(IMG[n], JB_TIER[t]); IMG[n + '_t' + t].pad = 6; IMG[n + '_t' + t + '_w'] = IMG[n + '_w']; }
+  for (const n of names.filter(n => n.startsWith('dragao34'))) { IMG[n] = contorno(IMG[n], 4, '#2a0d06'); IMG[n].pad = 4; }   // contorno grosso: lê no celular
+  for (const n of names.filter(n => n.startsWith('jabuti'))) { IMG[n] = contorno(IMG[n], 6, '#24180e'); IMG[n].pad = 6; }   // contorno grosso, como o do gnomo
+  for (const t of [2, 3]) for (const n of names.filter(n => n.startsWith('jabuti'))) { IMG[n + '_t' + t] = recolorJB(IMG[n], JB_TIER[t]); IMG[n + '_t' + t].pad = 6; }
   for (const k of tipos) CHEGOU.add(k);
 }
-const im = (n, flash, tier) => IMG[(tier > 1 ? n + '_t' + tier : n) + (flash ? '_w' : '')];
+const im = (n, tier) => IMG[tier > 1 ? n + '_t' + tier : n];
 
 // ---- aranha -------------------------------------------------------------------------------
 // Vista 3/4, na câmera do mapa: corpo e 8 patas por vista, num atlas só (frentes/animacoes-check/ferramentas/prep_aranha.py).
@@ -58,7 +56,7 @@ function aranha(ctx, WT, o) { corpoAranha(ctx, WT, o); if (o.die > .52) { ctx.sa
 function aranhaBote(atk, ang = 0, tier = 1, k = 1) { if (atk == null) return [0, 0]; const b = Math.sin(Math.PI*cl(atk*1.6))*26*AR_K*(k || 1)*(tier > 1 ? AR_TIER[tier].k : 1); return [Math.cos(ang)*b, Math.sin(ang)*b]; }
 function corpoAranha(ctx, WT, o) {
   const tier = o.tier || 1, K = (o.k || 1)*(tier > 1 ? AR_TIER[tier].k : 1), s = AR_K*K, die = o.die == null ? -1 : o.die, [nm, mir] = GVIEW[o.view] || GVIEW[drVista(o.ang || 0)], V = AR[nm];
-  const ang = o.ang || 0, dx = Math.cos(ang)*mir, dy = Math.sin(ang), w = o.lt*(o.passo || 30)/(4*AR_ABRE*s), img = im('aranha34', o.flash, tier), al = o.alpha ?? 1;
+  const ang = o.ang || 0, dx = Math.cos(ang)*mir, dy = Math.sin(ang), w = o.lt*(o.passo || 30)/(4*AR_ABRE*s), img = im('aranha34', tier), al = o.alpha ?? 1;
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); ctx.scale(mir*s, s);
   // sombra: pequena, no chão entre as patas (grande e solta fazia a aranha parecer flutuar)
   { const pulo = die < 0 ? 0 : 34*s*Math.sin(Math.PI*cl(die/.4)); ctx.save(); ctx.translate(0, 2 + (o.salto || 0)/s); Sombra.chao(ctx, 64, pulo + (o.salto || 0), al*(die < 0 ? 1 : 1 - cl((die - .55)/.2)), .44); ctx.restore(); }
@@ -86,7 +84,7 @@ const GN_H = 46;     // altura do gnomo nível 1 no mundo
 const gkey = (tier, nm, pref) => pref ? `${pref}_${nm}` : tier > 1 ? `gnomo${tier}_${nm}` : nm, gimg = (tier, nm, pref) => pref ? `${pref}_${nm}` : tier > 1 ? `gnomo${tier}_${nm}` : 'gnomo_' + nm;
 // o: { x, y, view, tier (1..3), lt, flash, alpha, die (0..1 ou null), cast (0..1 ou null) }
 function gnomo(ctx, WT, o) {
-  const tier = o.tier || 1, [nm, mir] = GVIEW[o.view] || GVIEW.right, I = GN[gkey(tier, nm, o.pref)] || GN[nm], img = im(GN[gkey(tier, nm, o.pref)] ? gimg(tier, nm, o.pref) : 'gnomo_' + nm, o.flash);
+  const tier = o.tier || 1, [nm, mir] = GVIEW[o.view] || GVIEW.right, I = GN[gkey(tier, nm, o.pref)] || GN[nm], img = im(GN[gkey(tier, nm, o.pref)] ? gimg(tier, nm, o.pref) : 'gnomo_' + nm);
   const size = GN_H*(1 + .08*(tier - 1)), s = size/I.h, w = o.lt*8.5, die = o.die == null ? -1 : o.die, L = I.legs, Hh = img.height, Ww = img.width;
   const side = nm === 'right' || nm === 'qfront' || nm === 'qback', walking = die < 0 && o.cast == null;
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); ctx.imageSmoothingQuality = 'high';   // imagem grande reduzida a 19%: sem isso serrilha
@@ -109,7 +107,7 @@ function gnomo(ctx, WT, o) {
   const PF = IMG.gnomo_perna_f, PT = IMG.gnomo_perna_t;
   if (walking && nm === 'right' && PF) {
     const a = 26*sw*RAD, hy = Hh - PF.height*.83;
-    const perna = (P, hx, ang, lift) => { ctx.save(); ctx.translate(hx, hy - lift); ctx.rotate(ang); ctx.drawImage(im(P === PF ? 'gnomo_perna_f' : 'gnomo_perna_t', o.flash), -P.width*.45, -P.height*.17); ctx.restore(); };
+    const perna = (P, hx, ang, lift) => { ctx.save(); ctx.translate(hx, hy - lift); ctx.rotate(ang); ctx.drawImage(im(P === PF ? 'gnomo_perna_f' : 'gnomo_perna_t'), -P.width*.45, -P.height*.17); ctx.restore(); };
     perna(PT, I.legs.hb ?? 37, -a, 5*Math.max(0, cw)); perna(PF, I.legs.hf ?? 45, a, 5*Math.max(0, -cw));
     ctx.drawImage(img, 0, 0, Ww, L.cut - 2, 0, 0, Ww, L.cut - 2);
     if (L.x0 > 0) ctx.drawImage(img, 0, L.cut - 2, L.x0, Hh - L.cut + 2, 0, L.cut - 2, L.x0, Hh - L.cut + 2);
@@ -236,7 +234,7 @@ function saci(ctx, WT, o) {
   if (folha[0] === 'h') { const I = SP.h[folha[1]]; nome = 'saci_h_' + folha[1]; ax = (I.pe[0] + I.pe[1])/2; ay = I.h; }
   else if (folha === 'c') { const I = SP.c[nm]; nome = 'saci_c_' + nm; ax = (I.pe[0] + I.pe[1])/2; ay = I.h; }
   else if (folha === 'a') { const I = SP.a[nm]; nome = 'saci_a_' + nm; ax = I.t[0] - B.t[0] + B.ax; ay = I.t[1] - B.t[1] + B.ay; }   // no ar quem alinha é a tanga: o corpo não pula de lugar quando a perna recolhe
-  const img = im(nome, (o.atk != null && o.atk < .8) || inv > 0 ? 0 : o.flash); if (!img) return; const P = img.pad || 0;
+  const img = im(nome); if (!img) return; const P = img.pad || 0;
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x + mir*dx, o.y);
   const a0 = (o.alpha ?? 1)*(die < 0 ? 1 - .9*cl((inv - .3)/.5) : die < .3 ? 1 : 0);   // morrendo, fica inteiro até o tornado fechar na frente dele
   // sombra: no chão é do tamanho do pé
@@ -270,8 +268,8 @@ function jabutiInveste(atk, ang = 0, tier = 1) { if (atk == null) return [0, 0];
   return [Math.cos(ang)*lu, Math.sin(ang)*lu*.6]; }
 const JB_ABRE = 20;   // quanto a pata vai para cada lado (px da folha); com a escala, diz quanto ele anda por passo
 function jabuti(ctx, WT, o) {
-  const fl = 0, hit = o.atk != null && o.atk < .6 ? 0 : o.flash, tier = o.tier || 1, K = tier > 1 ? JB_TIER[tier].k : 1, die = o.die == null ? -1 : o.die;
-  const [nm, mir] = GVIEW[o.view] || GVIEW.right, I = JB[nm], img = im('jabuti34_' + nm, fl, tier); if (!img) return; const P = img.pad || 0, s = JB_H*K/Math.sqrt(I.shell*I.h);
+  const tier = o.tier || 1, K = tier > 1 ? JB_TIER[tier].k : 1, die = o.die == null ? -1 : o.die;
+  const [nm, mir] = GVIEW[o.view] || GVIEW.right, I = JB[nm], img = im('jabuti34_' + nm, tier); if (!img) return; const P = img.pad || 0, s = JB_H*K/Math.sqrt(I.shell*I.h);
   const p = o.lt*(o.passo || 30)/(4*JB_ABRE*s), w = p*2*Math.PI, dx = Math.cos(o.ang || 0)*mir, dy = Math.sin(o.ang || 0);   // passo preso à distância: a pata apoiada fica parada no chão enquanto o casco anda
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y);
   const [lx, ly] = jabutiInveste(o.atk, o.ang, tier);
@@ -287,9 +285,8 @@ function jabuti(ctx, WT, o) {
   const tk = die < 0 ? 0 : ease(cl((die - .06)/.22)) - .15*Math.sin(Math.PI*cl((die - .28)/.1)); ctx.translate(0, -bob + 10*dk); if (tk) { ctx.translate(I.ax, I.ay); ctx.rotate(-.75*tk); ctx.translate(-I.ax, -I.ay); }   // morre: recolhe as patas e o casco tomba
   ctx.drawImage(img, P, P, I.w, I.cut + 1, 0, 0, I.w, I.cut + 1);    // casco e cabeça por cima do topo das patas
   for (const [x0, x1, grp] of I.feet) if (grp === 2) ctx.drawImage(img, x0 + P, I.cut + P, x1 - x0, H + 4, x0, I.cut, x1 - x0, H + 4);
-  if (hit) { const a = ctx.globalAlpha; ctx.globalAlpha = a*.35; ctx.drawImage(im('jabuti34_' + nm, 1, tier), P, P, I.w, I.cut + 1, 0, 0, I.w, I.cut + 1); ctx.globalAlpha = a; }   // dano: clareia, mantém o contorno
   const gl = die >= 0 ? 0 : .3 + (o.glow || 0) + (tier === 3 ? .35 + .2*Math.sin(o.lt*3 + o.x) : 0);
-  if (gl > 0 && !fl) { const [rx, ry] = I.rune, R = I.rr*(.9 + .35*gl);   // runa acesa
+  if (gl > 0) { const [rx, ry] = I.rune, R = I.rr*(.9 + .35*gl);   // runa acesa
     ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(rx, ry, 0, rx, ry, R);
     gr.addColorStop(0, `rgba(${JB_RUNE[tier]},${Math.min(.85, .4*gl)})`); gr.addColorStop(1, `rgba(${JB_RUNE[tier]},0)`); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(rx, ry, R, 0, 7); ctx.fill(); }
   ctx.restore();
@@ -307,6 +304,15 @@ function escudo(ctx, WT, x, y, h, w, k, tier = 1, t = 0) {
   ctx.globalAlpha = .8*k; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, cy, rx*.8, ry*.8, 0, 3.6, 4.4); ctx.stroke();   // reflexo
   ctx.restore(); }
 
-return { load, loadResto, RESTO, tem, aranha, gnomo, gnomoGem, dragao, dragaoBoca, dragaoMira, dragaoPose, drVista, aranhaBote, saciDes, saciFolha, jabutiInveste, DR_T, saci, saciAnda, saciAlto, jabuti, jabutiRuna, escudo, redemoinho, GN_H, DR_ALT, SACI_H };
+// virada por desenhos (Aranha, filhote e Capelobo): R é a volta em ordem de ângulo, [graus, desenho, espelho, pousa, peso]; peso, em graus, faz uma vista ser menos escolhida. Só para nas vistas que pousam; os desenhos do meio passam um por vez, VISTA_T cada um. FOLGA: quanto a vista nova tem que estar mais perto que a de agora, para não ficar indo e voltando.
+// z guarda o giro do monstro: g (onde está), alvo, gira (ainda virando), passada (0 a 1 dentro do desenho do meio), sent (1 ou -1: para onde roda). ang em radianos, T em segundos, tr o monstro.
+const VISTA_T = .08, FOLGA = 14, dif = (a, b) => ((a - b + 540) % 360 + 360) % 360 - 180;
+function giro(z, R, ang, T, tr) { if (tr && tr.state === 'walk' && !(tr.olha && tr.olha.t > 0) && z.d0 === tr.d && z.tg != null) z.tg += Math.max(0, T - z.tu); z.d0 = tr && tr.d; z.tu = T;   // parado no meio do caminho (gelo, raiz, Uirapuru): o giro também espera
+   const longe = i => Math.abs(dif(ang/RAD, R[i][0])) + (R[i][4] || 0); let j = z.alvo ?? R.findIndex(r => r[3]); for (let i = 0; i < R.length; i++) if (R[i][3] && longe(i) < longe(j) - .01) j = i;
+  if (z.g == null) { z.g = z.alvo = j; z.tg = -9; } else if (longe(z.alvo) > longe(j) + FOLGA) z.alvo = j;
+  if (z.g !== z.alvo && T - z.tg >= (z.t || R.t || VISTA_T)) { const a = R[z.g][0], s = dif(R[z.alvo][0], a), mais = Math.abs(s) > 175 ? Math.cos(a*RAD) > 0 : s > 0; z.g = (z.g + (mais ? 1 : R.length - 1)) % R.length; z.tg = T; z.sent = mais ? 1 : -1; }   // meia-volta: passa pela frente
+  const [a, , m] = R[z.g], v = z.visto || (z.visto = ['right', 1]), s = Math.asin(Math.sin(a*RAD))/RAD; v[0] = Math.abs(s) < 28 ? 'right' : (Math.abs(s) < 80 ? 'q' : '') + (s > 0 ? 'front' : 'back'); v[1] = m || 1;   // visto: a vista de corpos.js mais perto do desenho que está na tela, para fogo, gelo e veneno (vistaDes, no index.html)
+  z.gira = z.g !== z.alvo; z.passada = z.gira ? cl((T - z.tg)/(z.t || R.t || VISTA_T)) : 0; return R[z.g]; }
+return { giro, load, loadResto, RESTO, tem, aranha, gnomo, gnomoGem, dragao, dragaoBoca, dragaoMira, dragaoPose, drVista, aranhaBote, saciDes, saciFolha, jabutiInveste, DR_T, saci, saciAnda, saciAlto, jabuti, jabutiRuna, escudo, redemoinho, GN_H, DR_ALT, SACI_H };
 
 })();

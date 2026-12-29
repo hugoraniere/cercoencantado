@@ -53,7 +53,7 @@ function clareia(im, f) { const c = document.createElement('canvas'); c.width = 
 let pronto = false;
 async function load(base = 'assets/pantano/', semSapo = false) {   // semSapo: outro desenho toma o lugar dele (bichos.js)
   const um = async (chave, arq) => { let src = await loadImg(base + arq + '.png?v=1'); if (/^sapo/.test(chave)) src = clareia(src, 'brightness(1.22) saturate(1.15)');   /* o sapo verde-oliva sumia na grama */
-    const im = contorno(src, 3, '#1c140c'); IMG[chave] = im; IMG[chave + '_w'] = tinge(im, '#fff', 1); return im; };
+    const im = contorno(src, 3, '#1c140c'); IMG[chave] = im; return im; };
   await Promise.all(NOMES.filter(n => !(semSapo && n === 'sapo')).map(async n => { J[n] = await fetch(base + n + '.json?v=1').then(r => r.json());
     await Promise.all(VISTAS.map(async v => { const im = await um(n + '_' + v, n + '_' + v); if (n !== 'sapo') PEC[n + '_' + v] = pecas(im, J[n][v]); }));
     if (POSES[n]) { const [tag, q] = POSES[n]; J[n + '_' + tag] = await fetch(base + n + '_' + tag + '.json?v=1').then(r => r.json());
@@ -73,10 +73,10 @@ function anda(ctx, n, nm, mir, s, w, o, ladeia) { const I = J[n][nm], chave = n 
   ctx.save(); ctx.scale(mir*s, s); ctx.translate(-I.ax, -I.ay);
   const bob = Math.abs(Math.sin(w))*(n === 'corposeco' ? 4 : 3);
   ctx.translate(I.ax, I.ay); ctx.rotate((ladeia || 0) + (side ? 0 : .05*Math.sin(w))); ctx.translate(-I.ax, -I.ay - bob);
-  const pinta = (alpha, white) => { ctx.save(); ctx.globalAlpha *= alpha;
+  const pinta = alpha => { ctx.save(); ctx.globalAlpha *= alpha;
     for (const l of pc.legs) { const ph = Math.sin(w + l.grp*Math.PI); ctx.save(); ctx.translate(l.px, l.py - (side ? (n === 'corposeco' ? 6 : 4) : 9)*Math.max(0, ph)); if (side) ctx.rotate(-(n === 'corposeco' ? .55 : .34)*ph); else ctx.scale(1, 1 - .14*Math.max(0, ph)); ctx.translate(-l.px - P, -l.py - P); ctx.drawImage(l.c, 0, 0); ctx.restore(); }
-    ctx.drawImage(pc.body, -P, -P); if (white) { ctx.globalAlpha *= .3; ctx.drawImage(IMG[chave + '_w'], -P, -P); } ctx.restore(); };
-  pinta(1, o.flash); ctx.restore(); }
+    ctx.drawImage(pc.body, -P, -P); ctx.restore(); };
+  pinta(1); ctx.restore(); }
 // o: { kind, x, y, view, lt, flash, alpha, die (0..1), cinza, caido (0..1 do tempo no chão), levanta (0..1), atk (0..1), pulo (0..1), mg (0..1 mergulhado), k }
 // troca de vista (perfil -> costas etc.): um giro de 0,18 s — o corpo estreita, troca a vista no meio e abre de novo — em vez de
 // trocar num quadro só (revisor, 24/12). Nunca duas vistas ao mesmo tempo: o cruzamento deixava fantasma transparente (lição do jabuti)
@@ -117,7 +117,7 @@ function corpo(ctx, o, nm, mir, s, inv, WT) { const M = J.corposeco_m, lado = mi
   if (o.caido != null) {   // no chão, esperando: treme de leve perto de levantar
     const k = o.caido, seg = k*(o.dura || 4), q = seg < .14 ? 2 : seg < .3 ? 1 : 0, I = M['m' + q], tr = k > .75 ? Math.sin(k*90)*1.2*(k - .75)/.25 : 0;   // desaba: ajoelha, senta, deita
     const qk = seg >= .3 && seg < .5 ? Math.sin(Math.PI*(seg - .3)/.2) : 0, tranco = seg < .3 ? Math.sin(Math.PI*((seg < .14 ? seg : seg - .14)/(seg < .14 ? .14 : .16))) : 0;   // tranco a cada pose e um quique ao bater no chão
-    deita(q === 0 ? 1 : q === 1 ? .5 : 0); if (q === 0) sombraD(1); else sombra(ctx, 27); ctx.save(); ctx.translate(tr, -5*qk); ctx.scale(1 + .06*tranco + .05*qk, 1 - .08*tranco - .06*qk); poe(ctx, IMG['corposeco_m' + q], I, s, lado); if (o.flash) { ctx.globalAlpha *= .3; poe(ctx, IMG['corposeco_m' + q + '_w'], I, s, lado); } ctx.restore();
+    deita(q === 0 ? 1 : q === 1 ? .5 : 0); if (q === 0) sombraD(1); else sombra(ctx, 27); ctx.save(); ctx.translate(tr, -5*qk); ctx.scale(1 + .06*tranco + .05*qk, 1 - .08*tranco - .06*qk); poe(ctx, IMG['corposeco_m' + q], I, s, lado); ctx.restore();
     if (q === 0) { const cy = -M.m0.h*s - 16, r = 9; ctx.save(); ctx.globalAlpha *= cl((seg - .3)/.25);   // anel: o tempo até levantar, acima do corpo deitado, sem tocar nele
       ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(24,18,12,.55)'; ctx.beginPath(); ctx.arc(0, cy, r, 0, 7); ctx.stroke();
       ctx.lineCap = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = k > .75 ? '#ffe27a' : '#f4ecd6'; ctx.beginPath(); ctx.arc(0, cy, r, -Math.PI/2, -Math.PI/2 + Math.PI*2*(1 - k)); ctx.stroke(); ctx.restore(); }
@@ -154,7 +154,7 @@ function sapo(ctx, o, nm, mir, s, inv) { const lado = nm !== 'front' && nm !== '
   if (salta) { const V = J.sapo_v[nm], e = cl(1 - Math.abs(q - .4)/.6); I = { ax:V.w/2, ay:V.h/2 + 2 }; ctx.translate(0, -I0h(nm, s)); if (lado) ctx.rotate(mir*giro); ctx.scale(lado ? 1 : 1.1, (.82 + .18*e)*(lado ? 1 : .84)); }
   else if (giro && lado) ctx.rotate(mir*giro);
   if (sy !== 1) ctx.scale(2 - sy, sy);
-  poe(ctx, IMG[key], I, s, mir); if (o.flash) { ctx.globalAlpha *= .3; poe(ctx, IMG[key + '_w'], I, s, mir); }
+  poe(ctx, IMG[key], I, s, mir);
   ctx.restore(); }
 const I0h = (nm, s) => J.sapo[nm].h*s*.5;   // meio do corpo sentado: o salto nasce dali
 // sapo e cabeça-de-cuia morrendo: tomba para trás e some de uma vez dentro da nuvem de poeira (poeira.js)
