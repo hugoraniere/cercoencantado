@@ -45,10 +45,10 @@ const FICHA = {   // vida, passo, ouro e golpe no portão, comparados com o trol
   calango:{ hp:.66, preco:1, gap:1, speed:1, gold:1, golpe:[4, 1.2], nome:'Calango', pl:'calangos', el:{ gelo:1.6 }, intro:['Calangos!', 'Vêm em bando e às vezes arrancam correndo.'] },
   carcara:{ hp:.5, speed:1.35, gold:.6, voa:true, golpe:[3, .9], nome:'Carcará', pl:'carcarás', el:{ mira:1.6, balista:1.6, mago:.8 }, intro:['Carcará!', 'Voa por cima da estrada. A mira do arqueiro o derruba.'] },
   tatu:{ hp:1.7, speed:.8, gold:1.35, golpe:[6, 1.4], nome:'Tatu', pl:'tatus', el:{ alqui:1.6, mira:.6, balista:.6 }, intro:['Tatu!', 'Lento, de casco forte: a flecha escorrega no casco. O veneno passa.'] },
-  bode:{ hp:1.4, speed:1, gold:1.2, golpe:[9, 1.4], nome:'Bode', pl:'bodes', el:{ gelo:1.6, fogo:.6 }, intro:['Bode!', 'Bate forte no portão e às vezes arranca. O gelo o segura.'] },
+  bode:{ hp:1.4, speed:1, gold:1.2, golpe:[9, 1.4], nome:'Bode', pl:'bodes', el:{ gelo:1.6, fogo:.6 }, intro:['Bode!', 'Bate forte no portão e às vezes arranca. O frio o segura.'] },
   jacare:{ hp:1.9, speed:.7, gold:1.4, golpe:[8, 1.5], nome:'Jacaré', pl:'jacarés', el:{ alqui:1.6, mira:.6, balista:.6 }, intro:['Jacaré!', 'Pesado: a flecha não fura o couro. O veneno passa.'] },
-  rasga:{ hp:.6, speed:1.1, gold:.75, voa:true, golpe:[3, .9], nome:'Rasga-mortalha', pl:'rasga-mortalhas', el:{ mago:1.6, druida:.6 }, intro:['Rasga-mortalha!', 'Voa por cima do brejo. O tiro do atirador a derruba.'] },
-  queixada:{ hp:.72, preco:.6, speed:1.35, gold:.55, golpe:[4, .9], nome:'Queixada', pl:'queixadas', el:{ gelo:1.6 }, intro:['Queixadas!', 'Vêm em bando e às vezes arrancam. O gelo as segura.'] } };
+  rasga:{ hp:.6, speed:1.1, gold:.75, voa:true, golpe:[3, .9], nome:'Rasga-mortalha', pl:'rasga-mortalhas', el:{ mago:1.6, druida:.6 }, intro:['Rasga-mortalha!', 'Voa por cima do brejo. O tiro de pólvora a derruba.'] },
+  queixada:{ hp:.72, preco:.6, speed:1.35, gold:.55, golpe:[4, .9], nome:'Queixada', pl:'queixadas', el:{ gelo:1.6 }, intro:['Queixadas!', 'Vêm em bando e às vezes arrancam. O frio as segura.'] } };
 // aranha com os filhotes nas costas: todos os números de dificuldade dela, só aqui. Vida, passo e ouro comparados com o troll; golpe: dano no portão (o tempo do bote é o da animação); onda: a partir de qual aparece nas fases da Campanha nova (0 é a 1ª). Quantas vêm por onda está em QUEM_VEM
 // filhote: um tipo por nível da mãe (1, 2 e 3): quantos caem, vida, passo e tamanho de cada um. Golpe do filhote: dano e segundos (o jogo multiplica o dano por 1,4 no nível 2 e 1,8 no 3)
 const ARANHA = { hp:.42, speed:1.75, gold:.5, golpe:4, onda:2, golpeF:[.6, .6],
@@ -102,7 +102,7 @@ function registra(jogo) { J = jogo; const { KIND, TIER, GATE, NOMES, PLURAL, ELE
     INTRO.aranha = ['Aranhas!', 'Rápidas, com os filhotes nas costas. Quando uma cai, eles descem e correm. O fogo as machuca muito.']; }
   if (MAPA === 'pantano' && livre('corposeco')) { KIND.corposeco.topo = 76; INTRO.corposeco = ['Corpo-seco!', 'Caiu? Toque nele e segure, ou ele volta. O fogo o vira em cinza.']; }
   if (MAPA === 'pantano' && livre('ipupiara')) { KIND.ipupiara = { hp:.8, speed:1.05, h:77, gold:.85 }; TIER.ipupiara = { hp:[1, 1.5, 2.2], speed:[1, .9, .8], size:[1, 1.25, 1.6] }; GATE.golpe.ipupiara = [6, 1.2]; NOMES.ipupiara = 'Ipupiara'; PLURAL.ipupiara = 'ipupiaras'; ELEM.ipupiara = { mago:1.6, alqui:.6 };
-    INTRO.ipupiara = ['Ipupiara!', 'Mergulha na lagoa e sai do outro lado: as bolhas avisam onde. O raio do atirador o derruba.']; }
+    INTRO.ipupiara = ['Ipupiara!', 'Mergulha na lagoa e sai do outro lado: as bolhas avisam onde. O tiro de pólvora o derruba.']; }
   if (MAPA === 'sertao' && livre('lobisomem')) { KIND.lobisomem = { hp:1, speed:1, h:75, topo:97, gold:1 }; TIER.lobisomem = { hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }; GATE.golpe.lobisomem = [6, 1.3];   // mesmos números do troll, que ele substitui
     NOMES.lobisomem = 'Lobisomem'; PLURAL.lobisomem = 'lobisomens'; ELEM.lobisomem = { fogo:1.6 }; }
   if (MAPA === 'campo' && livre('capelobo')) { KIND.capelobo = { hp:1, speed:1, h:76, gold:1 }; TIER.capelobo = { hp:[1, 1.5, 2.2], speed:[1, .9, .8], size:[1, 1.25, 1.6] }; GATE.golpe.capelobo = [5, 1.3]; NOMES.capelobo = 'Capelobo'; PLURAL.capelobo = 'capelobos'; ELEM.capelobo = { druida:1.6, mira:.8 };

@@ -13,10 +13,10 @@
 
 // aba 0 torres, 1 bônus, 2 escola. preco = um valor por nível do item
 const LOJA = [
-  { id:'gelo',     aba:0, nome:'Gelo',   desc:'Deixa monstros mais lentos',    preco:[200],          ic:'ic_gelo' },
-  { id:'mira',     aba:0, nome:'Arqueira',        desc:'Acerta forte e longe',   preco:[400],          ic:'ic_mira' },
-  { id:'alqui',    aba:0, nome:'Raizeira',        desc:'Veneno que passa a armadura', preco:[600],   ic:'ic_alqui' },
-  { id:'druida',   aba:0, nome:'Pajé',            desc:'Raízes que prendem monstros', preco:[800],   ic:'ic_druida' },
+  { id:'gelo',     aba:0, nome:'Frio',   desc:'Deixa monstros mais lentos',    preco:[200],          ic:'ic_gelo' },
+  { id:'mira',     aba:0, nome:'Flecha',        desc:'Acerta forte e longe',   preco:[400],          ic:'ic_mira' },
+  { id:'alqui',    aba:0, nome:'Veneno',        desc:'Fura a armadura dos monstros', preco:[600],   ic:'ic_alqui' },
+  { id:'druida',   aba:0, nome:'Raízes',            desc:'Podem prender o monstro', preco:[800],   ic:'ic_druida' },
   { id:'lanca',    aba:4, nome:'Flecha grande',   desc:'Arqueira com arco enorme: fura a fila', preco:[800], ic:'ic_lanca' },
   { id:'bando',    aba:4, nome:'Muitas flechas',  desc:'Mais arqueiras na mesma torre', preco:[800], ic:'ic_bando' },
   { id:'balista',  aba:4, nome:'Lançador',        desc:'Na muralha: lança que fura vários', preco:[1200],     ic:'ic_balista' },
@@ -285,7 +285,7 @@ function faixaLoja(area, b) { const HH = 30, gap = SP.md, sg = SP.lg*2; let x = 
 
 const ABA_NOME = ['Torre', 'Bônus', 'Vila', 'Poder', 'Arma'];
 // resumo de uma linha para o cartão de oferta (a descrição inteira não cabe no celular pequeno)
-const CURTO = { gelo:'Deixa lentos', mira:'Acerta longe', alqui:'Fura armadura', druida:'Raízes prendem', lanca:'Fura a fila', bando:'Mais arqueiras', balista:'Fura vários', oleo:'Poça quente', ouro:'+20 de ouro', portao:'+20 de vida',
+const CURTO = { gelo:'Deixa lentos', mira:'Acerta longe', alqui:'Fura armadura', druida:'Podem prender', lanca:'Fura a fila', bando:'Mais arqueiras', balista:'Fura vários', oleo:'Poça quente', ouro:'+20 de ouro', portao:'+20 de vida',
   premio:'Ouro a cada onda', desconto:'Torres mais baratas', nivel3:'Mais um nível', obra:'Obra mais rápida', hab_raio:'Raio em área', hab_meteoro:'Três rojões', hab_escudo:'Protege torres', hab_tempo:'Todos param 4 s', hab_terremoto:'Prende no chão', hab_vendaval:'Empurra para trás', hab_bencao:'Mais ouro' };
 /* um tamanho só de letra para a fileira: o do texto mais comprido, para um cartão não sair com letra menor que o vizinho */
 function tetoFileira(textos, k, w) { if (!C) return 0; const t = Math.max(TIPO[k].size*(C.kf || C.k), 12.4*DPR/Math.hypot(ctx.getTransform().a, ctx.getTransform().b)); ctx.font = `${TIPO[k].weight || C.wf || 600} ${t}px ${FT}`;

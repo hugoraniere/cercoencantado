@@ -34,7 +34,7 @@ const TOUR_PASSOS = {
     { titulo:'Vida e ouro', texto:'O coração é a vida do portão. Com o ouro você constrói torres.', alvo:() => tourMapa(HUD.x - 4*HUD.s, HUD.y, HUD.x + (PAINEL.w - 14)*HUD.s, HUD.y + 48*HUD.s) },
     { titulo:'Construa uma torre', texto:'As torres atacam sozinhas quem passa perto. Toque na plataforma acesa.', acao:true,
       alvo:() => { const [x, y] = SPOTS[TOUR.spot]; return tourMapa(x - 72, y - 48, x + 72, y + 46); }, toque:() => { S.sel = TOUR.spot; SFX.play('toque'); }, feito:() => S.sel === TOUR.spot },
-    { titulo:'Escolha a torre', texto:() => tiposOk().join() === 'mago,fogo' ? 'O Atirador acerta um alvo por vez. O Fogo queima vários de uma vez.' : 'Cada torre luta de um jeito. O preço em ouro fica embaixo dela.', acao:true,
+    { titulo:'Escolha a torre', texto:() => tiposOk().join() === 'mago,fogo' ? 'A Pólvora acerta um alvo por vez. O Fogo queima vários de uma vez.' : 'Cada torre luta de um jeito. O preço em ouro fica embaixo dela.', acao:true,
       alvo:tourMenu, passa:(x, y) => menuBtns(S.sel).some(m => m.build && Math.hypot(x - m.x, y - m.y) <= m.r + 8), feito:() => !!S.towers[TOUR.spot] },
     { titulo:'Boa escolha!', entra:() => { S.sel = null; }, texto:'Quando a obra acabar, toque na torre para melhorar o ataque dela.', alvo:() => { const [x, y] = SPOTS[TOUR.spot]; return tourMapa(x - 72, y - 108, x + 72, y + 46); } },
     { titulo:'Mais rápido ou pausa', texto:'Toque em 1x para o jogo andar mais rápido. Ao lado ficam a pausa e o som.', alvo:() => tourBotoes([BTN.pause, BTN.speed, BTN.sound]) },

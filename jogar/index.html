@@ -80,11 +80,11 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="progresso.js?v=25"></script>
 <script src="pantano.js?v=17"></script>
 <script src="caipora.js?v=17"></script>
-<script src="bichos.js?v=55"></script>
+<script src="bichos.js?v=56"></script>
 <script src="mapas.js?v=31"></script>
-<script src="loja.js?v=9"></script>
+<script src="loja.js?v=10"></script>
 <script src="modos.js?v=11"></script>
-<script src="tour.js?v=9"></script>
+<script src="tour.js?v=10"></script>
 <script src="campanha.js?v=7"></script>
 <script src="caixas.js?v=8"></script>
 <script src="guarda.js?v=3"></script>
@@ -225,7 +225,7 @@ const lista = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' e ' + L[L.length
 // tipos de torre: cada nível troca a imagem. top = quanto a imagem passa acima do canvas do nível 1;
 // dy = quanto o anel onde o mago pisa desceu em relação ao nível 1 (medido nas imagens)
 const TT = {
-  mago: { nome:'Atirador', img:['torre_n1','torre_n2','torre'], left:[0,-4,0], top:[-38,17,0], dy:[-15,0,0], lv:[
+  mago: { nome:'Pólvora', img:['torre_n1','torre_n2','torre'], left:[0,-4,0], top:[-38,17,0], dy:[-15,0,0], lv:[
     {cost:70, dmg:20, cd:1.0, range:175},
     {cost:60, dmg:39, cd:.8,  range:190},
     {cost:90, dmg:77, cd:.66, range:205}] },
@@ -234,22 +234,22 @@ const TT = {
     {cost:80,  dmg:32, cd:1.3, range:175, area:82},
     {cost:120, dmg:53, cd:1.2, range:185, area:92}] },
   // gelo: pouco dano, mas deixa lento; no nível 3 o frio pega em volta e, por sorteio, congela
-  gelo: { nome:'Gelo', img:['gelo1','gelo2','gelo3'], left:[0,-4,0], top:[-38,17,0], dy:[-15,0,0], lv:[
+  gelo: { nome:'Frio', img:['gelo1','gelo2','gelo3'], left:[0,-4,0], top:[-38,17,0], dy:[-15,0,0], lv:[
     {cost:80,  dmg:17, cd:1.1, range:165, lento:.4,  lentoT:2},
     {cost:70,  dmg:28, cd:1.0, range:175, lento:.5,  lentoT:2.3},
     {cost:110, dmg:40, cd:.9,  range:185, lento:.55, lentoT:2.6, area:60, congela:.15}] },
   // mira: tiro de besta forte e de muito longe, devagar; por sorteio acerta em cheio (dano dobrado)
-  mira: { nome:'Arqueira', img:['mira1','mira2','mira3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
+  mira: { nome:'Flecha', img:['mira1','mira2','mira3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
     {cost:100, dmg:46,  cd:2.2, range:255, crit:.1},
     {cost:90,  dmg:92,  cd:2.0, range:285, crit:.15},
     {cost:130, dmg:175, cd:1.8, range:315, crit:.22}] },
   // alquimista: frasco em arco; o veneno queima aos poucos e passa pela armadura; por sorteio corrói (o monstro leva mais dano por um tempo)
-  alqui: { nome:'Raizeira', img:['alqui1','alqui2','alqui3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
+  alqui: { nome:'Veneno', img:['alqui1','alqui2','alqui3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
     {cost:85,  dmg:12, cd:1.6, range:160, area:58, veneno:8,  venT:3,   corroi:.15},
     {cost:75,  dmg:20, cd:1.5, range:170, area:64, veneno:13, venT:3,   corroi:.2},
     {cost:115, dmg:34, cd:1.4, range:180, area:72, veneno:24, venT:3.5, corroi:.28}] },
   // druida: semente que vira raízes; por sorteio prende o monstro no chão (voador não é pego); no nível 3 lança duas sementes
-  druida: { nome:'Pajé', img:['druida1','druida2','druida3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
+  druida: { nome:'Raízes', img:['druida1','druida2','druida3'], left:[0,-4,0], top:[-38,17,40], dy:[-15,0,0], lv:[
     {cost:80,  dmg:24, cd:1.3, range:170, prende:.3,  prendeT:1.2, alvos:1},
     {cost:70,  dmg:40, cd:1.2, range:180, prende:.38, prendeT:1.4, alvos:1},
     {cost:110, dmg:74, cd:1.1, range:195, prende:.45, prendeT:1.7, alvos:2}] },
@@ -327,7 +327,7 @@ function geloL(L) { const g = FASE().E.gelo; if (!g) return L; const c = L.conge
   return { ...L, lento: Math.min(.8, L.lento + g.lento), lentoT: L.lentoT*g.tempo, congela: c*g.congelaK }; }
 // o aviso do meio da tela: o que mudou em uma linha
 function avisoFase(f, ant) { if (!f.est) return null;
-  if (f.est !== ant.est) return f.est === 'inverno' ? { icone:'neve', titulo:'Inverno', sub:'Fogo mais fraco, gelo mais forte' } : { icone:'sol', titulo:'Verão', sub:'O gelo derreteu' };
+  if (f.est !== ant.est) return f.est === 'inverno' ? { icone:'neve', titulo:'Inverno', sub:'Fogo mais fraco, frio mais forte' } : { icone:'sol', titulo:'Verão', sub:'O gelo derreteu' };
   if (f.noite && !ant.noite) return { icone:'lua', titulo:'Noite', sub:'Monstros mais fortes e bandos maiores' };
   if (!f.noite && ant.noite) return { icone:'sol', titulo:'Amanhece', sub:'' };
   return null; }
@@ -1936,7 +1936,7 @@ function valorHud(ic, txt, x, y, o = {}) { const is = o.is || 38, sz = o.sz || 3
   dtxt(txt, x + is + 6 + dx, y, sz*(o.cresce || 1), { fill:o.fill }); ctx.font = `400 ${sz}px ${FD}`; return is + 6 + dx + ctx.measureText(txt).width + sz*.24; }
 // os debuffs de agora: inverno e noite (verão e dia não mostram nada)
 function debuffs() { const f = FASE(), L = []; if (!f.est) return L;
-  if (f.est === 'inverno') L.push({ k:'neve', titulo:'Inverno', sub:'Fogo mais fraco, gelo mais forte' });
+  if (f.est === 'inverno') L.push({ k:'neve', titulo:'Inverno', sub:'Fogo mais fraco, frio mais forte' });
   if (f.noite) L.push({ k:'lua', titulo:'Noite', sub:'Monstros mais fortes e bandos maiores' });
   return L; }
 const DICA = { k:null, t0:0, x:0, y:0 }, DICA_T = 4;   // balão do debuff tocado (some sozinho em 4 s)
@@ -2654,8 +2654,8 @@ function drawSaguao(b) { const t = UI.t, zoom = 1.03 + .02*Math.sin(t*.35), Q = 
 // Estados: vai = colorido e ✓; seu, mas fora = a mesma cor mais calma e +; bloqueado = transparente e cadeado (sempre igual). A etiqueta verde com preço só aparece quando dá para comprar.
 const MB = { aba:'T', troca:null, compra:null, msg:null, pulo:null };
 const MBD = {   /* nome curto, frase do cartão, degradê do centro para a borda */
-  mago:['Atirador', 'Acerta monstro voador', '#c9a2ff', '#6a38d6'], fogo:['Fogo', 'Queima o grupo todo', '#ffb03a', '#d8361a'], gelo:['Gelo', 'Deixa todos lentos', '#a5f0ff', '#1f8fc4'],
-  mira:['Arqueira', 'Tiro forte de longe', '#c2ea6a', '#4a8a26'], alqui:['Raizeira', 'Veneno fura armadura', '#ff9be8', '#a32aa8'], druida:['Pajé', 'Prende com raízes', '#ffdf6b', '#b8741a'],
+  mago:['Pólvora', 'Acerta monstro voador', '#c9a2ff', '#6a38d6'], fogo:['Fogo', 'Queima monstros em grupo', '#ffb03a', '#d8361a'], gelo:['Frio', 'Monstros mais lentos', '#a5f0ff', '#1f8fc4'],
+  mira:['Flecha', 'Acerta de longe', '#c2ea6a', '#4a8a26'], alqui:['Veneno', 'Fura a armadura', '#ff9be8', '#a32aa8'], druida:['Raízes', 'Podem prender o monstro', '#ffdf6b', '#b8741a'],
   raio:['Corisco', 'Salta de um para outro', '#ffe96b', '#d98a10'], meteoro:['Foguetório', 'Rojões do céu', '#ff9a4a', '#b8281c'], tempo:['Uirapuru', 'Todos param', '#f2cf9a', '#96592c'], escudo:['Escudo', 'Protege as torres', '#ff8f8f', '#a81f3c'],
   terremoto:['Cobra Grande', 'Prende no chão', '#e8b48a', '#7a4630'], vendaval:['Redemoinho', 'Sopra todos para trás', '#b5f5ec', '#1f8f94'], bencao:['Fita do Bonfim', 'Mais ouro por monstro', '#d6f07a', '#3f8a3a'] };
 const VL = { mago:'Tiro certeiro, que alcança até monstro voador', fogo:'A bola de fogo explode e queima o grupo todo', gelo:'O frio deixa os monstros bem mais lentos', mira:'Um tiro forte, que acerta de muito longe', alqui:'O veneno passa por qualquer armadura', druida:'As raízes seguram os monstros no lugar', raio:'O corisco cai num monstro e salta para os outros', meteoro:'Três rojões caem onde você tocar', tempo:'O canto para todos os monstros por 4 segundos', escudo:'Protege as torres e o portão dos ataques', terremoto:'A cobra treme o chão e segura os monstros', vendaval:'O vento sopra os monstros para trás', bencao:'Por um tempo, cada monstro dá mais ouro' };   /* a frase inteira, no rodapé da compra */
@@ -2919,8 +2919,8 @@ function drawScreen() {
   if (UI.screen === 'bestiario') { drawBestiario(b); return; }
   let panel;
   if (UI.screen === 'howto') {
-    const tips = [['ic_fogo', 'Atirador acerta forte. Fogo queima vários.'],
-                  ['ic_gelo', 'Gelo deixa lento. Arqueira acerta longe.'],
+    const tips = [['ic_fogo', 'Pólvora acerta forte. Fogo queima vários.'],
+                  ['ic_gelo', 'Frio deixa lento. Flecha acerta longe.'],
                   ['up', 'Toque na torre: melhorar ou destruir.'],
                   ['coracao', 'As ondas não param. Defenda a vila!'],
                   ['essencia', 'Boas jogadas dão essência.']];
@@ -3719,19 +3719,19 @@ const BEST_MONSTROS = [
   { id:'capelobo', nome:'Capelobo', frase:'Focinho de tamanduá e unhas compridas: vive na mata fechada.', forte:'Cava e segue por baixo da terra, onde os tiros não pegam.', fraco:'Ao sair, a barriga leva dano dobrado. A raiz o prende.', usa:['druida'] },
   { id:'caipora', nome:'Caipora', frase:'Menino que protege os bichos da mata.', forte:'Bate o cajado no chão e cura quem está ferido em volta.', fraco:'Frágil: derrube-o primeiro.', usa:['mira'] },
   { id:'corposeco', nome:'Corpo-seco', frase:'Nem o céu nem a terra quiseram o corpo dele.', forte:'Cai e volta com metade da vida. Caiu? Toque nele e segure.', fraco:'O fogo o vira em cinza. Resiste ao veneno.', usa:['fogo'] },
-  { id:'sapo', nome:'Sapo-cururu', frase:'Canta na beira do brejo e pula mais longe do que parece.', forte:'No pulo longo, passa por cima dos tiros. Resiste ao veneno.', fraco:'O gelo o deixa pesado.', usa:['gelo'] },
-  { id:'ipupiara', nome:'Ipupiara', frase:'Homem-peixe que mora no fundo da água.', forte:'Mergulha na lagoa e sai do outro lado. As bolhas avisam onde.', fraco:'O tiro do atirador o derruba. Resiste ao veneno.', usa:['mago'] },
+  { id:'sapo', nome:'Sapo-cururu', frase:'Canta na beira do brejo e pula mais longe do que parece.', forte:'No pulo longo, passa por cima dos tiros. Resiste ao veneno.', fraco:'O frio o deixa pesado.', usa:['gelo'] },
+  { id:'ipupiara', nome:'Ipupiara', frase:'Homem-peixe que mora no fundo da água.', forte:'Mergulha na lagoa e sai do outro lado. As bolhas avisam onde.', fraco:'O tiro de pólvora o derruba. Resiste ao veneno.', usa:['mago'] },
   { id:'lobisomem', nome:'Lobisomem', frase:'Vira bicho em noite de lua cheia.', forte:'Muita vida; alguns são maiores e mais fortes.', fraco:'O fogo pega o bando inteiro.', usa:['fogo'] },
-  { id:'calango', nome:'Calango', frase:'Corre pela terra quente do sertão.', forte:'Rápido e em bando. Perde o rabo e escapa correndo.', fraco:'O gelo o segura.', usa:['gelo'] },
+  { id:'calango', nome:'Calango', frase:'Corre pela terra quente do sertão.', forte:'Rápido e em bando. Perde o rabo e escapa correndo.', fraco:'O frio o segura.', usa:['gelo'] },
   { id:'saci', nome:'Saci', frase:'Travesso, de uma perna só, mora no redemoinho.', forte:'Pula rápido e some num redemoinho.', fraco:'A raiz prende. Desvia das flechas.', usa:['druida', 'fogo'] },
-  { id:'mula', nome:'Mula sem cabeça', chefe:true, frase:'Galopa soltando fogo pelo pescoço em noite de lua.', forte:'Dispara correndo. O fogo a alimenta até ela explodir.', fraco:'O gelo a segura e apaga a chama.', usa:['gelo'] },
-  { id:'boitata', nome:'Boitatá', chefe:true, frase:'Cobra de fogo que guarda os campos à noite.', forte:'Queima torres com o olhar de fogo.', fraco:'Gelo e veneno são os melhores contra ele.', usa:['gelo', 'alqui'] },
+  { id:'mula', nome:'Mula sem cabeça', chefe:true, frase:'Galopa soltando fogo pelo pescoço em noite de lua.', forte:'Dispara correndo. O fogo a alimenta até ela explodir.', fraco:'O frio a segura e apaga a chama.', usa:['gelo'] },
+  { id:'boitata', nome:'Boitatá', chefe:true, frase:'Cobra de fogo que guarda os campos à noite.', forte:'Queima torres com o olhar de fogo.', fraco:'Frio e veneno são os melhores contra ele.', usa:['gelo', 'alqui'] },
   { id:'curupira', nome:'Curupira', chefe:true, frase:'Guardião da mata, de pés virados para trás.', forte:'Assovia e chama bichos da mata. Raiz não o prende.', fraco:'O fogo o machuca muito.', usa:['fogo'] } ];
 // torre: tipo = o mesmo do jogo (TT); caminhos saem de CAMINHO e RUNA
 const BEST_TORRES = [
-  { id:'t_mago', tipo:'mago', ic:'ic_mago', frase:'Sobe no muro quando o sino toca.', forte:'Acerta monstro voador.', fraco:'Fraco em armadura e em quem resiste ao tiro dele.' },
+  { id:'t_mago', tipo:'mago', ic:'ic_mago', frase:'Tiro de bacamarte, forte e certeiro.', forte:'Acerta monstro voador.', fraco:'Fraco em armadura e em quem resiste ao tiro.' },
   { id:'t_fogo', tipo:'fogo', ic:'ic_fogo', frase:'Bola de fogo que explode em área.', forte:'Queima vários e passa a armadura.', fraco:'Chefões de fogo quase não queimam.' },
-  { id:'t_gelo', tipo:'gelo', ic:'ic_gelo', frase:'Um frio que deixa os monstros lentos.', forte:'Segura todos e, no nível 3, congela.', fraco:'Pouco dano no golpe.' },
+  { id:'t_gelo', tipo:'gelo', ic:'ic_gelo', frase:'Vento gelado que deixa os monstros lentos.', forte:'Segura todos e, no nível 3, congela.', fraco:'Pouco dano no golpe.' },
   { id:'t_mira', tipo:'mira', ic:'ic_mira', frase:'Flecha certeira, de muito longe.', forte:'Às vezes acerta em cheio: dano dobrado.', fraco:'Atira devagar. A aranha desvia.' },
   { id:'t_alqui', tipo:'alqui', ic:'ic_alqui', frase:'Frascos de veneno que passam a armadura.', forte:'O veneno queima aos poucos e corrói.', fraco:'Pouco dano no golpe.' },
   { id:'t_druida', tipo:'druida', ic:'ic_druida', frase:'Sementes que viram raízes no chão.', forte:'Prende monstros no lugar.', fraco:'Não pega quem voa.' },
@@ -3757,7 +3757,7 @@ const BEST_INTRO = { mapinguari:['Mapinguaris!', 'Um olho só e boca na barriga.
   saci:['Sacis!', 'Pulam rápido e às vezes somem num redemoinho. Fogo e óleo ainda acertam.'],
   lobisomem:['Lobisomens!', 'Fortes e teimosos. Construa torres perto da estrada.'],
   corposeco:['Corpo-seco!', 'Cai e levanta de novo. Queime com fogo ou destrua o corpo no chão.'],
-  sapo:['Sapos-cururu!', 'Vêm em bando; no pulo longo passam por cima dos tiros. O gelo os deixa pesados.'] };
+  sapo:['Sapos-cururu!', 'Vêm em bando; no pulo longo passam por cima dos tiros. O frio os deixa pesados.'] };
 
 // ---- o que está salvo ----
 const bestSave = () => { const s = SAVE.get('bestiario', null); return s && s.v ? s : { v:{}, n:{} }; };
