@@ -25,7 +25,7 @@ function manda() { clearTimeout(relogio); relogio = 0; if (!fila.length) return;
   const c = JSON.stringify({ s:S_ID, onde:JOGO ? 'jogo' : 'site', de:DE, ap:AP, nav:NAV, volta:Math.max(0, hoje - p1), teste:TESTE ? 1 : 0, e:L.map(x => ({ n:x.n, a:x.a, v:x.v, d:Math.round(agora - x.t) })) });
   try { if (navigator.sendBeacon && navigator.sendBeacon(URL_E, c)) return; } catch (e) {}
   try { fetch(URL_E, { method:'POST', body:c, keepalive:true }).catch(() => {}); } catch (e) {} }
-function ev(n, a, v) { if (total++ > 300 && n !== 'saida' && n !== 'fim') return; fila.push({ n, a:a == null ? undefined : String(a).slice(0, n === 'erro' ? 160 : 60), v:Number.isFinite(v) ? Math.round(v*10)/10 : undefined, t:performance.now() }); if (!relogio) relogio = setTimeout(manda, 4000); }
+function ev(n, a, v) { if (total++ > 300 && !['saida','fim','partida','onda'].includes(n)) return; fila.push({ n, a:a == null ? undefined : String(a).slice(0, n === 'erro' ? 160 : 60), v:Number.isFinite(v) ? Math.round(v*10)/10 : undefined, t:performance.now() }); if (!relogio) relogio = setTimeout(manda, 4000); }
 window.medir = ev;
 
 // tempo com a página à vista: cada saída leva só o trecho novo; somar por visita
@@ -43,15 +43,24 @@ let estado = () => '';
 if (JOGO) {   // olha o estado do jogo uma vez por segundo, sem tocar nele. UI e S são do index.html
   let tela = '', partida = null, onda = -1, inicio = 0, mapa = '', pronto = false, acabou = false;
   const le1 = () => { try { return { u:UI, s:S, m:typeof MAPA === 'string' ? MAPA : '' }; } catch (e) { return null; } };
+  let jaTorres = null, jaCd = {}, jaLoja = null, jaChances = 0;
+  const nomeT = k => { try { return TT[k].name || TT[k].nome || k; } catch (e) { return k; } }, nomeP = k => { try { return HAB[k].nome || k; } catch (e) { return k; } };
+  const compras = () => { try { return { ...SAVE.get('loja', {}) }; } catch (e) { return {}; } };
   estado = () => tela + (tela === 'game' && partida && !acabou ? ' onda ' + (onda + 1) : '');
   const olha = () => { const x = le1(); if (!x || !x.u || !x.s) return; const { u, s } = x;
     if (!pronto) { if (!window.__READY) return; pronto = true; ev('carregou', x.m, performance.now()/1000); }   // __READY: a barra de carga sumiu
     if (u.screen !== tela) { tela = u.screen; ev('tela', tela); }
-    if (u.screen === 'game' && s !== partida) { partida = s; onda = -1; acabou = false; inicio = segundos(); mapa = x.m; ev('partida', mapa + (s.desafioD ? s.desafioD.fase ? ' fase ' + s.desafioD.fase : s.desafioD.fds ? ' evento' : ' desafio' : '')); }
+    if (u.screen === 'game' && s !== partida) { partida = s; jaTorres = (s.towers || []).map(() => null); jaCd = {}; jaChances = s.chances || 0; onda = -1; acabou = false; inicio = segundos(); mapa = x.m; ev('partida', mapa + (s.desafioD ? s.desafioD.fase ? ' fase ' + s.desafioD.fase : s.desafioD.fds ? ' evento' : ' desafio' : '')); }
+    // o que a pessoa faz na partida: compara com o segundo anterior
+    if (s === partida && u.screen === 'game') { const n = (s.towers || []).map(t => t && [t.type, (t.lvl || 0) + !!t.runa + !!t.n5]);   // nível 4 é a runa e nível 5 é o n5
+      if ((s.chances || 0) !== jaChances) { jaChances = s.chances || 0; jaTorres = null; }   // continuou depois do portão cair: as torres voltam, não foram construídas de novo
+      if (jaTorres) n.forEach((t, i) => { const v = jaTorres[i]; if (t && (!v || t[0] !== v[0])) ev('torre', nomeT(t[0]), s.wave + 1); else if (t && t[1] > v[1]) ev('melhoria', nomeT(t[0]) + ' nível ' + (t[1] + 1), s.wave + 1); });
+      jaTorres = n; for (const k in s.hab || {}) { const c = s.hab[k].cd; if (jaCd[k] != null && c > jaCd[k] + 2) ev('poder', nomeP(k), s.wave + 1); jaCd[k] = c; } }
+    const naLoja = u.screen === 'loja' || u.screen === 'montar'; if (naLoja || jaLoja && u.screen !== 'game') { const l = compras(); if (jaLoja) for (const k in l) if (l[k] > (jaLoja[k] || 0)) ev('compra', k, l[k]); jaLoja = naLoja ? l : null; }
     if (s === partida && s.wave !== onda && s.mode === 'wave') { onda = s.wave; ev('onda', mapa, onda + 1); }
     if (s === partida && s.end && !acabou) { acabou = true; ev('fim', mapa + (s.end.won ? ' venceu' : '') + ' onda ' + (s.end.onda || s.wave + 1), segundos() - inicio); manda(); }
     else if (!s.end) acabou = false; };   // continuou a partida depois do portão cair
-  setInterval(olha, 1000);
+  setInterval(() => { try { olha(); } catch (e) {} }, 1000);
 } else {
   const marcos = [25, 50, 75, 100], fundo = () => { const h = document.documentElement.scrollHeight - innerHeight, p = h > 0 ? Math.round(Math.min(1, scrollY/h)*100) : 100; if (p > maisFundo) maisFundo = p; while (marcos.length && maisFundo >= marcos[0] - 1) ev('rolagem', null, marcos.shift()); };
   let quadro = 0; addEventListener('scroll', () => { if (!quadro) quadro = requestAnimationFrame(() => { quadro = 0; fundo(); }); }, { passive:true });
