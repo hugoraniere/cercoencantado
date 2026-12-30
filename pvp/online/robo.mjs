@@ -1,5 +1,5 @@
 // Partida contra o Robô, inteira neste aparelho: a mesma Sala do servidor, com o Robô no outro lado. Não gasta servidor. Ele aparece sempre como "Robô".
-import { Rede } from './rede.mjs?v=aaf25d2d'; import { Sala } from './regras/sala.mjs?v=aaf25d2d'; import { MODOS, PRECO, TORRES } from './regras/comum.mjs?v=aaf25d2d';
+import { Rede } from './rede.mjs?v=544a58d9'; import { Sala } from './regras/sala.mjs?v=544a58d9'; import { MODOS, PRECO, TORRES } from './regras/comum.mjs?v=544a58d9';
 export const ROBO_ELE = { n:'Robô', cara:'ui/ui_engrenagem.webp' };
 const um = L => L[Math.floor(Math.random()*L.length)], sorteio = () => Math.floor(Math.random()*4294967295);
 export class RedeRobo extends Rede {
@@ -21,6 +21,7 @@ export class RedeRobo extends Rede {
     const torre = () => { const boas = minhas.filter(t => t[2] < 2 && !t[3]); if (minhas.length > 5 && boas.length && Math.random() < .5) return ['s', um(boas)[0]]; return ouro >= 100 && vazias.length ? ['t', um(vazias), um(this.modo === 'corrida' ? this.horda : TORRES)] : null; }, ataca = g => { const L = cabe(g); return L.length ? ['m', um(L)] : null; };
     if (this.modo === 'cerco') { const F = J.fase; if (F.f === 'escolhe') return J.escolha[1] ? null : ['e', um(['defesa', 'horda'])]; if (F.f === 'monta' || F.f === 'lado' && F.q === 0) return torre(); return F.f === 'lado' ? ataca(J.bolsa[1]) : null; }
     if (this.modo === 'corrida') return torre();
+    if (minhas.length < 2) return torre();   // a vila começa vazia: primeiro duas torres
     const aperto = v.frente() > .5 || v.vida() < 60; if ((aperto || minhas.length < 4 + J.tempo/40) && Math.random() < (aperto ? .75 : .45)) { const t = torre(); if (t || aperto) return t; } return ataca(ouro); }
   // chegou uma pessoa: esta partida acaba sem resultado
   troca() { if (this.morto) return; if (!this.acabou) this.recebe({ o:'fim', v:-1, por:'trocou' }); this.conta({ o:'trocou' }); this.fecha(); }
