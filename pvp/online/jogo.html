@@ -12,7 +12,7 @@
   const real = t => { if (!window.__parado && ++q % (window.__cada || 1) === 0) { const L = fila; fila = []; window.__quadros++; for (const [, f] of L) f(t); } raf(real); }; raf(real);
   window.requestAnimationFrame = f => { fila.push([++n, f]); return n; }; window.cancelAnimationFrame = i => { fila = fila.filter(x => x[0] !== i); };
   const P = {"som":false,"musica":false,"tour":{"saguao":1,"partida":1},"moedas2":true,"melhor":{"onda":14},"ondaMax":14,"partidas":12,"essencia":640,"cristais":12,"loja":{"gelo":1,"mira":1,"alqui":1,"fogo":1,"nivel3":1,"hab_raio":1},"montagemTorres":["mira","fogo","gelo","mago"]}; P.mapa = new URLSearchParams(location.search).get('mapa'); for (const k in P) localStorage.setItem('spellguard-' + k, JSON.stringify(P[k])); })();
-</script><script src="../pvp/online/matematica.js?v=e078ec86"></script>
+</script><script src="../pvp/online/matematica.js?v=62da7256"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#24301f">
@@ -1945,12 +1945,12 @@ function waveInfo() {
   if (S.mode === 'wave') return `Onda ${S.wave + 1}: faltam ${S.queue + S.trolls.filter(t => t.state !== 'die').length}`;
   return `Onda ${S.wave + 1}: ${waveDesc(S.wave)}`; }
 
-// ícone do HUD com contorno e sombra borrada, guardado pronto: borrar a cada quadro era o que mais pesava no desenho. Refaz só quando muda tamanho, posição ou imagem
+// ícone do HUD com contorno e sombra borrada (ou com o filtro de apagado), guardado pronto: borrar a cada quadro era o que mais pesava no desenho. Refaz só quando muda tamanho, posição ou imagem
 const HUD_IC = {};   // nome -> { chave, im, c, m }
 function iconeSombra(id, im, x, y, raio, sombra, pinta) { const t = ctx.getTransform(), px = t.a*x + t.e, py = t.d*y + t.f, ix = Math.floor(px), iy = Math.floor(py);
-  const comSombra = () => { ctx.shadowColor = sombra.cor; ctx.shadowBlur = sombra.blur; ctx.shadowOffsetY = 2; };
+  const comSombra = () => { if (sombra.filtro) { ctx.filter = sombra.filtro; return; } ctx.shadowColor = sombra.cor; ctx.shadowBlur = sombra.blur; ctx.shadowOffsetY = 2; };
   if (ctx.globalAlpha < 1) { ctx.save(); comSombra(); pinta(x, y); ctx.restore(); return; }
-  const chave = [t.a, t.d, raio, (px - ix).toFixed(3), (py - iy).toFixed(3)].join(); let o = HUD_IC[id];
+  const chave = [t.a, t.d, raio, (px - ix).toFixed(3), (py - iy).toFixed(3), sombra.filtro].join(); let o = HUD_IC[id];
   if (!o || o.chave !== chave || o.im !== im) { const m = Math.ceil(raio*t.a) + 2*sombra.blur + 4, c = o ? o.c : document.createElement('canvas');
     c.width = c.height = 2*m + 1; o = HUD_IC[id] = { chave, im, c, m };
     const g = c.getContext('2d'); if (!g) { delete HUD_IC[id]; ctx.save(); comSombra(); pinta(x, y); ctx.restore(); return; }   // celular sem memória para mais uma tela: desenha direto
@@ -2090,6 +2090,9 @@ const HAB_ESC = { raio:.88, meteoro:1.1, tempo:.8, vendaval:.88, escudo:.88, ter
 /* ícone pintado (240 px) encolhido: sem a redução 'high' ele serrilha */
 function desIcone(im, x, y, w, h) { const a = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, x, y, w, h); ctx.imageSmoothingQuality = a; }
 function habIcon(k, s = 39) { s *= HAB_ESC[k] || 1; const im = IM[HAB_ICONE[k]]; if (!im) return; const q = s/Math.max(im.width, im.height), w = im.width*q, h = im.height*q; desIcone(im, -w/2, -h/2, w, h); }
+// ícone do poder com o filtro de apagado, guardado pronto: filtrar 4 ícones a cada quadro pesava. No pulo do botão (muda de tamanho) ele é feito na hora
+function habApagado(k, filtro, pulando) { if (!filtro) return habIcon(k); if (pulando) { ctx.filter = filtro; habIcon(k); ctx.filter = 'none'; return; }
+  iconeSombra('hab_' + k, IM[HAB_ICONE[k]], 0, 0, 39*(HAB_ESC[k] || 1), { filtro, blur:0 }, () => habIcon(k)); }
 function cadeado(x, y) { ctx.lineWidth = 4; ctx.strokeStyle = '#1b1030'; ctx.beginPath(); ctx.arc(x, y - 6, 5, Math.PI, 0); ctx.stroke(); ctx.strokeStyle = '#d9b45a'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#ffcf3a'; ctx.strokeStyle = '#1b1030'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(x - 8, y - 6, 16, 13, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#1b1030'; ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
 // botões das habilidades: na linha de pausa/velocidade/som, dos dois lados da torre da colina (lugar 6, no alto do mapa),
@@ -2124,7 +2127,7 @@ function drawHab() { if (S.mode === 'won' || S.mode === 'lost') return; const hs
     if (pronta && !S.mira) { const rr = b.r + (4 + 2*Math.sin(S.time*4))*hs; ctx.beginPath(); ctx.arc(0, 0, rr, 0, 7); ctx.strokeStyle = '#1b1030'; ctx.lineWidth = 7*hs; ctx.stroke(); ctx.strokeStyle = '#ffd34a'; ctx.lineWidth = 3.5*hs; ctx.stroke(); }   /* pronta: anel dourado sólido que pulsa, sem halo transparente */
     // botão redondo 3D (regras 10 e 11): madeira = faz algo (a recarga aparece no anel e no número); amarelo = mirando; ardósia = não comprada
     const cor = !livre || pobre ? BT.ardosia : S.mira === b.id ? BT.amarelo : BT.madeira; circ3d(0, 0, b.r, cor);   /* sem ouro: ardósia apagada, como no menu da torre */
-    ctx.save(); ctx.translate(0, -1); ctx.scale(hs, hs); ctx.filter = !livre ? 'grayscale(1) brightness(1.2) contrast(1.15)' : pobre ? 'saturate(.45) brightness(1.05)' : h.cd > 0 ? 'brightness(.92)' : 'none'; habIcon(b.id); ctx.filter = 'none';
+    ctx.save(); ctx.translate(0, -1); ctx.scale(hs, hs); habApagado(b.id, !livre ? 'grayscale(1) brightness(1.2) contrast(1.15)' : pobre ? 'saturate(.45) brightness(1.05)' : h.cd > 0 ? 'brightness(.92)' : null, pr !== 1);
     if (!livre && !habPosse().includes(b.id)) { ctx.translate(19, 17); ctx.scale(1.2, 1.2); cadeado(0, 2); } ctx.restore();   /* cadeado só no que não foi comprado; comprado e fora das 3 vagas fica apagado */
     // recarga: anel dourado que enche na borda e os segundos grandes em Lilita por cima do ícone apagado
     if (livre && h.cd > 0) { const k = 1 - h.cd/HAB[b.id].cd; ctx.lineCap = 'round';
@@ -4025,6 +4028,6 @@ window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 <script src="corisco.js?v=4"></script>
 <script src="foguetorio.js?v=db91b7b"></script>
 <script src="uirapuru.js?v=47a7fcb"></script>
-<script src="../pvp/online/mundo.js?v=e078ec86"></script>
+<script src="../pvp/online/mundo.js?v=62da7256"></script>
 </body>
 </html>

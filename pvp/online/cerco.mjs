@@ -1,5 +1,5 @@
 // Cerco Trocado com os dois online. As regras e o relógio das fases estão em regras/cerco.mjs; aqui só telas e toques.
-import { Cerco, MONTA, RODADAS } from './regras/cerco.mjs?v=e078ec86'; import { PRECO, DT } from './regras/comum.mjs?v=e078ec86'; import { procurar } from './fila.mjs?v=e078ec86'; import { EU, ENTRA, etiquetas, procurando, vilasProntas, procura, prepara, mostraFim, ligaSair, quebrou, avisaJogo, AMIGO, telaErro, salaPorCodigo, avisosDaRede, fantasmas, custoPedido, meio, vejo, textoFim, PROVA } from './tela.mjs?v=e078ec86';
+import { Cerco, MONTA, RODADAS } from './regras/cerco.mjs?v=62da7256'; import { PRECO, DT } from './regras/comum.mjs?v=62da7256'; import { procurar } from './fila.mjs?v=62da7256'; import { EU, ENTRA, etiquetas, procurando, vilasProntas, procura, prepara, mostraFim, ligaSair, quebrou, avisaJogo, AMIGO, telaErro, salaPorCodigo, avisosDaRede, fantasmas, custoPedido, meio, vejo, textoFim, PROVA } from './tela.mjs?v=62da7256';
 const T = {}, KS = ['lobisomem', 'calango', 'saci'];
 try {
 T.sag = saguao({ nome:'Cerco Trocado', estado:'Os dois ao vivo: um ataca, o outro defende', arte:'modos/sertao.webp', cor:'#5a3216', pos:'50% 44%', selo:'Novo' }); T.busca = procurando();
