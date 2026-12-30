@@ -5,22 +5,32 @@
 // Divide o escopo global com o index.html e roda ANTES dele: no topo, nada de lá.
 const Online = (() => {
 const TEM = !window.Capacitor && window.parent === window && /(^|\.)cercoencantado\.com\.br$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || /[?&]online=1/.test(location.search);   // só no site: o app das lojas e o artifact não têm a página da partida. ?online=1: testes de tela
-// amigo: já dá para jogar por sala (o endereço leva modo=); agora: já existe a busca de adversário na hora; robo: a página do modo contra o robô, em ../pvp/. Ligar um modo novo é trocar o false aqui
+// amigo: já dá para jogar por sala (o endereço leva modo=); agora: já existe a busca de adversário na hora; robo: a página do modo contra o robô, em robo/ (montada na publicação por frentes/pvp/ferramentas/pacote-robo.mjs). Ligar um modo novo é trocar o false aqui
 const MODOS = TEM ? { online_horda:{ nome:'Horda', sub:'Uma vila contra a outra', arte:'campo', amigo:true, agora:true, robo:'horda.html' }, online_cerco:{ nome:'Cerco', sub:'Um ataca, o outro defende', arte:'sertao', amigo:true, agora:true, robo:'cerco.html' }, online_corrida:{ nome:'Corrida', sub:'Ondas iguais para os dois', arte:'pantano', amigo:false, agora:false, robo:'corrida.html' } } : {};
-const AMIGO = '../pvp/online/', ROBO = '../pvp/', SALA = 'cerco-sala', DEMORA = 12000;   // DEMORA: ms até oferecer o voltar enquanto a partida carrega
+const AMIGO = '../pvp/online/', ROBO = 'robo/', SALA = 'cerco-sala', DEMORA = 12000;   // DEMORA: ms até oferecer o voltar enquanto a partida carrega
 const Q = new URLSearchParams(location.search), LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), codigo = TEM ? (Q.get('sala') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) : ''; let aberta = false;
 try { aberta = TEM && !!sessionStorage.getItem(SALA); } catch (e) {}   // a página recarregou com a sala aberta: volta para ela
 const direto = codigo ? `${AMIGO}?sala=${codigo}` : aberta ? `${AMIGO}?amigo` : null;
 
+// ---- a memória do jogo parado ----
+// As imagens grandes (mapa, fundos, folhas das torres) ficam sem arquivo enquanto a partida roda, e voltam do cache ao sair. A imagem é a mesma: quem a guardou continua com ela. As artes de modo ficam, porque capa() e lados() montam as do Online com elas
+const GRANDE = 2**19, PRAZO_VOLTA = 4000; let soltas = [];   // GRANDE: pontos a partir dos quais vale soltar (2 MB abertos); PRAZO_VOLTA: ms esperando as imagens antes de mostrar o saguão assim mesmo
+function solta() { soltas = []; for (const k in IM) { const i = IM[k], src = i instanceof HTMLImageElement && !/^modo_/.test(k) && i.complete && i.width*i.height >= GRANDE && i.getAttribute('src'); if (src) { soltas.push([i, src]); i.removeAttribute('src'); } } }
+// a que não voltou no prazo fica sem arquivo (o canvas não desenha; com arquivo quebrado ele dá erro e o jogo congela) e é pedida por fora até chegar
+const insiste = (i, src) => REDE.imagem(src).then(() => { i.src = src; }, () => setTimeout(insiste, PRAZO_VOLTA, i, src));
+async function devolve() { const L = soltas; soltas = []; await Promise.race([new Promise(ok => setTimeout(ok, PRAZO_VOLTA)), Promise.all(L.map(([i, src]) => new Promise(ok => { i.addEventListener('load', ok, { once:true }); i.src = src; })))]);
+  for (const [i, src] of L) if (!i.complete || !i.naturalWidth) { i.removeAttribute('src'); insiste(i, src); } }
+
 // ---- a camada ----
 let camada = null, quadro = null, espera = 0;
-function abre(url) { if (camada) return; camada = document.createElement('div'); camada.id = 'online'; quadro = document.createElement('iframe'); quadro.title = 'Partida online'; quadro.allow = 'web-share; clipboard-write; fullscreen'; const robo = !url.startsWith(AMIGO); quadro.src = url + (!robo && LOCAL && Q.get('servidor') ? '&servidor=' + encodeURIComponent(Q.get('servidor')) : '');   // servidor: só nos testes, no próprio computador
+function abre(url) { if (camada) return; camada = document.createElement('div'); camada.id = 'online'; quadro = document.createElement('iframe'); quadro.title = 'Partida online'; quadro.allow = 'web-share; clipboard-write; fullscreen'; quadro.src = url + (url.startsWith(AMIGO) && LOCAL && Q.get('servidor') ? '&servidor=' + encodeURIComponent(Q.get('servidor')) : '');   // servidor: só nos testes, no próprio computador
  
   const e = document.createElement('div'); e.className = 'espera'; e.innerHTML = '<img src="assets/logo_curto.webp" alt="Cerco Encantado"><span>Abrindo a partida…</span><button type="button" hidden>Voltar</button>'; e.lastChild.onclick = fecha; espera = setTimeout(() => { e.lastChild.hidden = false; }, DEMORA);
-  camada.append(quadro, e); document.body.append(camada); if (!direto) { SFX.musica(null); cv.width = cv.height = 1; } const pronto = () => { clearTimeout(espera); e.remove(); }; quadro.onload = () => { if (robo) pronto();   /* a página do robô tem a própria tela de carregar e não avisa quando fica pronta */ try { quadro.contentWindow.focus(); } catch (x) {} }; }
-function fecha() { if (!camada) return; clearTimeout(espera); camada.remove(); camada = quadro = null; try { sessionStorage.removeItem(SALA); } catch (e) {}
-  if (direto) { try { sessionStorage.setItem('spellguard-saguao', '1'); } catch (e) {} location.reload(); return; }   /* veio pelo link: agora sim o jogo carrega, já no saguão */
-  resize(); go('menu'); last = 0; requestAnimationFrame(frame); }
+  camada.append(quadro, e); document.body.append(camada); if (!direto) { SFX.musica(null); cv.width = cv.height = 1; solta(); } quadro.onload = () => { try { quadro.contentWindow.focus(); } catch (x) {} }; }
+function fecha() { if (!quadro) return; clearTimeout(espera); quadro.remove(); quadro = null; try { sessionStorage.removeItem(SALA); } catch (e) {}
+  if (direto) { try { sessionStorage.setItem('spellguard-saguao', '1'); } catch (e) {} camada.remove(); camada = null; location.reload(); return; }   /* veio pelo link: agora sim o jogo carrega, já no saguão */
+  if (!camada.querySelector('.espera')) { const e = document.createElement('div'); e.className = 'espera'; e.innerHTML = '<img src="assets/logo_curto.webp" alt="Cerco Encantado"><span>Voltando…</span>'; camada.append(e); } else { camada.querySelector('.espera button').hidden = true; camada.querySelector('.espera span').textContent = 'Voltando…'; }
+  devolve().then(() => { camada.remove(); camada = null; resize(); go('menu'); last = 0; requestAnimationFrame(frame); }); }
 addEventListener('message', e => { if (!quadro || e.source !== quadro.contentWindow || e.origin !== location.origin) return; const m = e.data === 'pvp-modos' ? 'sair' : e.data && e.data.duelo;   // pvp-modos: o sair da página do robô
   if (m === 'ev') { window.medir?.('online', e.data.a, e.data.v); return; }   // o que a página da partida quer medir
   if (m === 'pronto') { clearTimeout(espera); camada.querySelector('.espera')?.remove(); } else if (m === 'sair' || m === 'robo') fecha(); });

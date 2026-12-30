@@ -1,6 +1,6 @@
 // Regras da sala, sem saber como as mensagens viajam: não abre porta, não lê relógio, não usa timer. Quem hospeda (servidor.mjs aqui; um Durable Object um dia)
 // entrega o que chegou com a hora, chama tique() de tempos em tempos e envia o que estiver em saida: [[lado, mensagem], ...].
-import { MODOS, TURNO, VERSAO, mistura, jogadaOk, aceitos } from './comum.mjs?v=4a6bcb50';
+import { MODOS, TURNO, VERSAO, mistura, jogadaOk, aceitos } from './comum.mjs?v=ee0aaf03';
 const CONTA = 3000, PULSO = 500, SUMIU = 2500, PREPARA = 60000;   // ms: contagem 3, 2, 1; sinal de vida durante ela; silêncio até valer como queda; prazo para os dois ficarem prontos
 const POR_TURNO = 6, GUARDADAS = 40, FRASE = 1500;   // por jogador: jogadas por turno; jogadas esperando a vez; ms entre frases
 const ACORDO = 4000, ATRASO = 15000;   // ms esperando o segundo "acabou": quando o primeiro admite que perdeu; quando diz que ganhou

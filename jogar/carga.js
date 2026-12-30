@@ -76,7 +76,7 @@ async function pedeLetras() { const l = document.getElementById('letras');
   if (document.fonts) await Promise.all(['600 20px "Signika"', '700 20px "Signika"', '400 20px "Lilita One"'].map(f => document.fonts.load(f))).catch(() => {}); }
 const letras = () => Promise.race([pausa(8000), pedeLetras()]);
 // uma vaga entre dois quadros: trabalho pesado feito aos pedaços com o jogo na tela não trava ninguém. Com o jogo ainda fechado, ou a aba escondida, segue sem esperar quadro
-const folga = () => new Promise(ok => window.__READY && !document.hidden ? requestAnimationFrame(() => setTimeout(ok)) : setTimeout(ok));
+const folga = () => new Promise(ok => window.__READY && !document.hidden ? (requestAnimationFrame(() => setTimeout(ok)), setTimeout(ok, 100)) : setTimeout(ok));   // os 100 ms: na partida online a vila que espera está parada e não tem quadro
 const codigoPronto = new Promise(ok => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ok) : ok());
 // para o que vem depois da partida pronta (chefões): insiste até chegar, sem avisar
 const insiste = (f, vez = 0) => Promise.resolve().then(f).catch(() => pausa(espera(vez)).then(() => insiste(f, vez + 1)));

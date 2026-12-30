@@ -1,2 +1,0 @@
-// Gerado por recortar.py: canto de cada peça na folha (metade do tamanho original). Não edite à mão.
-const ARCO_PECAS = {"maq0": [82, 208], "maq1": [368, 207], "maq2": [610, 213], "maq3": [851, 216], "maq4": [1124, 198], "s0": [33, 354], "s1": [344, 329], "s2": [610, 306], "s3": [812, 396], "s4": [1142, 417], "p3": [812, 396], "p4": [1145, 417], "p0": [33, 354], "b0": [54, 399], "p1": [344, 329], "b1": [356, 380], "base": [78, 423], "piso": [97, 280], "corrimao": [524, 351], "flecha": [901, 340]};

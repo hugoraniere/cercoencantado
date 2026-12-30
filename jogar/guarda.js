@@ -14,7 +14,7 @@ const Guarda = (() => { const CHAMA = 3000, CHAMADAS = 20, LEVA = 6, RESPIRO = 1
     let v, faltou = 0;
     // no dia da troca, o sw.js de antes (que não entende este pedido) ainda pode ser o ativo por alguns segundos: chama até o novo responder
     for (let i = 0, r; i < CHAMADAS && (!r || r.mudo); i++) { r = await pede({}, CHAMA); v = r.v; if (r.mudo) (await navigator.serviceWorker.getRegistration())?.update?.().catch(() => {}); }
-    for (let i = 0; i < L.length; i += LEVA) { while (Carga.esperando || document.hidden) await dorme(ESPIA);
+    for (let i = 0; i < L.length; i += LEVA) { while (Carga.esperando || document.hidden || typeof Online !== 'undefined' && Online.aberta()) await   /* a partida online usa a internet inteira */ dorme(ESPIA);
       const r = await pede({ v, poupa, letras:i ? null : letras, leva:L.slice(i, i + LEVA).map(p => [p, veio.get(p)]) }); if (r.nada) return 'faltou'; v = r.v; faltou += r.faltou; await dorme(RESPIRO); }
     if (poupa) { await pede({ v, fim:true, poupa }); return 'poupa'; } return !faltou && (await pede({ v, fim:true })).fim ? 'ok' : 'faltou'; }
   // saiu publicação nova no meio da visita: recarrega quando a pessoa estiver no saguão, sem partida em andamento (nunca no meio dela), uma vez só

@@ -137,6 +137,10 @@ async function trazFolc(dir) { const nome = J.MAPA === 'campo' ? 'Capelobo' : 'F
 function load(dir, MAPA) { if (!LIVRES.size) return null;
   return Promise.all([(MAPA === 'campo' ? livre('capelobo') : MAPA === 'pantano' && (livre('corposeco') || livre('ipupiara'))) && trazFolc(dir), (MAPA === 'sertao' || MAPA === 'campo' && CAMPANHA) && livre('calango') && trazCalango(), MAPA === 'sertao' && livre('lobisomem') && trazLobo(), ...LUGARES.filter(l => daqui(l) && CHAVES.some(k => DE[k] === l && k !== 'calango' && livre(k) && !substitui(k))).map(l => folha(dir, l))]); }
 
+// um monstro só, no nível 1, sem os vizinhos do mapa (a vila da partida online, no index.html). Quem chama não deixa a partida começar antes: a chegada da arte também acerta altura e golpe de alguns
+async function sozinho(dir, kind) { if (kind === 'lobisomem') return trazLobo(); if (kind === 'calango' && !cal) await trazCalango();
+  const folc = ['capelobo', 'corposeco', 'ipupiara'].includes(kind); if (folc && !F) await umaVez('folc', () => trazFolc(dir)); await traz(kind, 1); while (folc && !F.veio(kind, 1)) await new Promise(ok => setTimeout(ok, 100)); }
+
 // ---- aranha com os filhotes nas costas ----
 const FRENTE = { 3:[88, 56, 24], 2:[88, 40] }, LUGAR = { 3:[0, 1, 2], 2:[1, 2] };   // onde cada filhote pisa na estrada, à frente da mãe; de que lugar das costas sai (0 no alto, 1 e 2 dos lados)
 const grande = tr => TIER_DE(tr) > 1.3;   // filhote grande: no portão fica só nas pistas de fora, com espaço para os dois
@@ -356,5 +360,5 @@ function draw(ctx, WT, o) { const k = o.kind; if (o.ref) { o.dor = apanhou(o.ref
   if (o.soSombra) { ctx.restore(); return; }
   if (o.die > .17) { ctx.setTransform(WT); ctx.globalAlpha = o.alpha ?? 1; ctx.translate(o.x, o.y); if (k === 'calango') ctx.scale(CAL.esc, CAL.esc); Poeira.nuvem(ctx, 0, 2 + w*.14, (o.die - .17)/.55, { larg:Math.max(w, h)*(jt.voo ? 1.9 : 1.65), alto:Math.max(h*1.08, w*.65), n:6, forca:1, cobre:true }); }   // poeira.js: o corpo sai de uma vez com ela já fechada na frente
   ctx.restore(); }
-return { virada, TESTE, CAMPANHA, CHAVES, LIBERADOS, livre, daFase, listaMuda, duro, QUEM_VEM, vidaNinho, monta, estreiaDe, chama, bandoDe, vemEm, sobe, ultima, tem, substitui, luz, resto, chegou, traz, get F() { return F; }, folc:kind => !!F && F.tem(kind), registra, load, troca, comeca, traco, onda, conta, estreia, poder, larg, draw, golpeFinal, dura, paraAntes, mordida, desloca, noChao, parada, chao, ninhada, nascendo };
+return { virada, TESTE, CAMPANHA, CHAVES, LIBERADOS, livre, daFase, listaMuda, duro, QUEM_VEM, vidaNinho, monta, estreiaDe, chama, bandoDe, vemEm, sobe, ultima, tem, substitui, luz, resto, chegou, traz, get F() { return F; }, folc:kind => !!F && F.tem(kind), registra, load, sozinho, troca, comeca, traco, onda, conta, estreia, poder, larg, draw, golpeFinal, dura, paraAntes, mordida, desloca, noChao, parada, chao, ninhada, nascendo };
 })();
