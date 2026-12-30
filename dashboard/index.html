@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self' https://dados.cercoencantado.com.br; base-uri 'none'; form-action 'none'">
+<title>Painel · Cerco Encantado</title>
+<link rel="icon" type="image/png" sizes="96x96" href="../assets/web/icone-96.png">
+<style>
+@font-face{font-family:Lilita;src:url(../assets/fontes/lilita-one.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Signika;src:url(../assets/fontes/signika-600.woff2) format("woff2");font-weight:600;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#1d1b22;color:#f2eee6;font:600 15px/1.35 Signika,system-ui,sans-serif;padding:16px max(14px,env(safe-area-inset-right)) 40px max(14px,env(safe-area-inset-left))}
+main{max-width:1100px;margin:auto}
+h1,h2{font-family:Lilita,system-ui,sans-serif;font-weight:400;margin:0}
+h1{font-size:26px;color:#ffd23f}
+h2{font-size:18px;margin-bottom:8px}
+p{margin:6px 0}
+.fraco{color:#b7b1c0;font-size:13px}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit;border:1px solid #4a4654;border-radius:10px;background:#34313c;padding:10px 14px;min-height:44px}
+button{cursor:pointer}
+button.ativo,button.forte{background:#ffd23f;border-color:#ffd23f;color:#1d1b22}
+.linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.caixa{background:#27252e;border-radius:14px;padding:14px;margin-top:12px;min-width:0}
+#entrar{max-width:420px}
+#entrar input[type=password]{width:100%;margin:8px 0}
+label.marca{display:flex;gap:8px;align-items:center;min-height:44px}
+label.marca input{min-height:0;width:20px;height:20px;flex:none}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 12px;align-items:start}
+.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.numeros div{background:#34313c;border-radius:12px;padding:10px 12px}
+.numeros b{display:block;font:400 28px Lilita,system-ui,sans-serif}
+.rola{overflow:auto;max-height:420px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid #3a3743;vertical-align:top}
+th{color:#b7b1c0;position:sticky;top:0;background:#27252e}
+th:first-child,td:first-child{text-align:left}
+td.texto{text-align:left;min-width:110px;overflow-wrap:anywhere}
+.erro{color:#ff9b8a}
+</style>
+</head>
+<body>
+<main>
+<h1>Painel do Cerco Encantado</h1>
+
+<section id="eu" class="caixa">
+  <h2>Sou eu</h2>
+  <p id="eu-estado"></p>
+  <button id="eu-botao" type="button"></button>
+  <p class="fraco">Vale só para este navegador, neste aparelho. Repita no celular abrindo <b>cercoencantado.com.br/dashboard/?sou=eu</b> (para desfazer: <b>?sou=nao</b>). Navegador de dentro do Instagram ou do WhatsApp conta separado. No ícone instalado na tela do celular, desligue em Configurações → Privacidade, dentro do jogo.</p>
+  <p class="fraco">O que você já fez antes de marcar continua nos números: a contagem é anônima e não dá para saber qual visita antiga foi sua.</p>
+</section>
+
+<form id="entrar" class="caixa">
+  <h2>Entrar</h2>
+  <input type="password" id="senha" autocomplete="current-password" placeholder="Senha" aria-label="Senha" required>
+  <label class="marca"><input type="checkbox" id="lembrar"> Lembrar neste aparelho</label>
+  <button class="forte">Ver os números</button>
+  <p id="aviso" class="erro" role="alert"></p>
+</form>
+
+<div id="painel" hidden>
+  <div class="caixa linha">
+    <select id="dias" aria-label="Período"><option value="1">Hoje</option><option value="7" selected>7 dias</option><option value="30">30 dias</option><option value="365">12 meses</option></select>
+    <label class="marca"><input type="checkbox" id="sem-hugo" checked> Tirar quem entrou por ?de=hugo</label>
+    <label class="marca"><input type="checkbox" id="teste"> Só visitas de teste</label>
+    <button type="button" id="atualizar">Atualizar</button>
+    <button type="button" id="sair">Sair</button>
+  </div>
+  <p class="fraco">Os números são de <b>visitas, não de pessoas</b>: visita é uma aba aberta, e a mesma pessoa em dois dias conta duas. Quem bloqueia a contagem não aparece. Com menos de 30 visitas, olhe o número cru e não tire conclusão.</p>
+  <nav id="abas" class="linha"></nav>
+  <div id="agora" class="caixa"></div>
+  <div id="conteudo"></div>
+</div>
+<noscript><p>Esta página precisa de JavaScript.</p></noscript>
+</main>
+<script type="module" src="painel.js"></script>
+</body>
+</html>
