@@ -30,7 +30,7 @@ body:has(.conta) .trilha{visibility:hidden}   /* a contagem fica sozinha no meio
 .cabo em{position:absolute;top:0;bottom:0;left:0;right:0;display:grid;place-items:center;font:400 16px/1 var(--li);-webkit-text-stroke:4px #17141c;paint-order:stroke fill;white-space:nowrap}.cabo.az em{right:calc((1 - var(--k))*100%);left:60px}.cabo.ve em{left:calc(var(--k)*100%);right:60px}
 .relo{top:50px;left:calc((100% + var(--e) - var(--d) - 62px)/2);height:30px;gap:6px;padding:0 10px}.relo>img{height:18px}.relo .n,.relo .n{font-size:21px;min-width:22px}.relo .noite{border:0;padding:0;font:700 13px/1 var(--si)}.relo .noite:empty{display:none}
 .trilha,.trilha.tem{width:auto;min-width:46px;padding:0 7px;gap:3px;height:44px;background:rgba(34,31,40,.92);box-shadow:inset 0 0 0 2px #8b8494}.mira .trilha{box-shadow:inset 0 0 0 3px var(--am),0 0 12px var(--am)}.trilha em,.trilha.tem em{display:inline;margin:0;font:700 20px/1 var(--si)}.trilha .fila:empty{display:none}
-.dizer{max-width:min(250px,46vw);padding:8px 14px;font-size:15px;transition:none}.dizer[hidden]{display:none}.dizer:not(.av){background:rgba(34,31,40,.88);color:#fff}
+.dizer{max-width:min(330px,56vw);padding:8px 14px;font-size:15px;transition:none}.dizer[hidden]{display:none}.dizer:not(.av){background:rgba(34,31,40,.88);color:#fff}
 .tela.jogo::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.5s;background:linear-gradient(rgba(255,128,40,.26),rgba(120,50,120,.2))}.tela.jogo.escuro::before{opacity:1}
 .carta .vc{position:absolute;right:-5px;top:-7px;width:22px;height:22px;border-radius:50%;background:#efe9df;box-shadow:0 0 0 2px #17141c;display:grid;place-items:center}.carta .vc img{height:17px;width:18px;object-fit:contain}.carta.boa{box-shadow:0 0 0 3px #43d15e}.carta.boa .vc{background:#8ff0a0;box-shadow:0 0 0 2px #0d5a22;animation:boa .7s infinite alternate}.carta.boa.sel{box-shadow:0 0 0 3px var(--am)}@keyframes boa{to{transform:scale(1.25)}}
 .vale{position:absolute;translate:-50% -50%;z-index:5;pointer-events:none;height:36px;display:flex;align-items:center;gap:5px;padding:0 8px;border-radius:9px;background:#f5f1ea;color:#1d1722;font:400 14px/1 var(--li);animation:entra .15s both}.vale img{height:28px;width:28px;object-fit:contain}.vale.az{box-shadow:0 0 0 3px #2f6bff}.vale.ve{outline:3px dashed #ff2348}
@@ -68,6 +68,10 @@ body:has(.conta) .trilha{visibility:hidden}   /* a contagem fica sozinha no meio
 .poderes{position:absolute;left:6px;bottom:62px;display:flex;flex-direction:column;gap:5px;padding-left:9px;z-index:4}.poderes button{width:46px;height:46px;border-radius:9px;background:rgba(34,31,40,.95);box-shadow:inset 0 0 0 2px var(--am);display:grid;place-items:center}.poderes button.sem{box-shadow:inset 0 0 0 2px #8b8494}.poderes button.sem img{filter:grayscale(.9) brightness(.7)}.poderes img{width:36px;height:36px;object-fit:contain}
 .poderes .carga{position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:3px;background:#17141c;overflow:hidden}.poderes .carga u{position:absolute;left:0;right:0;bottom:0;background:var(--am)}.poderes .nega{animation:nega .3s}.acabou .poderes,.duelo .poderes,body:has(.conta) .poderes{visibility:hidden}
 /* o aviso cresce para baixo: nunca sobe por cima do relógio */
-.dizer{top:calc(var(--dy) - 13px);translate:-50% 0}.vale{top:calc(var(--dy) + 58px)}
+.dizer{top:calc(var(--dy) - 13px);translate:-50% 0}
 .rei .tres u{letter-spacing:-.4px}
 @media (max-width:640px){.dizer{max-width:290px;font-size:14px;padding:6px 10px}.reizinho{width:70px!important}}
+/* quem vence quem aparece no lugar do aviso, nunca em cima da briga: um de cada vez */
+.vale{left:var(--dx);top:calc(var(--dy) - 13px);translate:-50% 0}.jogo:has(.vale) .dizer:not(.av){display:none}.dizer.av:not([hidden]) ~ .vale{display:none}
+/* portão no chão: o número passa a ser a vida do chefão, e a barra diz isso */
+.cabo .rei img{display:none}.cabo .pa.rei::before,.cabo .pb.rei::after{content:'chefão';font:700 13px/1 var(--si);color:#ffd23f}
