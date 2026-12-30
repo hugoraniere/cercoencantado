@@ -1,5 +1,5 @@
 // O lado do aparelho: fala com o servidor e anda a partida só com os turnos que chegaram. Os dois aparelhos fazem as mesmas contas na mesma ordem.
-import { PASSOS, TURNO, VERSAO } from './regras/comum.mjs?v=ef388cd8'; import { JOGO } from './endereco.js?v=ef388cd8';
+import { PASSOS, TURNO, VERSAO } from './regras/comum.mjs?v=c1c844a6'; import { JOGO } from './endereco.js?v=c1c844a6';
 const PROVA = 10, CALADO = 2000, CALADO_FILA = 5000, CALADO_SALA = 12000;   // turnos entre provas; ms sem ouvir nada até religar, na partida e na procura
 const FOLGA_MAX = 8, CORRE = 15, dorme = ms => new Promise(r => setTimeout(r, ms));   // turnos: maior folga; atraso em que o jogo corre para alcançar
 // o lugar na sala, enquanto esta aba viver: o celular pode descartar a página quando a pessoa vai mandar o link
@@ -78,7 +78,7 @@ export class Rede {
   }
   pronto(h = this.preparado) { this.preparado = h; if (h != null) this.manda({ o:'pronto', h }); }
   alcanca(m) {
-    this.falhas = 0; for (const [t, L] of m.j) this.guarda(t, L); this.chegou = Math.max(this.chegou, m.ate); this.atrasos = [];
+    this.falhas = 0; this.q = Math.max(this.q, m.q || 0);   /* a página recarregou: continua a contagem de onde o servidor parou, senão ele descarta as jogadas novas */ for (const [t, L] of m.j) this.guarda(t, L); this.chegou = Math.max(this.chegou, m.ate); this.atrasos = [];
     this.pend = this.pend.filter(x => x.q > m.q || [...this.turnos.values()].some(L => L.some(([p, q]) => p === this.lado && q === x.q)));   // as que o servidor já tem ficam até a partida passar por elas
     for (const x of this.pend) if (x.q > m.q) this.manda({ o:'j', q:x.q, j:x.j }); if (this.final) this.manda(this.final); if (this.saindo) this.manda({ o:'sai' });
   }

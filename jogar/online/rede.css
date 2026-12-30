@@ -48,3 +48,6 @@
 .tela.jogo .meio2 .num.mo{height:28px;margin-top:0;font-size:18px}.tela.jogo .meio2 .num.mo img{height:20px}.tela.jogo:has(.meio4) .hud .cara{height:30px;width:30px}.tela.jogo .meio3 .relogio{height:28px;font-size:16px}
 .tela.jogo .meio3 .volta,.tela.jogo .meio4 .volta{height:28px;position:relative}.tela.jogo .meio3 .volta::after,.tela.jogo .meio4 .volta::after{content:"";position:absolute;inset:-9px -3px -9px}
 #palco:has(.tela.jogo.on .meio4) .sim{top:auto;bottom:8px}#palco:has(.tela.jogo.on .meio4):has(.aviso) .sim{visibility:hidden}   /* o aviso de monstros mais fortes ocupa o mesmo canto por 3 s */
+/* Horda (duas.mjs): a partida é uma página inteira por baixo destas telas */
+.duas{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;visibility:hidden}body:has(.vazio.on) .duas{visibility:visible}
+#mapas.trava iframe.duas{pointer-events:auto}   /* sem internet o Sair, que é de dentro da partida, continua valendo; as jogadas ela mesma recusa */
