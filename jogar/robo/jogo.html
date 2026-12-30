@@ -16,6 +16,9 @@
   window.requestAnimationFrame = f => { fila.push([++n, f]); return n; }; window.cancelAnimationFrame = i => { fila = fila.filter(x => x[0] !== i); };
   performance.now = () => virt ?? agora();
   window.__v = { liga() { virt = agora(); }, passo(dt) { virt += dt; if (!window.__parado) roda(virt); } };
+  /* um .js da vila que não chegou deixa o jogo dela pela metade ("TorreFrio is not defined"). O vigia do jogo não recarrega dentro de um quadro, e o aviso dele fica atrás da nossa tela: aqui a vila abre de novo sozinha: na hora, depois em 1, 2, 4, até 16 s. A conta fica no nome do quadro, que atravessa a recarga */
+  addEventListener('error', e => { const s = e.target; if (s.tagName === 'SCRIPT' && s.src.startsWith(location.origin) && !/\/medir\.js/.test(s.src) && document.readyState === 'loading') window.__FALTOU = true; }, true);
+  addEventListener('DOMContentLoaded', () => { if (!window.__FALTOU) return; const vez = +window.name || 0; window.name = vez + 1; setTimeout(() => location.replace(location.href), vez && 1000*2**Math.min(vez - 1, 4)); });   /* replace, e não reload: o reload pergunta de novo por todos os arquivos que já vieram */
   window.__LEVE = true;   /* a vila só carrega o que a partida mostra (daVila, no index.html do jogo) */
   const S = { som:false, musica:false, tour:{ saguao:1, partida:1 }, moedas2:true, melhor:{ onda:14 }, ondaMax:14, partidas:12, essencia:640, cristais:12, mapa:new URLSearchParams(location.search).get('mapa') || 'sertao',
     loja:{ gelo:1, mira:1, alqui:1, fogo:1, nivel3:1, hab_raio:1 }, montagemTorres:['mago','fogo','gelo','mira'] };
@@ -91,6 +94,9 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script>window.medir = () => {};</script>
 <script src="rede.js?v=4"></script>
 <script src="girar.js?v=1"></script>
+<script src="online.js?v=11"></script>
+<script>/* veio pelo link de uma sala: abre a partida já e o jogo não é montado atrás dela (o resto desta página vira texto escondido). Ao sair, a página recarrega e o jogo vem inteiro. Os .js que o navegador já tinha pedido adiantado servem para as vilas */
+if (Online.direto && !window.__FALTOU /* faltou um .js: a página vai recarregar, e o código da sala tem de seguir no endereço */) { document.write('<plaintext hidden>'); Online.comeca(); }</script>
 <script src="carga.js?v=10"></script>
 <script>/* computador (mouse, janela larga, aba do navegador): só ele pede o computador.js e o .css. Celular, tablet, app instalado e testes em iframe não baixam nada a mais. ?pc=0 desliga */
 if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMedia('(hover:hover) and (pointer:fine)').matches && ['browser', 'fullscreen'].some(m => matchMedia(`(display-mode:${m})`).matches)   /* a tela cheia do Mac e o F11 contam como fullscreen; o app instalado no computador é standalone */ && !/Android|iP(hone|od|ad)/.test(navigator.userAgent)
@@ -116,7 +122,6 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="mapas.js?v=31"></script>
 <script src="loja.js?v=12"></script>
 <script src="modos.js?v=17"></script>
-<script src="online.js?v=10"></script>
 <script src="desafio.js?v=3"></script>
 <script src="tour.js?v=12"></script>
 <script src="campanha.js?v=7"></script>
@@ -3730,7 +3735,7 @@ const abre = () => { window.__READY = true; requestAnimationFrame(frame); Carga.
 const SO_TITULO = !SEM_PRESSA && !Bichos.TESTE && (UI.screen === 'title' || UI.screen === 'duelo'), LETRAS_TITULO = 2000;   // ms
 const doTitulo = [() => load('titulo', ASSETS.titulo), ...Desafio.mapa() ? [() => load('mini_' + MAPA, ASSETS['mini_' + MAPA])] : [], () => Logo.load('assets/logo/'), () => Promise.race([Carga.letras(), new Promise(ok => setTimeout(ok, LETRAS_TITULO))])];
 const doSaguao = [...[...SAGUAO].filter(k => k !== 'titulo').map(k => () => load(k, ASSETS[k])), () => carregarModos(SEM_PRESSA), () => { const d = modoAtual().des; return d && !arteDoDia(d) && carregarDesafio(); }];
-const codigoDaPartida = (LEVE ? daVila() : Online.direto ? new Promise(() => {}) /* chegou pelo link de uma sala: o jogo só carrega quando a pessoa sair dela */ : Carga.grupo(SO_TITULO ? doTitulo : [...doTitulo, ...doSaguao, Carga.letras]))
+const codigoDaPartida = (LEVE ? daVila() : Carga.grupo(SO_TITULO ? doTitulo : [...doTitulo, ...doSaguao, Carga.letras]))
   .then(() => { if (LEVE) return; if (SO_TITULO) { abre(); return Carga.grupo(doSaguao).then(() => { Carga.letras().then(() => Carga.libera('__SAGUAO')); }); }   /* as letras seguram só a entrada no saguão: a partida já começa a descer */ window.__SAGUAO = true; })
   .then(() => { if (!LEVE && !SEM_PRESSA && !SO_TITULO) { if (Bichos.TESTE) { Carga.some(); Carga.quando(abre); } else abre(); } return Carga.codigoPronto; })   /* no teste dos bichos entra direto numa fase: a tela de carregando fica até lá */
   .then(() => LEVE ? 0 : Carga.grupo(daPartida()))
@@ -4045,7 +4050,7 @@ function bestCaminhos(e) { if (!e.tipo || !RUNA[e.tipo]) return []; const R4 = R
   return [...(c ? [`Nível 2: ${c.map(t => TT[t].nome).join(' ou ')}`] : []), `Nível 4: ${R4.A.nome} ou ${R4.B.nome}`]; }
 
 Bichos.registra({ KIND, TIER, GATE, GATE_AT, NOMES, PLURAL, ELEM, INTRO:BEST_INTRO, FICHAS:BEST_MONSTROS, ARMOR, MAPA, jogo:{ TOTAL, STOP, PULO, ESC_RECUO, at, hurt, velK, PASSO, SFX, golpe:GATE.golpe, tapa:(x, y, r) => habBtns().some(b => Math.hypot(b.x - x, b.y - y) < b.r + r) } });
-Desafio.abre(); Online.comeca();
+Desafio.abre();
 window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < n && UI.screen === 'game' && !S.end; i++) update(dt); }, K: { SPOTS, FECHADA, ARMA_SPOT, OBRA, TORRE_HP, PATH, limparCusto, consertoCusto, rangeOf, LVL, TIPOS }, ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused && !(S.banner && S.banner.hold)) { update(dt); ambiente(dt); } } somTela(); draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, GATE, PREMIO, ELEM, RUNA, RUNA_CUSTO, LVL, NIVEL5, ECON, custoTorre, custoSobe, consertoCusto, waveCounts: i => waveList(i).reduce((n, x) => (n[x.kind] = (n[x.kind] || 0) + 1, n), {}), menuBtns, portaoBtn, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
   hab: { usar: (k, x, y) => lancar(k, x, y), ouro: k => habOuro(k), pronta: k => habPronta(k), tocar: k => tocarHab(k), btns: () => habBtns(), HAB,
     nivel: (k, n) => { S.habNivel[k] = n; },

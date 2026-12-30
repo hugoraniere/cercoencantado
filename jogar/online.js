@@ -1,13 +1,13 @@
 // online.js: os modos Online. Tem: as lâminas do lado Online da tela de modos (MODOS e a capa), a escolha do adversário, amigo ou robô (tela 'rival') e a camada de tela cheia onde a partida roda.
-// A partida é uma página própria (../pvp/), aberta num quadro por cima do jogo: o endereço não muda, e nada dela mexe no que está salvo aqui. Só desce quando a pessoa escolhe jogar.
+// A partida é uma página própria (online/ entre pessoas, robo/ contra o robô), aberta num quadro por cima do jogo: o endereço não muda, e nada dela mexe no que está salvo aqui. Só desce quando a pessoa escolhe jogar.
 // Com a camada aberta o jogo dorme: não desenha, não toca e solta o canvas. A página do quadro avisa por postMessage: { duelo:'pronto' | 'sair' | 'ev' (medição) }.
-// /jogar/?sala=CODIGO (link do amigo) abre direto na sala, sem carregar o jogo (Online.direto).
-// Divide o escopo global com o index.html e roda ANTES dele: no topo, nada de lá.
+// /jogar/?sala=CODIGO (link do amigo) abre direto na sala, sem montar o jogo (Online.direto).
+// Divide o escopo global com o index.html e roda ANTES dele e de quase todos os .js (com sala no endereço, os outros nem rodam): no topo e em comeca(), nada de lá.
 const Online = (() => {
 const TEM = !window.Capacitor && window.parent === window && /(^|\.)cercoencantado\.com\.br$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || /[?&]online=1/.test(location.search);   // só no site: o app das lojas e o artifact não têm a página da partida. ?online=1: testes de tela
 // amigo: já dá para jogar por sala (o endereço leva modo=); agora: já existe a busca de adversário na hora; robo: a página do modo contra o robô, em robo/ (montada na publicação por frentes/pvp/ferramentas/pacote-robo.mjs). Ligar um modo novo é trocar o false aqui
 const MODOS = TEM ? { online_horda:{ nome:'Horda', sub:'Uma vila contra a outra', arte:'campo', amigo:true, agora:true, robo:'horda.html' }, online_cerco:{ nome:'Cerco', sub:'Um ataca, o outro defende', arte:'sertao', amigo:true, agora:true, robo:'cerco.html' }, online_corrida:{ nome:'Corrida', sub:'Ondas iguais para os dois', arte:'pantano', amigo:false, agora:false, robo:'corrida.html' } } : {};
-const AMIGO = '../pvp/online/', ROBO = 'robo/', SALA = 'cerco-sala', DEMORA = 12000;   // DEMORA: ms até oferecer o voltar enquanto a partida carrega
+const AMIGO = 'online/', ROBO = 'robo/', SALA = 'cerco-sala', DEMORA = 12000;   // DEMORA: ms até oferecer o voltar enquanto a partida carrega
 const Q = new URLSearchParams(location.search), LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), codigo = TEM ? (Q.get('sala') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) : ''; let aberta = false;
 try { aberta = TEM && !!sessionStorage.getItem(SALA); } catch (e) {}   // a página recarregou com a sala aberta: volta para ela
 const direto = codigo ? `${AMIGO}?sala=${codigo}` : aberta ? `${AMIGO}?amigo` : null;
@@ -34,8 +34,8 @@ function fecha() { if (!quadro) return; clearTimeout(espera); quadro.remove(); q
 addEventListener('message', e => { if (!quadro || e.source !== quadro.contentWindow || e.origin !== location.origin) return; const m = e.data === 'pvp-modos' ? 'sair' : e.data && e.data.duelo;   // pvp-modos: o sair da página do robô
   if (m === 'ev') { window.medir?.('online', e.data.a, e.data.v); return; }   // o que a página da partida quer medir
   if (m === 'pronto') { clearTimeout(espera); camada.querySelector('.espera')?.remove(); } else if (m === 'sair' || m === 'robo') fecha(); });
-// no fim do index.html
-function comeca() { if (!direto) return; if (Q.has('sala')) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); } abre(direto); }
+// no começo do index.html, só com direto
+function comeca() { if (Q.has('sala')) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); } abre(direto); }
 
 // ---- a arte dos dois times, tirada da arte do modo offline ----
 const AZUL = '#1f4fe0', VERM = '#d01c40', pinta = (g, cor, w, h) => { g.fillStyle = cor; for (const [modo, a] of [['color', .5], ['multiply', .3]]) { g.globalCompositeOperation = modo; g.globalAlpha = a; g.fillRect(0, 0, w, h); } };

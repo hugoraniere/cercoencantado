@@ -4,7 +4,7 @@
 // Falha ao guardar (aparelho cheio) nunca pode impedir o jogo de abrir: o que veio da rede é sempre entregue.
 // SAÍDA DE EMERGÊNCIA: sem versoes.json no site (404), ou com {"desliga":true} nele, tudo o que foi guardado é apagado e volta o modo antigo (rede primeiro). Ver docs/publicacao.md.
 const VELHO = 'defenda-o-castelo', ARQ = 'castelo-arquivos', META = 'castelo-meta', LETRAS = 'castelo-letras';
-const RAIZ = new URL('./', self.location).href, PACIENCIA = 4000, PRESSA = 800;   // ms esperando a rede responder a página antes de abrir a última publicação guardada inteira; PRESSA: o mesmo para a página do robô, que só pergunta se saiu outra
+const RAIZ = new URL('./', self.location).href, PACIENCIA = 4000, PRESSA = 800;   // ms esperando a rede responder a página antes de abrir a última publicação guardada inteira; PRESSA: o mesmo para a página do robô, que só pergunta se saiu outra. A partida entre pessoas espera a PACIENCIA: versão velha contra nova não joga, e sem internet ela não existe
 const caminho = url => { const u = url.split(/[?#]/)[0]; return u.startsWith(RAIZ) ? decodeURI(u.slice(RAIZ.length)) || 'index.html' : null; };
 const chave = h => RAIZ + '_h/' + h, meta = n => RAIZ + '_m/' + n;
 const digital = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
@@ -62,10 +62,10 @@ async function arquivo(e, p) { const r = e.request, M = await dono(e.clientId), 
   else if (await saiuNova(M.v)) { const a = await self.clients.get(e.clientId); if (a) a.postMessage({ castelo:'nova' }); return new Response('', { status:409 }); }   // não bate porque saiu publicação nova: não mistura
   return new Response(c, TIPO(res)); }
 
-// ---- as páginas da partida contra o robô (robo/), abertas num quadro por cima do jogo: usam a mesma lista e a mesma arte guardada ----
+// ---- as páginas da partida, contra o robô (robo/) e entre pessoas (online/), abertas num quadro por cima do jogo: usam a mesma lista e a mesma arte guardada ----
 // só entra na lista a página que é mesmo desta publicação; se não for (saiu outra no meio da visita), vem da rede sem misturar com o que está guardado
 async function dentro(e, p) { const r = e.request, id = e.resultingClientId, v = await le('atual'), t = v && await le('lista-' + v), M = t && JSON.parse(t), h = M && M.f[p]; if (!h) return legado(r);
-  if (await Promise.race([saiuNova(v, true), new Promise(ok => setTimeout(ok, PRESSA, false))])) { donos.set(id, SOLTA); return legado(r, true); }   // já há publicação nova: melhor tudo dela do que descobrir no meio da carga
+  if (await Promise.race([saiuNova(v, true), new Promise(ok => setTimeout(ok, p.startsWith('online/') ? PACIENCIA : PRESSA, false))])) { donos.set(id, SOLTA); return legado(r, true); }   // já há publicação nova: melhor tudo dela do que descobrir no meio da carga
   const tem = await (await caches.open(ARQ)).match(chave(h)); if (tem) { await marca(id, M); return tem; }
   const res = await fetch(RAIZ + encodeURI(p) + '?h=' + h, { signal:r.signal }); if (!res.ok) return res; const c = await res.arrayBuffer();
   if (await digital(c) === h) { await marca(id, M); e.waitUntil(tenta(() => guarda(h, c, res))); return new Response(c, TIPO(res)); }
@@ -73,7 +73,7 @@ async function dentro(e, p) { const r = e.request, id = e.resultingClientId, v =
 
 self.addEventListener('fetch', e => { const r = e.request; if (r.method !== 'GET' || !/^https?:/.test(r.url)) return;
   const p = caminho(r.url), volta = f => e.respondWith(f.catch(x => { if (r.signal.aborted) throw x; return legado(r); }));   // qualquer erro daqui cai no modo antigo
-  if (r.mode === 'navigate') { if (p === 'index.html') e.respondWith(pagina(e)); else if (p && p.startsWith('robo/')) volta(dentro(e, p)); else e.respondWith(legado(r)); return; }
+  if (r.mode === 'navigate') { if (p === 'index.html') e.respondWith(pagina(e)); else if (p && /^(robo|online)\//.test(p)) volta(dentro(e, p.replace(/\/$/, '/index.html'))); else e.respondWith(legado(r)); return; }
   if (p === 'versoes.json') return;
   if (r.url.startsWith('https://fonts.gstatic.com/')) { volta(caches.open(LETRAS).then(async k => await k.match(r.url) || fetch(r).then(x => { if (x.ok || x.type === 'opaque') { const c = x.clone(); tenta(() => k.put(r.url, c)); } return x; }))); return; }   // o endereço da letra muda quando ela muda
   if (r.url.startsWith('https://fonts.googleapis.com/')) { e.respondWith(fetch(r).then(x => { if (x.ok || x.type === 'opaque') { const c = x.clone(); tenta(async () => (await caches.open(LETRAS)).put(r.url, c)); } return x; }).catch(async () => await caches.match(r.url) || Response.error())); return; }   // a folha que diz onde estão as letras
