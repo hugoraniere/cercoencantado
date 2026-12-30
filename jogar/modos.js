@@ -13,8 +13,9 @@ const MODO_ARTE = {
   cerco_curupira: { foco:[.47, .36, 1],    rosto:[.45, .27, 300], c:'70,10,6' },
   cerco_boitata:  { foco:[.52, .36, 1],    rosto:[.60, .23, 380], c:'70,22,6' },
   cerco_mula:     { foco:[.50, .40, 1],    rosto:[.55, .22, 300], c:'58,12,24' },
-  online_horda:   { foco:[.62, .50, 1],    rosto:[.66, .55, 300], c:'44,86,26' },   // as do Online são deitadas e só descem na tela de modos (capa, em online.js)
-  online_cerco:   { foco:[.52, .50, 1],    rosto:[.42, .25, 300], c:'146,68,18' },
+  online_horda:   { foco:[.50, .42, 1],    rosto:[.50, .42, 300], c:'44,86,26' },   // as do Online só descem na tela de modos (capa, em online.js)
+  online_cerco:   { foco:[.50, .45, 1],    rosto:[.50, .45, 300], c:'146,68,18' },
+  online_corrida: { foco:[.45, .45, 1],    rosto:[.50, .45, 300], c:'8,88,104' },
   torneio:        { foco:[.50, .40, 1],    rosto:[.70, .30, 400], c:'52,28,70' } };
 const MODO_FUNDOS = ['pantano', 'campanha', 'cerco', 'muralha', 'sala'];   // fundos do saguão que só carregam quando o modo pede (o do pátio já vem na abertura)
 const DESAFIO_ARTE = { descanso:'pressa', contado:'pobre', pacto:'pobre', neblina:'noite' };   // desafio sem arte própria usa a de um parecido; os outros, a da magia
