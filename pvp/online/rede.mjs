@@ -1,5 +1,5 @@
 // O lado do aparelho: fala com o servidor e anda a partida só com os turnos que chegaram. Os dois aparelhos fazem as mesmas contas na mesma ordem.
-import { PASSOS, TURNO, VERSAO } from './regras/comum.mjs?v=37cf9f4a'; import { JOGO } from './endereco.js?v=37cf9f4a';
+import { PASSOS, TURNO, VERSAO } from './regras/comum.mjs?v=6fad10e5'; import { JOGO } from './endereco.js?v=6fad10e5';
 const PROVA = 10, CALADO = 2000, CALADO_FILA = 5000, CALADO_SALA = 12000;   // turnos entre provas; ms sem ouvir nada até religar, na partida e na procura
 const FOLGA_MAX = 8, CORRE = 15, dorme = ms => new Promise(r => setTimeout(r, ms));   // turnos: maior folga; atraso em que o jogo corre para alcançar
 // o lugar na sala, enquanto esta aba viver: o celular pode descartar a página quando a pessoa vai mandar o link
@@ -14,7 +14,7 @@ export class Rede {
     Object.assign(this, { quem, servidor, codigo, modo:'', segura:false, visita:!!codigo, morto:false, retoma:false, semente:null, quedas:[], ws:null, chave:null, pedido:null, lado:0, ritmo:1, jogo:null, valendo:false, acabou:false });
     Object.assign(this, { turnos:new Map(), chegou:0, feito:0, sub:0, sobra:0, q:0, pend:[], preparado:null, atrasos:[], folga:1, ouvi:0, tentando:false, falhas:0 });
     Object.assign(this, { avisos:new Set(), log:[], esperas:[], religou:0, parado:0, buraco:0, buracos:0, maiorBuraco:0 }); this.vigias = [setInterval(() => this.vigia(), 400), setInterval(() => { if (this.servidor && (!this.valendo || this.acabou) && !this.morto && this.ws?.readyState === 1) this.ws.send('ping'); }, 5000)];
-    if (servidor) { document.addEventListener('visibilitychange', () => this.olha()); addEventListener('resize', () => this.estou()); }
+    if (servidor) { document.addEventListener('visibilitychange', () => this.olha()); addEventListener('resize', () => this.estou()); addEventListener('pagehide', () => this.ws?.close()); }   // o navegador pode guardar a página trocada com a ligação aberta: sem isto, o outro não fica sabendo que a pessoa foi embora
   }
   // segura: entrou na sala, mas a vila ainda não carregou. A partida só começa depois de solta()
   solta() { this.segura = false; this.estou(); }
