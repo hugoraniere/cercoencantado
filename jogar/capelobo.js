@@ -2,17 +2,17 @@
 // Anda, cava, segue por baixo da terra (só se vê o monte e o rastro) e sai com a barriga exposta: enquanto ela aparece, leva dano dobrado.
 // O boneco é o do vídeo aprovado, gravado em quadros por frentes/campanha-fases/bichos/atlas_capelobo.py. Medidas em pontos do mapa.
 window.Capelobo = (() => {
-const cl = (k, a = 0, b = 1) => Math.max(a, Math.min(b, k)), mix = (a, b, k) => a + (b - a)*k, sm = k => { k = cl(k); return k*k*(3 - 2*k); }, G = Math.PI/180, S = Math.sin, C = Math.cos;
+const cl = (k, a = 0, b = 1) => Math.max(a, Math.min(b, k)), mix = (a, b, k) => a + (b - a)*k, sm = k => { k = cl(k); return k*k*(3 - 2*k); }, G = Math.PI/180, TAU = 2*Math.PI, S = Math.sin, C = Math.cos;
 const onda = (t, ...p) => { if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (t <= p[i][0]) return mix(p[i - 1][1], p[i][1], sm((t - p[i - 1][0])/(p[i][0] - p[i - 1][0]))); return p[p.length - 1][1]; };   // curva por pontos (t, valor)
 const VIRA = .3, CAVA = 2.3, SOME = 1.95, SAI = 2.3, EXPOE = [.35, 1.9], FURA = 12;   // segundos: virar para cavar, cavar, quando já sumiu, sair; barriga à mostra; quanto à frente fica o buraco
 const FUNDO = [200, 280], RAPIDO = 1.8, CHANCE = .5, DOBRO = 2;                          // quanto anda por baixo, quantas vezes mais rápido, chance de cavar (o primeiro da partida sempre cava), dano na barriga
 const VOLTA_PASSO = 23, RASTRO = 1.35, SECA = .95;                                           // quanto anda numa volta do passo; quanto o rastro dura inteiro e em quanto tempo some
 let J = null, D = null, IM = {}, FX = {}, solo = null, pronto = false, tela = null, RET = null;
 async function load(dir, jogo) { J = jogo; const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(src); i.src = src; }), fx = dir.replace('capelobo/', 'fx/');
-  const [dm, d, ret, terra, chao, poeira, ...tufos] = await Promise.all(['virada.json?v=2', 'capelobo.json?v=5'].map(n => fetch(dir + n).then(r => r.json())).concat([ img(dir + 'retrato.webp?v=1'), ...['terra', 'solo'].map(n => img(`${dir}${n}.webp?v=3`)), img(fx + 'hab2/poeira.webp'), ...[0, 2, 4].map(i => img(`${fx}tufo${i}.png?v=3`))]));
+  const [dm, d, ret, terra, chao, poeira, ...tufos] = await Promise.all(['virada.json?v=2', 'capelobo.json?v=6'].map(n => fetch(dir + n).then(r => r.json())).concat([ img(dir + 'retrato.webp?v=1'), ...['terra', 'solo'].map(n => img(`${dir}${n}.webp?v=3`)), img(fx + 'hab2/poeira.webp'), ...[0, 2, 4].map(i => img(`${fx}tufo${i}.png?v=3`))]));
   D = d; D.meio = dm; RET = ret; const inteira = im => [im, 0, 0, im.width, im.height]; for (const n in d.terra) FX[n] = [terra, ...d.terra[n]]; Object.assign(FX, { poeira:inteira(poeira), tufo0:inteira(tufos[0]), tufo2:inteira(tufos[1]), tufo4:inteira(tufos[2]) }); solo = chao; pronto = true;
   // as duas folhas dele (2 MB) não seguram o começo: ele só entra na Floresta (fases 21 a 30). Vêm uma onda antes dele (trazOnda, no index.html), e a onda que o traz espera por elas (veio). Dentro de iframe (testes, revisor) tudo chega antes, como sempre
-  pede = () => pedido ||= Promise.all(['anda', 'atos', 'virada'].map(n => img(`${dir}${n}.webp?v=5`))).then(([anda, atos, meio]) => { IM = { anda, atos, meio }; }).catch(e => { pedido = null; throw e; });
+  pede = () => pedido ||= Promise.all(['anda', 'atos', 'virada'].map(n => img(`${dir}${n}.webp?v=${n === 'atos' ? 6 : 5}`))).then(([anda, atos, meio]) => { IM = { anda, atos, meio }; }).catch(e => { pedido = null; throw e; });
   if (window.parent !== window) await pede(); }
 let pede = null, pedido = null, querida = false;
 const quer = () => { if (!querida && pede) { querida = true; Carga.pede(pede); } };
@@ -49,13 +49,21 @@ const dura = () => 1.75;   // quanto a morte fica na tela
 
 // ---- desenho ----
 
-function quadro(g, folha, n, x, y, mir, luz) { const q = D[folha][n]; if (!q) return; const [sx, sy, w, h, ax, ay] = q, k = 1/(n === 'retrato' ? D.retrato : D.k); g.save(); g.translate(x, y); g.scale(mir*k, k); let im = IM[folha], X = sx, Y = sy;
+function quadro(g, folha, n, x, y, mir, luz, m) { const q = D[folha][n]; if (!q) return; const [sx, sy, w, h, ax, ay] = q, k = 1/D.k; g.save(); g.translate(x, y); g.scale(mir*k, k); if (m) { g.translate(0, m[2]*ALTO*D.k); g.rotate(m[3]); g.scale(m[0], m[1]); } let im = IM[folha], X = sx, Y = sy;
   
   if (luz > 0) { if (!tela) { tela = [0, 0].map(() => { const c = document.createElement('canvas'); c.width = c.height = 240; return c; }); } const [c, t] = tela.map(x => x.getContext('2d'));
     for (const q of [c, t]) { q.globalAlpha = 1; q.globalCompositeOperation = 'copy'; q.drawImage(im, sx, sy, w, h, 0, 0, w, h); } t.globalCompositeOperation = 'source-in'; t.fillStyle = CLARAO.cor; t.fillRect(0, 0, w, h);
     for (const [modo, forca] of CLARAO.modos) { c.globalCompositeOperation = modo; c.globalAlpha = forca*luz; c.drawImage(tela[1], 0, 0, w, h, 0, 0, w, h); } im = tela[0]; X = Y = 0; }
   g.drawImage(im, X, Y, w, h, -ax, -ay, w, h); g.restore(); }
-const ato = (g, n, u, fps, x, y, mir, luz) => { let i = Math.max(0, Math.floor(u*fps)); while (i > 0 && !D.atos[n + i]) i--; quadro(g, 'atos', n + i, x, y, mir, luz); };
+// cavar e sair: seis desenhos inteiros que o código inclina, amassa e estica (a conta é a de posa e bicho, em frentes/campanha-fases/bichos/atlas_capelobo.py, e anda nos mesmos 20 quadros por segundo).
+// Em quadro pronto na folha ficam só os de dentro do buraco (cortados e escurecidos) e os três últimos da saída, que já são o boneco de andar
+const ALTO = 75/480, POSES = { cava:[[0, 'cava_a'], [.26, 'cava_b'], [.46, 'cava_c'], [.64, 'cava_b'], [.8, 'cava_a'], [.98, 'cava_b']], sai:[[0, 'guarda'], [.95, 'tomba'], [1.36, 'guarda'], [1.8, 'pe']] }, POSADO = { cava:20, sai:44 };
+const bate = (u, f, d) => u >= 0 && u < d ? f*(1 - u/d)**2 : 0;   // logo depois de trocar de pose o corpo amassa e volta
+function posado(n, t) { const P = POSES[n]; let j = P.length - 1; while (j > 0 && P[j][0] > t) j--; const [t0, d] = P[j], u = t - t0;   // -> [desenho, [largura, altura, sobe, inclina]]
+  if (n === 'cava') { const v = S(Math.PI*u/((P[j + 1] || [1.96])[0] - t0)); if (d !== 'cava_b') return [d, [1 - .06*v, 1 + .06*v, -16*v, -.07*v]]; const a = bate(u, .1, .12) + .02*v; return [d, [1 + a, 1 - a, 0, .03*v]]; }   // garra no ar: estica e vai um pouco para trás; cravou: amassa e puxa a terra
+  const k = onda(t, [.6, 0], [.8, 1], [1.8, .6], [2.1, 0]), a = .12*onda(t, [.46, 0], [.54, 1], [.78, 0]) - .08*onda(t, [0, 1], [.3, 0]) + (t0 && bate(u, .07, .1)) + .025*S(TAU*(t - .62)/.31)*k;
+  return [d, [1 + a, 1 - a, -95*S(Math.PI*cl((t - .05)/.45)), .07*S(TAU*(t - .62)/.62)*k]]; }   // balança e respira o tempo todo
+const ato = (g, n, u, fps, x, y, mir, luz) => { let i = Math.max(0, Math.floor(u*fps)); if (!D.atos[n + i] && i < POSADO[n]) { const [d, m] = posado(n, i/fps); return quadro(g, 'atos', 'p_' + d, x, y, mir, luz, m); } while (i > 0 && !D.atos[n + i]) i--; quadro(g, 'atos', n + i, x, y, mir, luz); };
 // carimbo de terra: o meio em x e a linha 'base' da altura em y
 // terra, buraco e poeira; no vulto por cima da torre (Sombra muda) só o corpo aparece
 function fx(g, n, x, y, larg, al = 1, amassa = 1, base = .5, gir = 0) { if (Sombra.mudo() || !(al > .01) || !(larg > .5) || !(amassa > .01)) return; const [im, sx, sy, w, h] = FX[n], H = larg*h/w*amassa; g.save(); g.globalAlpha *= Math.min(1, al); g.translate(x, y); if (gir) g.rotate(gir); g.drawImage(im, sx, sy, w, h, -larg/2, -H*base, larg, H); g.restore(); }

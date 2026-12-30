@@ -1,5 +1,5 @@
 // Horda contra Horda, só as contas. Roda igual nos dois aparelhos e no juiz. vilas[p] = __sim da vila do jogador p.
-import { DT, PASSOS, MODOS, PRECO, mistura, digital } from './comum.mjs?v=eaf8c0f7';
+import { DT, PASSOS, MODOS, PRECO, mistura, digital } from './comum.mjs?v=ef388cd8';
 const VIDA = .7, PASSO = 1.45, FILA = .62, PINGA = 10; export const OURO = 300, FORTE = 45, CARENCIA = 10;   // moedas no começo; a partir de que segundo os monstros vêm mais fortes; antes de que segundo nenhum monstro sai (fica na fila)
 // ajuste de vida só da Horda: a aranha solta filhotes ao morrer, e mandar só ela ganhava 83% das partidas. O jogo normal e o Cerco não mudam
 const AJUSTE = { aranha:.6 };
