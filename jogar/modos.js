@@ -14,7 +14,7 @@ const MODO_ARTE = {
   cerco_boitata:  { foco:[.52, .36, 1],    rosto:[.60, .23, 380], c:'70,22,6' },
   cerco_mula:     { foco:[.50, .40, 1],    rosto:[.55, .22, 300], c:'58,12,24' },
   torneio:        { foco:[.50, .40, 1],    rosto:[.70, .30, 400], c:'52,28,70' },
-  online_horda:   { foco:[.50, .50, 1],    rosto:[.50, .50, 190], c:'24,20,40' } };   // capa montada em online.js
+  online_horda:   { foco:[.40, .44, 1.12], c:'24,20,40' }, online_cerco:{ foco:[.55, .46, 1], c:'24,20,40' }, online_corrida:{ foco:[.678, .40, 1], c:'24,20,40' } };   // as mesmas artes, nas cores dos dois times (online.js)
 const MODO_FUNDOS = ['pantano', 'campanha', 'cerco', 'muralha', 'sala'];   // fundos do saguão que só carregam quando o modo pede (o do pátio já vem na abertura)
 const DESAFIO_ARTE = { descanso:'pressa', contado:'pobre', pacto:'pobre', neblina:'noite' };   // desafio sem arte própria usa a de um parecido; os outros, a da magia
 const MROLA = { on:false, mov:false, x0:0, s0:0, xu:0, tu:0, v:0 };   // arrasto da tela de modos
@@ -24,7 +24,7 @@ const fundoSrc = () => 'assets/fundo_vila.jpg';   // todos os modos usam a vila 
 // na abertura, só o que o saguão mostra (o fundo e a arte do modo da vez); logo depois, com tudo = true, o resto. Dos chefões, só o deste evento e o do próximo. Imagem que falhar não trava o jogo
 function carregarModos(tudo) { const m = modoAtual(), e = PROG.fds(), L = [], arte = m.arte || arteDoDia(m.des);
   const quer = (k, src, ja) => { if (!IM[k] && (tudo || ja)) L.push(load(k, src).catch(() => {})); };
-  for (const k in MODO_ARTE) if (Online.MODOS[k]) { if (tudo || k === arte) L.push(Online.capa(k)); } else if (k.startsWith('online_')) continue;   /* sem o modo online aqui (app, quadro da partida): essa arte não existe */ else if (!k.startsWith('cerco_') || k === chefeArte(e.chefe) || k === chefeArte(e.proxChefe) || k === arte || k === chefeArte(Bichos.QUEM_VEM[MAPA].chefe)) quer('modo_' + k, `assets/modos/${k}.jpg`, k === arte);
+  for (const k in MODO_ARTE) if (k.startsWith('online_')) { if (tudo && Online.MODOS[k]) L.push(Online.capa(k)); } else if (k.startsWith('online_')) continue;   /* sem o modo online aqui (app, quadro da partida): essa arte não existe */ else if (!k.startsWith('cerco_') || k === chefeArte(e.chefe) || k === chefeArte(e.proxChefe) || k === arte || k === chefeArte(Bichos.QUEM_VEM[MAPA].chefe)) quer('modo_' + k, `assets/modos/${k}.jpg`, k === arte);
   for (const f of MODO_FUNDOS) quer('fundo_' + f, fundoSrc(f), f === m.fundo || new URLSearchParams(location.search).get('fundo') === f);
   return Promise.all(L).then(fundoDoModo); }
 
@@ -38,7 +38,7 @@ const emPartida = () => UI.played && !UI.largou && !S.end && S.mode !== 'won' &&
 const chefeArte = c => 'cerco_' + c;
 const eventoVivo = e => e.aberto && !e.acabou;
 // chave: campo e pantano (Sobrevivência em cada mapa), campanha, desafio ou evento
-function modoAtual() { const e = PROG.fds(); let m = SAVE.get('modo', 'sobrevivencia'); if (Online.MODOS[m]) return { chave:m, nome:Online.MODOS[m].nome, sub:'Online', arte:m, fundo:'patio' }; if (m.startsWith('online_')) m = 'sobrevivencia'; if (m === 'evento' && !eventoVivo(e)) m = 'sobrevivencia';   /* o evento fechou: volta para a Sobrevivência */
+function modoAtual() { const e = PROG.fds(); let m = SAVE.get('modo', 'sobrevivencia'); if (m.startsWith('online_')) m = 'sobrevivencia'; if (m === 'evento' && !eventoVivo(e)) m = 'sobrevivencia';   /* o evento fechou: volta para a Sobrevivência */
   if (m === 'campanha') { const n = PROG.faseAtual(); return { chave:m, nome:'Campanha', sub:`Fase ${n}`, arte:'campanha', fundo:'campanha' }; }
   if (m === 'desafio') { const d = PROG.desafio(); return { chave:m, nome:'Desafio', sub:d.nome, des:d.id, fundo:'muralha' }; }
   if (m === 'evento') { const c = e.tipo === 'cerco'; return { chave:m, nome:c ? 'Cerco' : 'Torneio', sub:c ? e.nomeChefe : `Vitória ${e.vit + 1} de ${PROG.TORNEIO_PREMIO.length}`, arte:c ? chefeArte(e.chefe) : 'torneio', fundo:c ? 'cerco' : 'sala' }; }
@@ -46,15 +46,15 @@ function modoAtual() { const e = PROG.fds(); let m = SAVE.get('modo', 'sobrevive
 // de que modo é a partida em curso
 const modoPartida = () => { const d = S.desafioD; return !d || !S.desafio ? MAPA : d.fase ? 'campanha' : d.fds ? 'evento' : 'desafio'; };
 function fundoDoModo() { const f = new URLSearchParams(location.search).get('fundo') || modoAtual().fundo; if (FUNDOS[f] && IM['fundo_' + f]) { FUNDO = f; FUNDO_K = 'fundo_' + f; } }
-function jogarModo() { const k = modoAtual().chave; Online.MODOS[k] ? go('rival') : k === 'campanha' ? abrirFases() : k === 'desafio' ? jogarDesafio() : k === 'evento' ? abrirFds() : newGame(); }
+function jogarModo() { const k = modoAtual().chave; k === 'campanha' ? abrirFases() : k === 'desafio' ? jogarDesafio() : k === 'evento' ? abrirFds() : newGame(); }
 function trocarMapa(id) { SAVE.set('mapa', id); try { sessionStorage.setItem('spellguard-saguao', '1'); } catch (e) {}
   if (new URLSearchParams(location.search).has('mapa')) { const u = new URL(location.href); u.searchParams.set('mapa', id); location.replace(u); } else location.reload(); }
 const marcarMapas = () => SAVE.set('mapasVistos', [...new Set([...mapasVistos(), ...mapasLiberados()])]);
 const marcarEvento = () => { const e = PROG.fds(); if (eventoVivo(e)) SAVE.set('eventoVisto', e.chave); };
 const modoNovo = () => { const e = PROG.fds(); return mapasLiberados().some(id => !mapasVistos().includes(id)) || (eventoVivo(e) && SAVE.get('eventoVisto', '') !== e.chave); };
-function abrirModos() { UI.modosNovo = modoNovo() ? mapasLiberados().filter(id => !mapasVistos().includes(id)) : []; marcarMapas(); marcarEvento(); carregarModos(true); Carga.pede(carregarDesafio);   /* o que falhou ao carregar tenta de novo */
-  UI.modosConf = UI.modosMsg = null; MROLA.v = 0; UI.modosX = 0; UI.modosAlvo = null; UI.modosVer = modoAtual().chave === 'desafio'; UI.modosLado = Online.MODOS[modoAtual().chave] ? 'online' : 'offline'; go('modos'); }
-function escolherModo(k) { const e = PROG.fds();
+function abrirModos(lado) { UI.modosNovo = modoNovo() ? mapasLiberados().filter(id => !mapasVistos().includes(id)) : []; marcarMapas(); marcarEvento(); carregarModos(true); Carga.pede(carregarDesafio);   /* o que falhou ao carregar tenta de novo */
+  UI.modosConf = UI.modosMsg = null; MROLA.v = 0; UI.modosX = 0; UI.modosAlvo = null; UI.modosVer = modoAtual().chave === 'desafio'; UI.modosLado = lado === 'online' ? 'online' : 'offline'; go('modos'); }
+function escolherModo(k) { const e = PROG.fds(); if (Online.MODOS[k]) { Online.abreModo(k); return; }   /* o Online não troca o modo da vila nem acaba com a partida em curso: vai direto para a escolha do adversário */
   if (MAPAS[k] && !mapasLiberados().includes(k)) { const l = MAPAS[k].libera; UI.modosMsg = `Vença a onda ${l.onda} no ${MAPAS[l.de].nome} para abrir`; UI.semToque = true; SFX.play('nega'); return; }
   const outra = emPartida() && k !== modoPartida();
   if (outra && UI.modosConf !== k) { UI.modosConf = k; UI.modosMsg = 'Sua partida vai acabar. Toque de novo.'; return; }   /* há partida em curso: trocar de modo pede dois toques */
@@ -111,12 +111,12 @@ function drawModos(b) { const fq = Math.min(4, Math.max(0, (UI.t - (UI.modosT ||
   if (MROLA.on && MROLA.mov) UI.modosAlvo = null; else if (UI.modosAlvo != null) { UI.modosX += (UI.modosAlvo - UI.modosX)*(1 - .82**fq); if (Math.abs(UI.modosAlvo - UI.modosX) < 1) { UI.modosX = UI.modosAlvo; UI.modosAlvo = null; } }
   else if (Math.abs(MROLA.v) > .3) { UI.modosX += MROLA.v*fq; MROLA.v *= .93**fq; }   /* solta o dedo: a faixa desliza mais um pouco */
   if (UI.modosVer) { UI.modosX = 1e6; UI.modosVer = false; }   /* o modo escolhido é um cartão do fim: abre já nele */
-  const L = laminas(e), online = UI.modosLado === 'online'; if (online) for (const l of L) l.w = (X1 - X0 - UI.inL - UI.inR + D*.7 - D - 14)/L.length/q;   /* poucas lâminas: dividem a tela toda */ const larg = L.reduce((a, l) => a + l.w*q, 0), A0 = 26, W1 = 372*q, W2 = 262*q, G = 20, fimX = online ? 0 : -D*.7 + UI.inL + larg + A0 + W1 + G + W2 + D + UI.inR + SP.md;
+  const L = laminas(e), online = UI.modosLado === 'online'; if (online) for (const l of L) l.w = (X1 - X0 - UI.inL + D*.7 + 4)/L.length/q;   /* poucas lâminas: dividem a tela toda */ const larg = L.reduce((a, l) => a + l.w*q, 0), A0 = 26, W1 = 372*q, W2 = 262*q, G = 20, fimX = online ? 0 : -D*.7 + UI.inL + larg + A0 + W1 + G + W2 + D + UI.inR + SP.md;
   MODOS_MAX = Math.max(0, fimX - (X1 - X0)); UI.modosX = Math.max(0, Math.min(MODOS_MAX, UI.modosX || 0));
   { const m = ctx.getTransform(), p0 = m.transformPoint(new DOMPoint(0, y0)), p1 = m.transformPoint(new DOMPoint(0, y1)), c = toCss(R(bb.x, y0, bb.w, 1)); MODOS_RECT = { y0:p0.y, y1:p1.y, k:Math.hypot(m.a, m.b) }; FAIXA_CSS = [c.x, c.x + c.w]; FAIXA_SEC = 'modos'; }
   const ent = Math.min(1, UI.t/.35), x00 = X0 - D*.7 + UI.inL - UI.modosX + (1 - ent)**3*160;   /* chegada: a faixa entra deslizando da direita */
   const px = (a, y) => a + (y1 - y)/H*D;   /* todas as bordas seguem a mesma inclinação */
-  const toque = (a, w, ya, yb, fn, label) => { reg('btn', R(px(a, ya), Math.max(ya, y0 + 6), w - (px(a, ya) - px(a, yb)), Math.min(yb, b.y + b.h) - Math.max(ya, y0 + 6)), { hit:true, label }); const n = 6, fh = (yb - ya)/n; for (let i = 0; i < n; i++) addHit(px(a, ya + (i + .5)*fh) + w/2, ya + (i + .5)*fh, w - 8, fh - 1, fn); };   /* toque em faixas: segue a inclinação */
+  const toque = (a, w, ya, yb, fn, label) => { reg('btn', R(px(a, ya), Math.max(ya, y0 + 6), Math.min(w - (px(a, ya) - px(a, yb)), online ? bb.x + bb.w - px(a, ya) : 1e6), Math.min(yb, b.y + b.h) - Math.max(ya, y0 + 6)), { hit:true, label }); const n = 6, fh = (yb - ya)/n; for (let i = 0; i < n; i++) addHit(px(a, ya + (i + .5)*fh) + w/2, ya + (i + .5)*fh, w - 8, fh - 1, fn); };   /* toque em faixas: segue a inclinação */
   let x = x00; for (const l of L) { l.x = x; l.W = l.w*q; x += l.W; }
   const tela = (a, w) => a < X1 && a + w + D > X0;
   L.forEach((l, i) => { if (!tela(l.x, l.W)) return; const A = MODO_ARTE[l.arte]; arteForma([[i ? px(l.x, y0) : Math.min(X0 - 4, px(l.x, y0)), y0], [px(l.x + l.W, y0), y0], [l.x + l.W, y1 + 4], [i ? l.x : Math.min(X0 - 4, l.x), y1 + 4]], IM['modo_' + l.arte], A.foco, A.c, { fechado:l.fechado }); });

@@ -95,8 +95,8 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="bichos.js?v=58"></script>
 <script src="mapas.js?v=31"></script>
 <script src="loja.js?v=12"></script>
-<script src="modos.js?v=16"></script>
-<script src="online.js?v=6"></script>
+<script src="modos.js?v=17"></script>
+<script src="online.js?v=7"></script>
 <script src="desafio.js?v=2"></script>
 <script src="tour.js?v=12"></script>
 <script src="campanha.js?v=7"></script>
@@ -2623,7 +2623,7 @@ function presente(x, y, r, q) { if (IM.ui_presente) { icUI(q || 'presente', x, y
   ctx.restore(); }
 // botão Jogar grande (amarelo) com a meta da próxima estrela
 function jogarBtn(r, b) { const going = emPartida();
-  const p = 1 + .025*Math.sin(UI.t*3.2); ctx.save(); ctx.translate(r.x + r.w/2, r.y + r.h/2); ctx.scale(p, p); ctx.translate(-r.x - r.w/2, -r.y - r.h/2);
+  const p = .98 + .02*Math.sin(UI.t*3.2);   /* cresce só até o tamanho do botão: passar dele encostava na borda do celular pequeno */ ctx.save(); ctx.translate(r.x + r.w/2, r.y + r.h/2); ctx.scale(p, p); ctx.translate(-r.x - r.w/2, -r.y - r.h/2);
   const f = btn3d(r, BT.amarelo, jogarAgora, { box:b, group:'jogar', label:'botão Jogar' });
   const sj = (t, rr, z, c) => { ctx.save(); ctx.font = z <= 26 ? `700 ${z}px ${FT}` : `400 ${z}px ${FD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const cx = rr.x + rr.w/2, cy = rr.y + rr.h/2;
     ctx.fillStyle = 'rgba(255,248,215,.7)'; ctx.fillText(t, cx, cy + 2); ctx.fillStyle = c; ctx.fillText(t, cx, cy); ctx.restore(); reg('text', R(rr.x, cy - z*.62, rr.w, z*1.24), { box:b, font:z, label:`texto "${t}"`, parent:true }); };
@@ -2999,7 +2999,7 @@ function drawScreen() {
         const res = h => h.completo ? 'Completo!' : h.tipo === 'cerco' ? (h.nivel ? `Nível ${PROG.NIVEIS_CERCO[h.nivel - 1].nome}` : `0 de ${PROG.NIVEIS_CERCO.length} níveis`) : `${h.vit} de ${N} vitórias`;
         const dia = t => { const d = new Date(t); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
         return H.length ? H.map(h => linha(h.nome, res(h), { data:dia(h.sexta), fill: h.completo ? '#ffd23f' : INK2 })) : vazio('Nenhum evento jogado ainda.', 'O evento abre toda sexta às 18h.', PROG.fds().aberto && (() => go('fds'))); }
-      return tab.length ? tab.map(row) : vazio('Ninguém no placar ainda.', 'Jogue uma partida: ela entra aqui sozinha!', abrirModos); };
+      return tab.length ? tab.map(row) : vazio('Ninguém no placar ainda.', 'Jogue uma partida: ela entra aqui sozinha!', () => abrirModos()); };
     const altH = k => stackH([abas, ...corpo(k)], SP.sm), sobra = Math.max(...ABAS_P.map(([, k]) => altH(k))) - altH(aba);   /* a caixa tem a altura da aba mais cheia: não pula (nem muda a inclinação) ao trocar de aba */
     panel = Scroll(680, [abas, ...corpo(aba), sobra > SP.sm && { h:sobra - SP.sm, draw: () => {} }].filter(Boolean), SP.sm);   /* vão no fim (não minH, que centraliza): as abas ficam no mesmo lugar */
   }
