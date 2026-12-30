@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Corrida das Ondas (robô)</title>
-<link href="https://fonts.googleapis.com/css2?family=Signika:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet"><link rel="stylesheet" href="pvp.css?v=e59f09ae"></head><body><script src="times.js?v=e59f09ae"></script><script src="pvp.js?v=e59f09ae"></script><script src="som-partida.js?v=e59f09ae"></script><script src="rival.js?v=e59f09ae"></script>
+<link href="https://fonts.googleapis.com/css2?family=Signika:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet"><link rel="stylesheet" href="pvp.css?v=8a3bb2c4"></head><body><script src="times.js?v=8a3bb2c4"></script><script src="pvp.js?v=8a3bb2c4"></script><script src="som-partida.js?v=8a3bb2c4"></script><script src="rival.js?v=8a3bb2c4"></script>
 <script>
 // Corrida das Ondas: as mesmas ondas para os dois, cada um na sua vila. Quem passa por mais ondas ganha. O robô corre ao lado, num quadro.
 (async () => {
@@ -31,7 +31,7 @@ const corre = (a, vidaM) => ({ a, onda:0, fila:[], e:0, total:1, vidaM, x:1, par
 function anda(c, dt) { const S = c.a.S, vivos = S.trolls.filter(t => t.hp > 0).length; if (!c.para && !c.fila.length && !vivos) { c.onda++; const n = 3 + c.onda; c.fila = Array.from({ length:n }, (_, i) => K[i % (c.onda < 2 ? 3 : 6)]); c.total = n; c.e = .3; }
   if ((c.e -= dt) <= 0 && c.fila.length) { c.a.solta(c.fila.shift(), { vida:c.vidaM, passo:2 }); c.e = .38; }
   const alvo = c.onda + (c.para ? 0 : .85*(1 - Math.min(1, (c.fila.length + vivos)/c.total))); c.x += (Math.max(c.x, alvo) - c.x)*(1 - Math.exp(-dt*3)); }
-let fim0 = false; const nos = [...T.jogo.querySelectorAll('.no')], tira = Rel.cada(dt => { nos.forEach((n, i) => n.classList.toggle('on', i === Math.max(1, eu.onda) - 1)); if (fim0) return; tempo += dt; anda(eu, dt); anda(ele, dt); a2.mais(dt*4); a1.mais(dt*4); a1.camera(dt); poeP('eu', eu.x); poeP('ele', ele.x); alvo(Math.max(1, eu.onda) - Math.max(1, ele.onda));
+let fim0 = false; const nos = [...T.jogo.querySelectorAll('.no')], tira = Rel.cada(dt => { nos.forEach((n, i) => n.classList.toggle('on', i === Math.max(1, eu.onda) - 1)); if (fim0) return; tempo += dt; anda(eu, dt); anda(ele, dt); a2.mais(dt*4); a1.mais(dt*4); a1.camera(dt); a2.junta(); poeP('eu', eu.x); poeP('ele', ele.x); alvo(Math.max(1, eu.onda) - Math.max(1, ele.onda));
   poe(T.jogo, '.ouro', Math.floor(a2.S.gold)); poe(T.jogo, '.v2', Math.max(0, Math.ceil(a2.S.lives))); });
 // o robô: as mesmas moedas, os mesmos preços, um toque por vez
 (async () => { const c = new Cabeca(ROBOS[q], semente()); c.tipos = torresEle; c.cobre = cobreMapa(a1); for (;;) { await espera(c.espera()); if (fim0) return; const o = c.torre(a1, a1.S.gold); if (o) a1.S.gold -= c.poe(a1, o); } })();

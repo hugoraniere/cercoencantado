@@ -33,7 +33,7 @@ const mapas = el('<div id="mapas"></div>', document.body);
 const PRAZO_TELA = 1200, primeira = new Promise(ok => { addEventListener('load', ok); setTimeout(ok, PRAZO_TELA); });
 class Arena { static todas = [];
   constructor(mapa, semente = 7, metade = 0) { Object.assign(this, { semente, metade, x:0, y:0, z:1, vivos:new Map(), metros:0, troco:0, porTipo:{} }); Arena.todas.push(this); this.caixa = el('<div class="arena"></div>', mapas);
-    this.f = el('<iframe title="partida"></iframe>', this.caixa); primeira.then(() => { this.f.src = `jogo.html?v=e59f09ae&mapa=${mapa}`; }); this.mede(); addEventListener('resize', () => this.mede()); }
+    this.f = el('<iframe title="partida"></iframe>', this.caixa); primeira.then(() => { this.f.src = `jogo.html?v=8a3bb2c4&mapa=${mapa}`; }); this.mede(); addEventListener('resize', () => this.mede()); }
   mede() { this.w = metadeW(this.metade); this.f.style.width = this.w + 'px'; this.f.style.height = innerHeight + 'px'; }
   get J() { return this.f.contentWindow; } // roda um trecho dentro do jogo. Cada trecho vira uma função uma vez só, num <script> do próprio quadro: assim não precisa de eval, que algumas páginas proíbem
   ev(s) { const J = this.J, F = J.__F ||= new Map(); let f = F.get(s); if (!f) { const e = J.document.createElement('script'); e.textContent = s.endsWith('; 0') || s.endsWith('; 0;') ? `window.__f = () => { ${s}; }` : `window.__f = () => (${s})`; J.document.head.append(e); e.remove(); f = J.__f; F.set(s, f); } return f(); } get S() { return this.J.__T.S(); }
@@ -78,16 +78,21 @@ class Arena { static todas = [];
   cheia(toca = true) { this.jan = null; this.caixa.className = 'arena' + (toca ? ' toca' : '') + (this.caixa.classList.contains('on') ? ' on' : ''); this.caixa.style.cssText = this.metade ? `left:${this.metade === 2 ? innerWidth - this.w : 0}px;width:${this.w}px;right:auto` : ''; this.f.style.transform = ''; this.z = 1; this.cor(); }
   // quadro pequeno, que segue a frente da horda. r = [x, y, largura, altura] em pixels da tela
   janela(r, cl) { this.jan = r; this.caixa.className = 'arena jan ' + cl + (this.caixa.classList.contains('on') ? ' on' : ''); this.caixa.style.cssText = `left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px;right:auto;bottom:auto`; const a = this.px(0, 0)[2]; this.z = Math.min(1, r[2]/((r[2] < 130 ? 340 : 460)*a)); this.camera(0, true); this.cor(); }
-  camera(dt, seco) { if (!this.jan) return; const [, , w, h] = this.jan, z = this.z, [mx, my] = this.J.__T.at(Math.max(this.TOTAL*.12, this.frente())), [px, py] = this.px(mx, my), lim = (a, b) => Math.max(0, Math.min(b, a)), tx = lim(px*z - w/2, this.w*z - w), ty = lim(py*z - h/2, innerHeight*z - h), q = seco ? 1 : 1 - Math.exp(-dt*1.8);
+  // vários monstros caindo juntos: uma moeda só, com a soma, acima dos números de dano. Só mexe em desenho: as contas da partida não leem isso
+  junta() { this.ev(`(() => { if (!S.fx.some(f => f.kind === 'gold' && !f.visto)) return 0; const s = HUD.s, perto = (f, g, x, y) => Math.abs(f.x - g.x) < x*s && Math.abs((f.y0 ?? f.y) - g.y) < y*s, sai = new Set();
+    for (const f of S.fx) if (f.kind === 'gold' && !f.visto && f.t >= 0) { const g = S.fx.find(o => o.kind === 'gold' && o.visto && !sai.has(o) && o.t < .7 && perto(o, f, 110, 70)); if (g) { g.v += f.v; g.t = Math.min(g.t, .22); sai.add(f); continue; } f.visto = true; f.y0 = f.y;
+      for (const o of S.fx) if (o.kind === 'dano' && perto(o, f, 90, 50)) { if (o.tr && !alive(o.tr)) sai.add(o); else f.y = Math.min(f.y, Math.max(VR[1] + 80*s, o.y - 44*s)); } }
+    if (sai.size) S.fx = S.fx.filter(f => !sai.has(f)); return 0; })()`); }
+  camera(dt, seco) { this.junta(); if (!this.jan) return; const [, , w, h] = this.jan, z = this.z, [mx, my] = this.J.__T.at(Math.max(this.TOTAL*.12, this.frente())), [px, py] = this.px(mx, my), lim = (a, b) => Math.max(0, Math.min(b, a)), tx = lim(px*z - w/2, this.w*z - w), ty = lim(py*z - h/2, innerHeight*z - h), q = seco ? 1 : 1 - Math.exp(-dt*1.8);
     this.x += (tx - this.x)*q; this.y += (ty - this.y)*q; this.f.style.transform = `translate(${-this.x.toFixed(2)}px,${-this.y.toFixed(2)}px) scale(${z})`; }
   // cor de time: de quem são as torres e de quem é a horda (null = ondas do jogo, sem dono)
   time(torre, bicho) { this.T = [torre, bicho]; this.cor(); }
   cor() { if (this.T) this.J.__time = { nivel:NIVEL, torre:this.T[0], bicho:this.T[1], e:this.px(0, 0)[2]*this.z }; }
   // maior lugar vazio do mapa para o quadro pequeno: não cobre estrada, plataforma (com a torre em pé) nem os botões. usados = retângulos em pixels da tela
-  livre(usados, prop = .6, max = 250, justo = false) { const P = [], H = 26*U.u, m = 6 + ENT; for (let d = 0; d < this.TOTAL; d += 14) { const [x, y] = this.J.__T.at(d); for (let i = 0; i < 8; i++) P.push(this.px(x + 38*Math.cos(i*.785), y + 34*Math.sin(i*.785))); }
+  livre(usados, prop = .6, max = 250, justo = false, folga = 14) { const P = [], H = 26*U.u, m = 6 + ENT; for (let d = 0; d < this.TOTAL; d += 14) { const [x, y] = this.J.__T.at(d); for (let i = 0; i < 8; i++) P.push(this.px(x + (38 + folga)*Math.cos(i*.785), y + (34 + folga)*Math.sin(i*.785))); }
     this.SPOTS.forEach(([x, y], i) => { if (this.ARMA[i]) return P.push(this.px(x, y)); for (let u = justo ? -46 : -76; u <= 76; u += 16) for (let v = justo ? -70 : -104; v <= 48; v += 20) P.push(this.px(x + u, y + v)); });
     const bate = (x, y, w, h) => usados.some(([l, t, L, A]) => x < l + L && x + w > l && y < t + A && y + h > t) || P.some(([p, q]) => p > x && p < x + w && q > y && q < y + h);
-    for (let w = max*U.u; w >= 84*U.u; w -= 6) { const h = w*prop; for (let y = 8; y + h + H < innerHeight - 8; y += 6) for (let x = innerWidth - m - w; x >= m; x -= 6) if (!bate(x, y, w, h + H)) return [x, y + H, w, h]; } return justo ? null : this.livre(usados, .5, max, true); }
+    for (let w = max*U.u; w >= 84*U.u; w -= 6) { const h = w*prop; for (let y = 8; y + h + H < innerHeight - 8; y += 6) for (let x = innerWidth - m - w; x >= m; x -= 6) if (!bate(x, y, w, h + H)) return [x, y + H, w, h]; } /* sem lugar com a borda da estrada livre: aceita encostar nela; depois, janela mais baixa e mais perto das bases */ return folga ? this.livre(usados, prop, max, justo, 0) : justo ? null : this.livre(usados, .5, max, true); }
   // o menu de construir do jogo já desvia dos botões dele; aqui ele aprende onde estão os nossos (retângulos em pixels da tela)
   desvia(rs) { const [e, f, a] = this.px(0, 0), b = this.metade === 2 ? innerWidth - this.w : 0; this.J.__caixas = rs.map(([x, y, w, h]) => [(x - b - e)/a, (y - f)/a, (x - b + w - e)/a, (y + h - f)/a]); }
   liga(v) { this.caixa.classList.toggle('on', v); }
@@ -99,7 +104,9 @@ const palco = el('<div id="palco"></div>', document.body); const SIM = 'O advers
 // letra de 12 px e toque de 44 px no menor celular (568 x 320); em tela maior tudo cresce junto
 function ajusta() { U.u = Math.max(1, Math.min(innerWidth/660, innerHeight/340)); U.W = innerWidth/U.u; U.H = innerHeight/U.u; palco.style.cssText = `width:${U.W}px;height:${U.H}px;transform:scale(${U.u})`; } addEventListener('resize', ajusta); ajusta();
 // etiqueta do quadro, sempre da largura dele
-const etiqueta = (jt, [x, y, w]) => { jt.classList.toggle('p', w/U.u < 122); Object.assign(jt.style, { left:x/U.u - 2 + 'px', top:y/U.u - 26 + 'px', width:w/U.u + 4 + 'px' }); };
+// o nome nunca sai cortado: primeiro a letra diminui; se ainda não couber, "Vila da Caipora" vira "Caipora" (o nome inteiro está no frente a frente)
+const etiqueta = (jt, [x, y, w]) => { const n = jt.firstElementChild, cabe = () => n.scrollWidth <= n.clientWidth; if (n.textContent !== jt.curto) jt.nome = n.textContent; n.textContent = jt.nome; jt.lastElementChild.previousElementSibling.style.display = ''; jt.classList.toggle('p', w/U.u < 122); Object.assign(jt.style, { left:x/U.u - 2 + 'px', top:y/U.u - 26 + 'px', width:w/U.u + 4 + 'px' });
+  if (!cabe()) jt.classList.add('p'); if (!cabe()) n.textContent = jt.curto = jt.nome.replace(/^Vila d[aeo]s? /, ''); jt.lastElementChild.previousElementSibling.style.display = cabe() ? '' : 'none'; };   /* no quadro mais estreito sai o coração, não o nome */
 const retangulo = e => { const b = e.getBoundingClientRect(); return [b.left - 6, b.top - 6, b.width + 12, b.height + 12]; };
 function tela(nome, html, cl = '') { return el(`<section class="tela ${cl}" data-t="${nome}">${html}</section>`, palco); }
 // a tela velha fica embaixo até a nova cobrir; se a nova é a partida, a velha se apaga por cima dela. Assim nunca há buraco nem um botão sobre o outro
@@ -142,7 +149,7 @@ const poe = (r, s, v) => { const e = $(s, r); v = String(v); if (e && e.textCont
 // aviso embaixo à esquerda, no lugar da ficha, para não cobrir a estrada nem as torres
 // compra no vídeo: espera o dinheiro dar e toca no cartão
 async function compra(c, ate = 5) { const lim = Rel.agora() + ate*1000; await espera(.05); while (c.classList.contains('sem') && Rel.agora() < lim) await espera(.05); await toca(c); }
-async function aviso(t, s, dur, onde = 'left:var(--e);bottom:6px') { const c = onde.includes('6px') && !onde.includes('36px') && !onde.includes('42px') ? $('.chip', t) : null; if (c) c.style.visibility = 'hidden'; const a = el(`<div class="aviso" style="${onde}">${s}</div>`, palco); a.tira = () => { a.remove(); if (c) c.style.visibility = ''; }; await espera(.03); a.classList.add('on'); if (dur) { await espera(dur); a.tira(); } return a; }
+async function aviso(t, s, dur, onde = 'left:var(--e);bottom:6px') { const c = onde.includes('6px') && !onde.includes('36px') && !onde.includes('42px') ? $('.chip', t) : null; if (c) c.style.visibility = 'hidden'; const a = el(`<div class="aviso" role="status" style="${onde}">${s}</div>`, palco); a.tira = () => { a.remove(); if (c) c.style.visibility = ''; }; await espera(.03); a.classList.add('on'); if (dur) { await espera(dur); a.tira(); } return a; }
 
 // so = [[número, texto]]: quando a diferença foi grande, mostra só o que a pessoa fez. dica = [imagem, texto] no lugar do prêmio
 function resultado({ titulo, a, b, linhas, premio, bts, so, dica = ['ui/ui_trofeu.webp', premio] }) { const g = (x, l) => x === l ? ' class="g"' : '';
