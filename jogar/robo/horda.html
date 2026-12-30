@@ -1,11 +1,11 @@
 <!doctype html><html lang="pt-BR"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Horda contra Horda (robô)</title>
-<link href="https://fonts.googleapis.com/css2?family=Signika:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet"><link rel="stylesheet" href="pvp.css?v=d6e78658"></head><body><script src="times.js?v=d6e78658"></script><script src="pvp.js?v=d6e78658"></script><script src="som-partida.js?v=d6e78658"></script><script src="rival.js?v=d6e78658"></script>
+<link href="https://fonts.googleapis.com/css2?family=Signika:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet"><link rel="stylesheet" href="pvp.css?v=e2872927"></head><body><script src="times.js?v=e2872927"></script><script src="pvp.js?v=e2872927"></script><script src="som-partida.js?v=e2872927"></script><script src="rival.js?v=e2872927"></script>
 <script>
 // Horda contra Horda, ao vivo: cada um defende a sua vila e manda monstros para a do outro ao mesmo tempo.
 // Uma vila grande e a outra num quadro; tocar no quadro troca. ?vista=lado mostra o teste com as duas vilas lado a lado.
 (async () => {
 // os mesmos números da partida entre pessoas: frentes/pvp-rede/regras/horda.mjs e comum.mjs. Mudou lá, muda aqui
-const OURO = 300, PINGA = 10, VIDA = .7, FORTE = 45, CARENCIA = 10, DOBRA = 6.5, LIMITE = 210;
+const OURO = 300, PINGA = 10, VIDA = .7, FORTE = 45, CARENCIA = 10, DOBRA = 5, AJUSTE = { aranha:.6 }, LIMITE = 210;
 const EU = GENTE.eu, LADO = Q.get('vista') === 'lado', T = {}, dele = ['mapinguari', 'aranha', 'caipora']; let ELE = GENTE.lua, minha = ['mapinguari', 'aranha', 'capelobo'];
 T.sag = saguao({ nome:'Horda contra Horda', estado:'Uma vila contra a outra, ao mesmo tempo', arte:'modos/campo.webp', cor:'#3d3a12', pos:'50% 46%', selo:'Novo' });
 T.horda = escolher3('horda', 'Escolha sua horda', 'Escolha 3 para a sua horda.', ['mapinguari', 'aranha', 'capelobo', 'caipora'].map(k => [k, BICHO[k].n, BICHO[k].d, `bestiario/${k}.webp`, BICHO[k].c]),
@@ -30,7 +30,7 @@ a2.desvia([...['.hud', '.meio2', '.meio3', '.tray', '.alvo', '.sim'].map(s => re
 let dinEle = OURO, acaba = false, e1 = 0, e2 = 0, forca = 1, tempo = 0; const cresce = () => 1 + Math.max(0, tempo - FORTE)/DOBRA;
  const fila1 = [], fila2 = [], poeFila = (f, k) => f.push(...Array(BICHO[k].n1 || 1).fill(k));   // a aranha anda em bando
 for (const c of tray.querySelectorAll('.carta')) c.onclick = () => { const p = BICHO[c.dataset.k].p; if (acaba || a2.S.gold < p) return; a2.S.gold -= p; poeFila(fila1, c.dataset.k); };
-const sai = (a, f, dt, e) => { e -= dt; if (e <= 0 && f.length && tempo >= CARENCIA) { a.solta(f.shift(), { vida:VIDA*cresce()*(a === a1 ? forca : 1) }).rende /= 2; /* anda e rende até um quarto do preço */ return .62; } return Math.max(0, e); };
+const sai = (a, f, dt, e) => { e -= dt; if (e <= 0 && f.length && tempo >= CARENCIA) { const k = f.shift(); a.solta(k, { vida:VIDA*cresce()*(AJUSTE[k] ?? 1)*(a === a1 ? forca : 1) }).rende /= 2; /* anda e rende até um quarto do preço */ return .62; } return Math.max(0, e); };
 const tira = Rel.cada(dt => { tempo += dt; e1 = sai(a1, fila1, dt, e1); e2 = sai(a2, fila2, dt, e2); a1.camera(dt); a2.camera(dt); if (acaba) return; a1.conta(); a2.mais(a1.renda + dt*PINGA); const p = a1.S.gold; a1.S.gold = 0; a2.conta(); dinEle += a2.renda + p + dt*PINGA; const vd = a => Math.max(0, Math.ceil(a.S.lives));
   { const m = $('.mande', T.jogo), espera1 = fila1.length && tempo < CARENCIA; m.style.visibility = espera1 ? '' : 'hidden'; if (espera1) poe(m.parentNode, '.mande', `Saem em ${Math.ceil(CARENCIA - tempo)} s`); }
   poe(T.jogo, '.ouro', Math.floor(a2.S.gold)); poe(T.jogo, '.v2', vd(grande)); poe(T.jogo, '.v1', vd(grande === a2 ? a1 : a2)); for (const c of tray.querySelectorAll('.carta')) c.classList.toggle('sem', a2.S.gold < BICHO[c.dataset.k].p); });

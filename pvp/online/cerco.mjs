@@ -1,5 +1,5 @@
 // Cerco Trocado com os dois online. As regras e o relógio das fases estão em regras/cerco.mjs; aqui só telas e toques.
-import { Cerco, MONTA, RODADAS } from './regras/cerco.mjs?v=cd3da108'; import { PRECO, DT } from './regras/comum.mjs?v=cd3da108'; import { procurar } from './fila.mjs?v=cd3da108'; import { EU, ENTRA, etiquetas, procurando, porTras, esperaBase, procura, prepara, mostraFim, ligaSair, quebrou, avisaJogo, AMIGO, telaErro, salaPorCodigo, avisosDaRede, fantasmas, custoPedido, meio, vejo, textoFim, PROVA } from './tela.mjs?v=cd3da108';
+import { Cerco, MONTA, RODADAS } from './regras/cerco.mjs?v=4f8103ce'; import { PRECO, DT } from './regras/comum.mjs?v=4f8103ce'; import { procurar } from './fila.mjs?v=4f8103ce'; import { EU, ENTRA, etiquetas, procurando, porTras, esperaBase, procura, prepara, mostraFim, ligaSair, quebrou, avisaJogo, AMIGO, telaErro, salaPorCodigo, avisosDaRede, fantasmas, custoPedido, meio, vejo, textoFim, PROVA } from './tela.mjs?v=4f8103ce';
 const T = {}, KS = ['lobisomem', 'calango', 'saci'];
 try {
 T.sag = saguao({ nome:'Cerco Trocado', estado:'Os dois ao vivo: um ataca, o outro defende', arte:'modos/sertao.webp', cor:'#5a3216', pos:'50% 44%', selo:'Novo' }); T.busca = procurando();
@@ -19,7 +19,7 @@ for (const a of [meu, dele]) a.J.__medo = Object.fromEntries(Object.entries(MEDO
 async function comRobo() { mostra(T.sag); await comecou(); await escolha($('[data-pvp]', T.sag)); return procura(T, 'cerco', KS); }
 async function comAmigo() { await comecou(); if (ENTRA.antes) return salaPorCodigo(T, 'cerco', KS, ENTRA.codigo, ENTRA.antes);   // a página recarregou com a sala aberta
   if (ENTRA.procurar) return procurar(T, 'cerco', T.regras, KS);
-  mostra(T.regras); await escolha($('[data-pronto]', T.regras)); if (!ENTRA.espera) return salaPorCodigo(T, 'cerco', KS, ''); mostra(T.sala); await esperaBase(s => poe(T.sala, '.st', s)); poe(T.sala, '.st', 'Esperando a outra pessoa voltar'); window.__rede.solta(); return ENTRA.espera; }   // quem chegou pelo código já está na sala: só faltava carregar e ler as regras
+  mostra(T.regras); await escolha($('[data-pronto]', T.regras)); if (!ENTRA.espera) return salaPorCodigo(T, 'cerco', KS, ''); mostra(T.sala); await esperaBase(s => poe(T.sala, '.st', s)); poe(T.sala, '.st', 'Esperando a outra pessoa'); window.__rede.solta(); return ENTRA.espera; }   // quem chegou pelo código já está na sala: só faltava carregar e ler as regras
 
 // ---- uma partida, do frente a frente ao resultado. Devolve a sala da revanche, se houver ----
 async function partida(sala) {

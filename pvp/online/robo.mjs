@@ -1,5 +1,5 @@
 // Partida contra o Robô, inteira neste aparelho: a mesma Sala do servidor, com o Robô no outro lado. Não gasta servidor. Ele aparece sempre como "Robô".
-import { Rede } from './rede.mjs?v=cd3da108'; import { Sala } from './regras/sala.mjs?v=cd3da108'; import { MODOS, PRECO, TORRES } from './regras/comum.mjs?v=cd3da108';
+import { Rede } from './rede.mjs?v=4f8103ce'; import { Sala } from './regras/sala.mjs?v=4f8103ce'; import { MODOS, PRECO, TORRES } from './regras/comum.mjs?v=4f8103ce';
 export const ROBO_ELE = { n:'Robô', cara:'ui/ui_engrenagem.webp' };
 const um = L => L[Math.floor(Math.random()*L.length)], sorteio = () => Math.floor(Math.random()*4294967295);
 export class RedeRobo extends Rede {
