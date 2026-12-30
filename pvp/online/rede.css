@@ -20,7 +20,7 @@
 .tela.jogo .meio3{top:8px}.tray{bottom:8px}
 @media (min-width:641px){.placar td.m{white-space:nowrap}}
 #gire{align-content:center;gap:16px}#gire button{min-height:48px;min-width:240px;padding:0 20px;border-radius:7px;background:#4b4753;color:#fff;font:400 19px/1 var(--li)}#gire .vira{background:var(--am);color:#2a2028}
-.meio3:has(.certeza) [data-frases]{display:none}.canto .volta.certeza,.meio3 .volta.certeza{min-width:118px}   /* ocupa o lugar dos dois botões: o relógio não anda */
+.meio3:has(.certeza) [data-frases]{display:none}.canto .volta.certeza,.meio3 .volta.certeza{min-width:118px}   /* cresce para a direita: o relógio não anda */
 .corpo.sala .rot{font:600 15px/1 var(--si);color:#e9e3da;margin-bottom:-8px}
 [data-t=horda] .bicho:not(.on){filter:brightness(.82)}
 .sim{bottom:8px}.menu{padding-bottom:30px}.fim .pe .painel span{text-wrap:balance}
@@ -43,3 +43,8 @@
 .chip.pl .rot{display:none;font:700 14px/1 var(--si)}
 @media (max-width:640px){.chip.pl .rot{display:block}.chip.pl .dif{display:none}}   /* a frase inteira tapava uma plataforma */
 .demora{margin-top:14px}
+/* alto da partida: o monstro no ponto mais alto da estrada chega quase à borda da tela. Relógio e Sair ficam no vão entre as duas voltas, moedas e Frases embaixo do retrato e a etiqueta no canto de baixo. O toque continua com 44 px ou mais */
+.tela.jogo .meio2{top:46px;left:var(--e)}.tela.jogo .meio3{top:9px}.tela.jogo .meio3{left:calc(48% - 52px)}.tela.jogo .meio4{top:82px;left:var(--e);right:auto}
+.tela.jogo .meio2 .num.mo{height:28px;margin-top:0;font-size:18px}.tela.jogo .meio2 .num.mo img{height:20px}.tela.jogo:has(.meio4) .hud .cara{height:30px;width:30px}.tela.jogo .meio3 .relogio{height:28px;font-size:16px}
+.tela.jogo .meio3 .volta,.tela.jogo .meio4 .volta{height:28px;position:relative}.tela.jogo .meio3 .volta::after,.tela.jogo .meio4 .volta::after{content:"";position:absolute;inset:-9px -3px -9px}
+#palco:has(.tela.jogo.on .meio4) .sim{top:auto;bottom:8px}#palco:has(.tela.jogo.on .meio4):has(.aviso) .sim{visibility:hidden}   /* o aviso de monstros mais fortes ocupa o mesmo canto por 3 s */
