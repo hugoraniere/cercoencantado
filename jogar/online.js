@@ -1,4 +1,4 @@
-// online.js: os modos Online. Tem: as lâminas do lado Online da tela de modos (MODOS e a capa), a escolha do adversário, amigo ou robô (tela 'rival') e a camada de tela cheia onde a partida roda.
+// online.js: os modos Online. Tem: a lista do lado Online da tela de modos (lista), a escolha do adversário, amigo ou robô (tela 'rival') e a camada de tela cheia onde a partida roda.
 // A partida é uma página própria (online/ entre pessoas, robo/ contra o robô), aberta num quadro por cima do jogo: o endereço não muda, e nada dela mexe no que está salvo aqui. Só desce quando a pessoa escolhe jogar.
 // Com a camada aberta o jogo dorme: não desenha, não toca e solta o canvas. A página do quadro avisa por postMessage: { duelo:'pronto' | 'sair' | 'ev' (medição) }.
 // /jogar/?sala=CODIGO (link do amigo) abre direto na sala, sem montar o jogo (Online.direto).
@@ -6,14 +6,14 @@
 const Online = (() => {
 const TEM = !window.Capacitor && window.parent === window && /(^|\.)cercoencantado\.com\.br$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || /[?&]online=1/.test(location.search);   // só no site: o app das lojas e o artifact não têm a página da partida. ?online=1: testes de tela
 // amigo: já dá para jogar por sala (o endereço leva modo=); agora: já existe a busca de adversário na hora; robo: a página do modo contra o robô, em robo/ (montada na publicação por frentes/pvp/ferramentas/pacote-robo.mjs). Ligar um modo novo é trocar o false aqui
-const MODOS = TEM ? { online_horda:{ nome:'Horda', sub:'Uma horda contra a outra', arte:'campo', amigo:true, agora:true, robo:'bicho.html' }, online_cerco:{ nome:'Cerco', sub:'Um ataca, o outro defende', arte:'sertao', amigo:true, agora:true, robo:'cerco.html' }, online_corrida:{ nome:'Corrida', sub:'Ondas iguais para os dois', arte:'pantano', amigo:false, agora:false, robo:'corrida.html' } } : {};
+const MODOS = TEM ? { online_horda:{ nome:'Horda', icone:'espadas', pe:'44,86,26', sub:'Uma horda contra a outra', arte:'online_horda', amigo:true, agora:true, robo:'bicho.html' }, online_cerco:{ nome:'Cerco', icone:'ic_escudo', pe:'146,68,18', sub:'Ataque e defenda a vila', arte:'online_cerco', amigo:true, agora:true, robo:'cerco.html' }, online_corrida:{ nome:'Corrida', icone:'ui_relogio', pe:'8,88,104', sub:'Vença mais ondas', arte:'pantano', amigo:false, agora:false, robo:'corrida.html' } } : {};
 const AMIGO = 'online/', ROBO = 'robo/', SALA = 'cerco-sala', DEMORA = 12000;   // DEMORA: ms até oferecer o voltar enquanto a partida carrega
 const Q = new URLSearchParams(location.search), LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), codigo = TEM ? (Q.get('sala') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) : ''; let aberta = false;
 try { aberta = TEM && !!sessionStorage.getItem(SALA); } catch (e) {}   // a página recarregou com a sala aberta: volta para ela
 const direto = codigo ? `${AMIGO}?sala=${codigo}` : aberta ? `${AMIGO}?amigo` : null;
 
 // ---- a memória do jogo parado ----
-// As imagens grandes (mapa, fundos, folhas das torres) ficam sem arquivo enquanto a partida roda, e voltam do cache ao sair. A imagem é a mesma: quem a guardou continua com ela. As artes de modo ficam, porque capa() e lados() montam as do Online com elas
+// As imagens grandes (mapa, fundos, folhas das torres) ficam sem arquivo enquanto a partida roda, e voltam do cache ao sair. A imagem é a mesma: quem a guardou continua com ela. As artes de modo ficam, porque as telas do Online usam as mesmas
 const GRANDE = 2**19, PRAZO_VOLTA = 4000; let soltas = [];   // GRANDE: pontos a partir dos quais vale soltar (2 MB abertos); PRAZO_VOLTA: ms esperando as imagens antes de mostrar o saguão assim mesmo
 function solta() { soltas = []; for (const k in IM) { const i = IM[k], src = i instanceof HTMLImageElement && !/^modo_/.test(k) && i.complete && i.width*i.height >= GRANDE && i.getAttribute('src'); if (src) { soltas.push([i, src]); i.removeAttribute('src'); } } }
 // a que não voltou no prazo fica sem arquivo (o canvas não desenha; com arquivo quebrado ele dá erro e o jogo congela) e é pedida por fora até chegar
@@ -37,51 +37,54 @@ addEventListener('message', e => { if (!quadro || e.source !== quadro.contentWin
 // no começo do index.html, só com direto
 function comeca() { if (Q.has('sala')) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); } abre(direto); }
 
-// ---- a arte dos dois times, tirada da arte do modo offline ----
-const AZUL = '#1f4fe0', VERM = '#d01c40', pinta = (g, cor, w, h) => { g.fillStyle = cor; for (const [modo, a] of [['color', .5], ['multiply', .3]]) { g.globalCompositeOperation = modo; g.globalAlpha = a; g.fillRect(0, 0, w, h); } };
-const forma = (g, L) => { g.beginPath(); L.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
-// a lâmina: a arte inteira, metade azul e metade vermelha, com o corte passando pelo personagem
-async function capa(k) { if (IM['modo_' + k]) return; const a = MODOS[k].arte; if (!IM['modo_' + a]) await load('modo_' + a, `assets/modos/${a}.jpg`).catch(() => {}); const im = IM['modo_' + a]; if (!im) return;
-  const c = document.createElement('canvas'), w = c.width = im.width, h = c.height = im.height, g = c.getContext('2d'), M = MODO_ARTE[a].foco[0]*w, T = h*.0855, y = MODO_ARTE[a].foco[1], em = v => M + T*2*(y - v); if (!g) return;
-  for (const lado of [0, 1]) { g.save(); forma(g, [[em(0), 0], [lado ? w : 0, 0], [lado ? w : 0, h], [em(1), h]]); g.clip(); g.drawImage(im, 0, 0); pinta(g, lado ? VERM : AZUL, w, h); g.restore(); }
-  g.beginPath(); g.moveTo(em(0), 0); g.lineTo(em(1), h); g.strokeStyle = '#fff'; g.lineWidth = w*.008; g.stroke(); IM['modo_' + k] = c; }
-// frente a frente, para o botão da vila e a escolha: a arte espelhada, azul à esquerda e vermelha à direita. Devolve a imagem e onde está cada rosto
-const LADOS = {};
-function lados(k) { if (LADOS[k]) return LADOS[k]; const a = MODOS[k].arte, im = IM['modo_' + a]; if (!im) return null; const c = document.createElement('canvas'), w = c.width = 1400, h = c.height = 700, g = c.getContext('2d'), M = w/2, T = 60, [fx, fy] = MODO_ARTE[a].foco; if (!g) return null;
-  const q = Math.max((M + T)/im.width, h/im.height), iw = im.width*q, ih = im.height*q, x = Math.max(M + T - iw, Math.min(0, M*.5 - fx*iw)), y = Math.max(h - ih, Math.min(0, h*.42 - fy*ih));
-  for (const lado of [0, 1]) { g.save(); forma(g, lado ? [[M + T, 0], [w, 0], [w, h], [M - T, h]] : [[0, 0], [M + T, 0], [M - T, h], [0, h]]); g.clip(); if (lado) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(im, x, y, iw, ih); pinta(g, lado ? VERM : AZUL, M + T, h); g.restore(); }
-  g.beginPath(); g.moveTo(M + T, 0); g.lineTo(M - T, h); g.strokeStyle = '#1c1440'; g.lineWidth = 12; g.stroke(); const r = (x + fx*iw)/w; return LADOS[k] = { im:c, azul:r, verm:1 - r, y:(y + fy*ih)/h }; }
-
-// um time só, para os dois cartões da escolha: a arte inteira na cor dele; a do rival é espelhada
-const TIME = {}; function time(k, lado) { const K = k + lado; if (TIME[K]) return TIME[K]; const a = MODOS[k].arte, im = IM['modo_' + a]; if (!im) return null; const c = document.createElement('canvas'), w = c.width = im.width, h = c.height = im.height, g = c.getContext('2d'), [fx, fy] = MODO_ARTE[a].foco; if (!g) return null;
-  g.save(); if (lado) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(im, 0, 0); g.restore(); pinta(g, lado ? VERM : AZUL, w, h); return TIME[K] = { im:c, foco:[lado ? 1 - fx : fx, fy + .18, 1.15] }; }   // + .18: o rosto sobe, o texto e os botões ficam embaixo
+// ---- a arte: cada modo tem uma cena inteira, na cor natural (azul e vermelho só dentro da partida, onde querem dizer eu e o outro) ----
+const cena = k => { const a = MODOS[k].arte, im = IM['modo_' + a]; if (!im) capa(a); return { im, ...MODO_ARTE[a], pe:MODOS[k].pe }; };
+const PEDIU = {}; function capa(a) { if (!PEDIU[a]) PEDIU[a] = load('modo_' + a, `assets/modos/${a}.jpg`).catch(() => { setTimeout(() => { PEDIU[a] = 0; }, 5000); }); }
+const torta = (r, t = 10) => [[r.x + t, r.y], [r.x + r.w, r.y], [r.x + r.w - t, r.y + r.h], [r.x, r.y + r.h]];
+// um cartão solto: borda clara, cena em cima e, se pe > 0, uma faixa lisa embaixo para o texto
+function cartao(r, k, pe, o = {}) { const A = cena(k), pts = torta(r, o.t), h = r.h - pe; ctx.save(); ctx.lineJoin = 'round'; ctx.save(); ctx.translate(0, 7); traco(pts); ctx.fillStyle = ctx.strokeStyle = 'rgba(6,3,14,.5)'; ctx.lineWidth = 8; ctx.fill(); ctx.stroke(); ctx.restore();
+  traco(pts); ctx.strokeStyle = o.borda || '#ffffff'; ctx.lineWidth = o.lb || 10; ctx.stroke(); traco(pts); ctx.clip(); ctx.fillStyle = `rgb(${A.pe})`; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.save(); ctx.beginPath(); const ax = r.x + r.w*(o.de || 0), aw = r.w*(1 - (o.de || 0)); ctx.rect(ax, r.y, aw, h); ctx.clip(); cobre(A.im, ax, r.y, aw, h, o.foco || A.foco); ctx.restore();
+  if (o.veu) { const g = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0); o.veu.forEach(([q, v]) => g.addColorStop(q, `rgba(${A.pe},${v})`)); ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h); } if (o.escuro) { ctx.fillStyle = 'rgba(10,6,16,.42)'; ctx.fillRect(r.x, r.y + h, r.w, pe); }   /* o botão de madeira aparece em qualquer cor de modo */ ctx.restore(); }
+const icone = (k, x, y, z) => { const im = IM[MODOS[k].icone]; if (im && im.width) { const q = z/Math.max(im.width, im.height); ctx.drawImage(im, x - im.width*q/2, y - im.height*q/2, im.width*q, im.height*q); } };
 
 // ---- a porta na vila: um toque abre os modos do lado Online. Pulsa devagar e leva sempre o selo "Novo" (Hugo, 29/12) ----
 const PORTA = 'online_horda', ALT = 108, CALMO = matchMedia('(prefers-reduced-motion: reduce)'), VOLTA = 3.6;   // VOLTA: s de um pulso ao outro. Quem pede menos movimento no aparelho vê o brilho parado
-let pedida = false; const porta = () => !!MODOS[PORTA];
-function botao(r, b) { const A = lados(PORTA), t = 10, m = r.x + r.w/2, pts = [[r.x + t, r.y], [r.x + r.w, r.y], [r.x + r.w - t, r.y + r.h], [r.x, r.y + r.h]], f = UI.t % VOLTA/VOLTA, p = CALMO.matches ? .5 : .5 - .5*Math.cos(f*2*Math.PI);
-  if (!A && !pedida && window.__PARTIDA) { pedida = true; capa(PORTA); }   /* a arte vem depois da partida, para não atrasar quem só quer jogar */
+const porta = () => !!MODOS[PORTA];
+function botao(r, b) { const im = IM.modo_torneio, m = r.x + r.w/2, pts = torta(r), f = UI.t % VOLTA/VOLTA, p = CALMO.matches ? .5 : .5 - .5*Math.cos(f*2*Math.PI), C = MODO_ARTE.torneio.c;
+  if (!im && window.__PARTIDA) capa('torneio');   /* os dois frente a frente. A arte vem depois da partida, para não atrasar quem só quer jogar */
   ctx.save(); ctx.lineJoin = 'round'; for (const [lw, a] of [[26, .1], [17, .16], [10, .28]]) { traco(pts); ctx.strokeStyle = `rgba(255,255,255,${a*(.25 + .75*p)})`; ctx.lineWidth = lw; ctx.stroke(); }
-  traco(pts); ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.stroke(); ctx.clip();
-  const F = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0); F.addColorStop(0, '#1b3fae'); F.addColorStop(1, '#a51a38'); ctx.fillStyle = F; ctx.fillRect(r.x, r.y, r.w, r.h);
-  if (A) { const lado = 330, d = 134; ctx.imageSmoothingQuality = 'high'; for (const e of [0, 1]) { const w = d*1.25; ctx.save(); ctx.beginPath(); ctx.rect(e ? m : r.x, r.y, r.w/2, r.h); ctx.clip(); ctx.drawImage(A.im, (e ? A.verm : A.azul)*1400 - lado*.625, Math.max(0, A.y*700 - lado*.56), lado*1.25, lado, (e ? r.x + r.w - 44 : r.x + 44) - w/2, r.y + r.h/2 - d/2, w, d); ctx.restore(); } }
-  const g = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0); [[0, 0], [.16, .1], [.38, 1], [.62, 1], [.84, .1], [1, 0]].forEach(([q, a]) => g.addColorStop(q, `rgba(24,20,40,${a})`)); ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h);
+  traco(pts); ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.stroke(); ctx.clip(); ctx.fillStyle = `rgb(${C})`; ctx.fillRect(r.x, r.y, r.w, r.h);
+  if (im) { const w = 138; ctx.save(); ctx.beginPath(); ctx.rect(r.x + r.w - w, r.y, w, r.h); ctx.clip(); cobre(im, r.x + r.w - w, r.y, w, r.h, [.5, .38, 1]); ctx.restore(); const g = ctx.createLinearGradient(r.x + r.w - w, 0, r.x + r.w - w + 40, 0); g.addColorStop(0, `rgb(${C})`); g.addColorStop(1, `rgba(${C},0)`); ctx.fillStyle = g; ctx.fillRect(r.x + r.w - w - 1, r.y, 42, r.h); }
   if (!CALMO.matches && f > .5 && f < .85) { const x = r.x - 60 + (r.w + 120)*(f - .5)/.35, l = ctx.createLinearGradient(x - 40, 0, x + 40, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(.5, 'rgba(255,255,255,.22)'); l.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = l; ctx.fillRect(x - 40, r.y, 80, r.h); }   /* um reflexo atravessa a cada volta */
-  ctx.restore(); nomeM('Online', m, r.y + 41, 150, 40, b); subM('Amigo ou robô', m, r.y + 78, 150, 23, b);
+  ctx.restore(); nomeM('Online', r.x + 20, r.y + 41, 130, 38, b, 'left'); subM('1 contra 1', r.x + 18, r.y + 78, 142, 23, b, 'left');
   const sw = 74, sx = r.x + r.w - sw + 6, sy = r.y - 15; ctx.save(); ctx.beginPath(); ctx.roundRect(sx, sy, sw, 32, 8); ctx.fillStyle = '#2f9e44'; ctx.fill(); ctx.restore(); subM('Novo', sx + sw/2, sy + 17, sw - 14, 24, b, 'center', '#fff');
   reg('btn', r, { box:b, hit:true, label:'botão Online' }); addHit(m, r.y + r.h/2, r.w, r.h, () => abrirModos('online')); }
 
-// ---- a escolha do adversário: amigo de um lado, robô do outro. Só aparece o que o modo já tem (medidas em unidades da interface) ----
-let pedido = null; function abreModo(k) { pedido = null; UI.rival = k; go('rival'); }
-function desenha(b) { const k = UI.rival, m = MODOS[k]; if (!m) { go('menu'); return; } if (!IM['modo_' + m.arte] && k !== pedido) { pedido = k; capa(k); } const g = SP.lg, y = b.y + TB + SP.md, h = b.y + b.h - y - 6, sem = navigator.onLine === false; fundoModos(); topo(b, m.nome, () => abrirModos('online'));
-  const nega = () => { UI.semToque = true; SFX.play('nega'); }, bh = 78, vai = (n, r, url, cor, grupo = 'sala', size = 34) => btn(n, r, sem ? nega : () => abre(url), { box:b, group:'rival-' + grupo, cor:sem ? BT.cinza : cor, size }), sala = acao => `${AMIGO}?acao=${acao}${k === PORTA ? '' : '&modo=' + k.slice(7)}`;
-  const cartao = (x, w, A, c, nome, d, pe, poe) => { const r = R(x, y, w, h), t = 16, bw = r.w - 72, cx = r.x + r.w/2, by = r.y + r.h - 22 - pe; arteForma([[r.x + t, r.y], [r.x + r.w, r.y], [r.x + r.w - t, r.y + r.h], [r.x, r.y + r.h]], A && A.im, A && A.foco, c, { veu:Math.min(.95, (pe + 170)/h), sombra:true });
-    nomeM(nome, cx, by - 60, bw, 36, b); subM(sem ? 'Sem internet agora' : d, cx, by - 25, bw, 25, b); poe(cx - bw/2, by, bw); };
-  const so = !m.amigo && !m.agora, robo = (x, by, bw) => vai('Jogar', R(x, by, bw, bh), ROBO + m.robo, so ? BT.amarelo : BT.madeira, 'robo', 38);
-  if (so) { const w = Math.min(b.w, 700); const A = lados(k); cartao(b.x + (b.w - w)/2, w, A && { im:A.im, foco:[.5, A.y, 1] }, '28,20,64', 'Contra o robô', 'Por enquanto, sem partida com amigo', bh, robo); return; }
-  const w = (b.w - g)/2, G = SP.sm + 4, meio = bw => (bw - G)/2;
-  cartao(b.x, w, time(k, 0), '14,30,84', m.agora ? 'Contra uma pessoa' : 'Contra um amigo', m.agora ? 'O jogo procura um adversário' : 'Mande o link ou digite o código', 2*bh + G, (x, by, bw) => {
-    if (m.agora) { vai('Jogar agora', R(x, by, bw, bh), `${AMIGO}?acao=procurar&modo=${k.slice(7)}`, BT.amarelo, 'agora', 38); vai('Criar sala', R(x, by + bh + G, meio(bw), bh), sala('criar'), BT.madeira, 'sala', 28); vai('Entrar na sala', R(x + meio(bw) + G, by + bh + G, meio(bw), bh), sala('entrar'), BT.madeira, 'sala', 28); }
-    else { vai('Criar sala', R(x, by, bw, bh), sala('criar'), BT.amarelo); vai('Entrar na sala', R(x, by + bh + G, bw, bh), sala('entrar'), BT.madeira); } });
-  cartao(b.x + w + g, w, time(k, 1), '84,12,30', 'Contra o robô', 'Comece na hora', bh, robo); }
-return { MODOS, ALT, porta, botao, direto, aberta:() => !!camada, abre, fecha, comeca, capa, abreModo, desenha }; })();
+// ---- as opções de um modo: só aparece o que ele já tem ----
+function acoes(k) { const m = MODOS[k], q = k.slice(7), sala = a => `${AMIGO}?acao=${a}${k === PORTA ? '' : '&modo=' + q}`;
+  return { agora:m.agora && `${AMIGO}?acao=procurar&modo=${q}`, criar:m.amigo && sala('criar'), entrar:m.amigo && sala('entrar'), robo:ROBO + m.robo }; }
+const vai = (n, r, url, cor, b, grupo, size = 34) => { const sem = navigator.onLine === false; btn(n, r, sem ? () => { UI.semToque = true; SFX.play('nega'); } : () => abre(url), { box:b, group:'rival-' + grupo, cor:sem ? BT.cinza : cor, size }); };
+const recado = t => navigator.onLine === false ? 'Sem internet agora' : t;
+const soRobo = k => !MODOS[k].amigo && !MODOS[k].agora;
+function abreModo(k) { if (soRobo(k) && navigator.onLine !== false) { abre(ROBO + MODOS[k].robo); return; }   /* uma opção só: o cartão já avisou, começa direto */ UI.rival = k; go('rival'); }
+const toca = (r, k, fn) => { reg('btn', r, { hit:true, label:`lâmina ${k}` }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, fn); };
+const parte = (s, w) => { ctx.font = `700 26px ${FT}`; const i = s.indexOf(' ', s.length/2 - 3); return i < 0 || ctx.measureText(s).width <= w ? [s] : [s.slice(0, i), s.slice(i + 1)]; };   // a frase em duas linhas, só se não couber em uma
+// ícone, nome e a frase, no meio da faixa lisa do cartão
+function rotulo(r, k, pe, b, z, duas) { const m = MODOS[k], cx = r.x + r.w/2 - 3; ctx.font = `400 ${z}px ${FD}`; const cabe = Math.min(1, (r.w - 40 - 12)/(ctx.measureText(m.nome).width + z*1.25)); z = Math.floor(z*cabe); ctx.font = `400 ${z}px ${FD}`; const zi = z*1.25, n = ctx.measureText(m.nome).width, x = cx - (n + zi + 12)/2, y = r.y + r.h - pe; icone(k, x + zi/2, y + 42, zi); nomeM(m.nome, x + zi + 12, y + 44, n + 4, z, b, 'left'); const L = duas ? parte(m.sub, r.w - 44) : [m.sub]; L.forEach((l, i) => subM(l, cx, y + 96 + (i + (duas && L.length < 2 ? .5 : 0))*32, r.w - 44, 26, b)); }
+
+// a etiqueta do cartão: separa o Online do Offline, que usa as mesmas cenas, e avisa quando ainda não há partida com gente
+function etiqueta(k, x, y, b, meio) { const s = soRobo(k) ? 'Só contra o robô' : '1 contra 1'; ctx.font = `700 24px ${FT}`; const w = ctx.measureText(s).width + 28; if (meio) x -= w/2; ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, 40, 8); ctx.fillStyle = 'rgba(14,10,24,.85)'; ctx.fill(); ctx.restore(); subM(s, x + w/2, y + 21, w - 20, 24, b); }
+
+// ---- a lista de modos, no lado Online da tela de modos. b: a área útil; y: onde ela começa ----
+function lista(b, y) { const L = Object.keys(MODOS), h = b.y + b.h - y - 10;
+  const n = L.length, W = Math.min(b.w, 1280), g = n > 3 ? 22 : 28, w = (W - (n - 1)*g)/n, duas = n > 3, pe = duas ? 212 : 180, hc = Math.min(h, w*.57 + pe), y0 = y + (h - hc)/2;   /* a cena é deitada e aparece inteira */ L.forEach((k, i) => { const r = R(b.x + (b.w - W)/2 + i*(w + g), y0, w, hc); cartao(r, k, pe); rotulo(r, k, pe, b, 40, duas); etiqueta(k, r.x + r.w/2 - 3, r.y + r.h - 58, b, true); toca(r, k, () => abreModo(k)); }); }
+
+// a escolha do adversário: a cena do modo de um lado, os botões do outro
+function desenha(b) { const k = UI.rival, m = MODOS[k]; if (!m) { go('menu'); return; } const u = acoes(k), y = b.y + TB + SP.md, h = b.y + b.h - y - 10; fundoModos(); topo(b, 'Escolha o adversário', () => abrirModos('online'));
+  const g = 40, wa = Math.min(540, b.w*.45), W = Math.min(b.w, 1120), x0 = b.x + (b.w - W)/2, pe = 128, hc = Math.min(h, wa*.57 + pe), r = R(x0, y + (h - hc)/2, wa, hc); cartao(r, k, pe); rotulo(r, k, pe, b, 44);
+  const x = x0 + wa + g, w = W - wa - g, bh = 82, G = 16, V = 30, P = [], tit = (t, d) => [d ? 76 : 44, yy => { nomeM(t, x + 4, yy + 18, w, 34, b, 'left'); if (d) subM(d, x + 4, yy + 50, w, 25, b, 'left'); }], meio = (w - G)/2, unico = !u.agora && !u.criar;
+  if (u.agora) P.push([[bh + 10, yy => vai('Jogar agora', R(x, yy, w, bh + 10), u.agora, BT.amarelo, b, 'agora', 42)], [32, yy => subM(recado('O jogo procura um adversário'), x + w/2, yy + 24, w, 25, b)]]);
+  if (u.criar) P.push([tit('Com um amigo', !u.agora && recado('Mande o link ou digite o código')), [bh, yy => { vai('Criar sala', R(x, yy, meio, bh), u.criar, u.agora ? BT.madeira : BT.amarelo, b, 'sala'); vai('Entrar na sala', R(x + meio + G, yy, meio, bh), u.entrar, BT.madeira, b, 'sala'); }]]);
+  P.push([[bh, yy => vai('Contra o robô', R(x, yy, w, bh), u.robo, unico ? BT.amarelo : BT.madeira, b, 'robo', 36)], ...(u.agora ? [] : [[32, yy => subM(recado('A partida já começa'), x + w/2, yy + 24, w, 25, b)]])]);
+  let yy = y + (h - P.reduce((a, p) => a + p.reduce((c, q) => c + q[0], 0), 0) - V*(P.length - 1))/2; for (const p of P) { for (const [q, f] of p) { f(yy); yy += q; } yy += V; } }
+return { MODOS, ALT, porta, botao, direto, aberta:() => !!camada, abre, fecha, comeca, abreModo, lista, desenha }; })();

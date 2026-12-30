@@ -13,8 +13,9 @@ const MODO_ARTE = {
   cerco_curupira: { foco:[.47, .36, 1],    rosto:[.45, .27, 300], c:'70,10,6' },
   cerco_boitata:  { foco:[.52, .36, 1],    rosto:[.60, .23, 380], c:'70,22,6' },
   cerco_mula:     { foco:[.50, .40, 1],    rosto:[.55, .22, 300], c:'58,12,24' },
-  torneio:        { foco:[.50, .40, 1],    rosto:[.70, .30, 400], c:'52,28,70' },
-  online_horda:   { foco:[.40, .44, 1.12], c:'24,20,40' }, online_cerco:{ foco:[.55, .46, 1], c:'24,20,40' }, online_corrida:{ foco:[.678, .40, 1], c:'24,20,40' } };   // as mesmas artes, nas cores dos dois times (online.js)
+  online_horda:   { foco:[.62, .50, 1],    rosto:[.66, .55, 300], c:'44,86,26' },   // as do Online são deitadas e só descem na tela de modos (capa, em online.js)
+  online_cerco:   { foco:[.52, .50, 1],    rosto:[.42, .25, 300], c:'146,68,18' },
+  torneio:        { foco:[.50, .40, 1],    rosto:[.70, .30, 400], c:'52,28,70' } };
 const MODO_FUNDOS = ['pantano', 'campanha', 'cerco', 'muralha', 'sala'];   // fundos do saguão que só carregam quando o modo pede (o do pátio já vem na abertura)
 const DESAFIO_ARTE = { descanso:'pressa', contado:'pobre', pacto:'pobre', neblina:'noite' };   // desafio sem arte própria usa a de um parecido; os outros, a da magia
 const MROLA = { on:false, mov:false, x0:0, s0:0, xu:0, tu:0, v:0 };   // arrasto da tela de modos
@@ -24,7 +25,7 @@ const fundoSrc = () => 'assets/fundo_vila.jpg';   // todos os modos usam a vila 
 // na abertura, só o que o saguão mostra (o fundo e a arte do modo da vez); logo depois, com tudo = true, o resto. Dos chefões, só o deste evento e o do próximo. Imagem que falhar não trava o jogo
 function carregarModos(tudo) { const m = modoAtual(), e = PROG.fds(), L = [], arte = m.arte || arteDoDia(m.des);
   const quer = (k, src, ja) => { if (!IM[k] && (tudo || ja)) L.push(load(k, src).catch(() => {})); };
-  for (const k in MODO_ARTE) if (k.startsWith('online_')) { if (tudo && Online.MODOS[k]) L.push(Online.capa(k)); } else if (k.startsWith('online_')) continue;   /* sem o modo online aqui (app, quadro da partida): essa arte não existe */ else if (MAPAS[k] ? k === MAPA : !k.startsWith('cerco_') || k === chefeArte(e.chefe) || k === chefeArte(e.proxChefe) || k === arte || k === chefeArte(Bichos.QUEM_VEM[MAPA].chefe)) quer('modo_' + k, `assets/modos/${k}.jpg`, k === arte);
+  for (const k in MODO_ARTE) if (k.startsWith('online_')) continue;   /* as do Online só descem na tela de modos */ else if (MAPAS[k] ? k === MAPA : !k.startsWith('cerco_') || k === chefeArte(e.chefe) || k === chefeArte(e.proxChefe) || k === arte || k === chefeArte(Bichos.QUEM_VEM[MAPA].chefe)) quer('modo_' + k, `assets/modos/${k}.jpg`, k === arte);
   for (const f of MODO_FUNDOS) quer('fundo_' + f, fundoSrc(f), f === m.fundo || new URLSearchParams(location.search).get('fundo') === f);
   return Promise.all(L).then(fundoDoModo); }
 
@@ -96,7 +97,7 @@ function modoBtn(r, b) { const m = modoAtual(); if (UI.fundoPedido !== m.fundo) 
   traco(pts); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.stroke(); traco(pts); ctx.clip(); ctx.fillStyle = `rgb(${c})`; ctx.fillRect(r.x, r.y, r.w, r.h);
   let ax = r.x; if (im && im.width) { const ih = q[2], iw = ih*im.width/im.height, fx = r.x + r.w*.79; ax = Math.max(fx - q[0]*iw, r.x + r.w - iw); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, ax, Math.min(r.y, Math.max(r.y + r.h - ih, r.y + r.h/2 - q[1]*ih)), iw, ih); }
   const g = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0), v = Math.min(.68, Math.max(.56, (ax - r.x)/r.w + .01));   /* o véu só abre depois de a arte começar: sem corte reto */ [[0, 1], [v, 1], [v + .14, .08], [.88, .05], [.94, .8], [1, .95]].forEach(([p, a]) => g.addColorStop(p, `rgba(${c},${a})`)); ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.restore();
-  nomeM(m.nome, r.x + 20, r.y + 39, 172, 28, b, 'left'); subM(m.sub, r.x + 18, r.y + 74, 168, 25, b, 'left');
+  nomeM(m.nome, r.x + 20, r.y + 39, 150, 28, b, 'left'); subM(m.sub, r.x + 18, r.y + 74, 168, 25, b, 'left');
   ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.lineCap = ctx.lineJoin = 'round'; const sx = r.x + r.w - 18, sy = r.y + r.h/2; ctx.beginPath(); ctx.moveTo(sx - 5, sy - 10); ctx.lineTo(sx + 5, sy); ctx.lineTo(sx - 5, sy + 10); ctx.stroke(); ctx.restore();
   reg('btn', r, { box:b, hit:true, label:'botão modo' }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, abrirModos);
   if (modoNovo()) marca(r.x + r.w - 8, r.y + 6, '!', b); }
@@ -104,7 +105,7 @@ function modoBtn(r, b) { const m = modoAtual(); if (UI.fundoPedido !== m.fundo) 
 // ---- tela dos modos ----
 function fundoModos() { const [x0, y0, x1, y1] = UV, g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, '#3a2a6e'); g.addColorStop(1, '#1c1440'); ctx.fillStyle = g; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   ctx.save(); ctx.globalAlpha = .05; ctx.fillStyle = '#fff'; for (let a = x0 - 220; a < x1; a += 110) { ctx.beginPath(); ctx.moveTo(a + 150, y0); ctx.lineTo(a + 205, y0); ctx.lineTo(a + 55, y1); ctx.lineTo(a, y1); ctx.fill(); } ctx.restore(); }
-function laminas(e) { if (UI.modosLado === 'online') return Object.entries(Online.MODOS).map(([k, m]) => ({ k, arte:k, w:0, nm:[m.nome], sub:m.sub })); const L = [], falta = quandoTroca();
+function laminas(e) { const L = [], falta = quandoTroca();
   if (eventoVivo(e)) { const c = e.tipo === 'cerco', nm = c ? [`Cerco d${e.art}`, e.nomeChefe] : ['Torneio', 'da vila']; L.push({ k:'evento', arte:c ? chefeArte(e.chefe) : 'torneio', w:250, nm, sub:`Acaba em ${tempoCurto(e.ms)}`, ouro:true }); }
   L.push({ k:'sobrevivencia', arte:MAPA, w:340, nm:['Sobrevivência'], sub:`${falta ? 'Mapa de hoje' : 'Mapa'}: ${MP.nome}` }, { k:'campanha', arte:'campanha', w:290, nm:['Campanha'], sub:`Fase ${PROG.faseAtual()}, ${PROG.totalEst()} estrelas` });
   if (L[0].k !== 'evento') L[0].w += 48; return L; }
@@ -112,15 +113,16 @@ function drawModos(b) { const fq = Math.min(4, Math.max(0, (UI.t - (UI.modosT ||
   const y0 = b.y + TB + 10, y1 = UV[3], H = y1 - y0, q = Math.max(.9, Math.min(1.6, H/480)), D = H*.171, e = PROG.fds(), at = modoAtual().chave, X0 = UV[0], X1 = UV[2];
   const bb = R(X0 + UI.inL + SP.md, b.y, X1 - X0 - UI.inL - UI.inR - 2*SP.md, UV[3] - UI.inB - SP.md - b.y);   /* a faixa vai de borda a borda da tela, também nas telas largas (b é a coluna central) */
   fundoModos();
+  if (UI.modosLado === 'online') { MODOS_RECT = null; MODOS_MAX = 0; Online.lista(b, b.y + TB + SP.md); const tw = topo(b, 'Modos de jogo'); ladosModos(b, b.x + b.w - TB - SP.md); return tw; }   /* o Online é uma lista própria, sem rolar (online.js) */
   if (MROLA.on && MROLA.mov) UI.modosAlvo = null; else if (UI.modosAlvo != null) { UI.modosX += (UI.modosAlvo - UI.modosX)*(1 - .82**fq); if (Math.abs(UI.modosAlvo - UI.modosX) < 1) { UI.modosX = UI.modosAlvo; UI.modosAlvo = null; } }
   else if (Math.abs(MROLA.v) > .3) { UI.modosX += MROLA.v*fq; MROLA.v *= .93**fq; }   /* solta o dedo: a faixa desliza mais um pouco */
   if (UI.modosVer) { UI.modosX = 1e6; UI.modosVer = false; }   /* o modo escolhido é um cartão do fim: abre já nele */
-  const L = laminas(e), online = UI.modosLado === 'online'; if (online) for (const l of L) l.w = (X1 - X0 - UI.inL + D*.7 + 4)/L.length/q;   /* poucas lâminas: dividem a tela toda */ const larg = L.reduce((a, l) => a + l.w*q, 0), A0 = 26, W1 = 372*q, W2 = 262*q, G = 20, fimX = online ? 0 : -D*.7 + UI.inL + larg + A0 + W1 + G + W2 + D + UI.inR + SP.md;
+  const L = laminas(e); const larg = L.reduce((a, l) => a + l.w*q, 0), A0 = 26, W1 = 372*q, W2 = 262*q, G = 20, fimX = -D*.7 + UI.inL + larg + A0 + W1 + G + W2 + D + UI.inR + SP.md;
   MODOS_MAX = Math.max(0, fimX - (X1 - X0)); UI.modosX = Math.max(0, Math.min(MODOS_MAX, UI.modosX || 0));
   { const m = ctx.getTransform(), p0 = m.transformPoint(new DOMPoint(0, y0)), p1 = m.transformPoint(new DOMPoint(0, y1)), c = toCss(R(bb.x, y0, bb.w, 1)); MODOS_RECT = { y0:p0.y, y1:p1.y, k:Math.hypot(m.a, m.b) }; FAIXA_CSS = [c.x, c.x + c.w]; FAIXA_SEC = 'modos'; }
   const ent = Math.min(1, UI.t/.35), x00 = X0 - D*.7 + UI.inL - UI.modosX + (1 - ent)**3*160;   /* chegada: a faixa entra deslizando da direita */
   const px = (a, y) => a + (y1 - y)/H*D;   /* todas as bordas seguem a mesma inclinação */
-  const toque = (a, w, ya, yb, fn, label) => { reg('btn', R(px(a, ya), Math.max(ya, y0 + 6), Math.min(w - (px(a, ya) - px(a, yb)), online ? bb.x + bb.w - px(a, ya) : 1e6), Math.min(yb, b.y + b.h) - Math.max(ya, y0 + 6)), { hit:true, label }); const n = 6, fh = (yb - ya)/n; for (let i = 0; i < n; i++) addHit(px(a, ya + (i + .5)*fh) + w/2, ya + (i + .5)*fh, w - 8, fh - 1, fn); };   /* toque em faixas: segue a inclinação */
+  const toque = (a, w, ya, yb, fn, label) => { reg('btn', R(px(a, ya), Math.max(ya, y0 + 6), w - (px(a, ya) - px(a, yb)), Math.min(yb, b.y + b.h) - Math.max(ya, y0 + 6)), { hit:true, label }); const n = 6, fh = (yb - ya)/n; for (let i = 0; i < n; i++) addHit(px(a, ya + (i + .5)*fh) + w/2, ya + (i + .5)*fh, w - 8, fh - 1, fn); };   /* toque em faixas: segue a inclinação */
   let x = x00; for (const l of L) { l.x = x; l.W = l.w*q; x += l.W; }
   const tela = (a, w) => a < X1 && a + w + D > X0;
   L.forEach((l, i) => { if (!tela(l.x, l.W)) return; const A = MODO_ARTE[l.arte]; arteForma([[i ? px(l.x, y0) : Math.min(X0 - 4, px(l.x, y0)), y0], [px(l.x + l.W, y0), y0], [l.x + l.W, y1 + 4], [i ? l.x : Math.min(X0 - 4, l.x), y1 + 4]], IM['modo_' + l.arte], A.foco, A.c); });
@@ -140,8 +142,8 @@ function drawModos(b) { const fq = Math.min(4, Math.max(0, (UI.t - (UI.modosT ||
     else cadeadoM(px(a1 + W1/2, y + h2*.38), y + h2*.36, 2.2);
     nomeM(d.nome, tx + 4, y + h2 - 68, W1 - 60, 36, bb, 'left'); subM(hoje ? (UI.modosConf === 'desafio' ? 'Toque de novo' : 'Desafio do dia') : `Amanhã, abre em ${hs}h`, tx, y + h2 - 30, W1 - 60, 25, bb, 'left');
     toque(a1, W1, y, y + h2, hoje ? () => escolherModo('desafio') : () => { UI.modosMsg = `Este desafio abre em ${hs}h`; UI.semToque = true; SFX.play('nega'); }, hoje ? 'cartão desafio' : 'cartão amanhã'); };
-  if (!online && tela(a1, W1)) { cartao(des, ya, true); cartao(am, ya + h2 + G, false); }
-  if (!online && tela(a2, W2)) { const v = eventoVivo(e) || e.aberto, cerco = v ? e.tipo !== 'cerco' : e.tipo === 'cerco', ch = v ? e.proxChefe : e.chefe, [n1, n2] = cerco ? [`Cerco d${v ? e.proxArt : e.art}`, v ? e.proxNomeChefe : e.nomeChefe] : ['Torneio', 'da vila'], arte = cerco ? chefeArte(ch) : 'torneio', A = MODO_ARTE[arte], cx = y => px(a2 + W2/2, y), bico = 34;
+  if (tela(a1, W1)) { cartao(des, ya, true); cartao(am, ya + h2 + G, false); }
+  if (tela(a2, W2)) { const v = eventoVivo(e) || e.aberto, cerco = v ? e.tipo !== 'cerco' : e.tipo === 'cerco', ch = v ? e.proxChefe : e.chefe, [n1, n2] = cerco ? [`Cerco d${v ? e.proxArt : e.art}`, v ? e.proxNomeChefe : e.nomeChefe] : ['Torneio', 'da vila'], arte = cerco ? chefeArte(ch) : 'torneio', A = MODO_ARTE[arte], cx = y => px(a2 + W2/2, y), bico = 34;
     arteForma([[px(a2, ya), ya], [px(a2 + W2, ya), ya], [px(a2 + W2, yb - bico), yb - bico], [px(a2 + W2/2, yb + 6), yb + 6], [px(a2, yb - bico), yb - bico]], IM['modo_' + arte], A.foco, A.c, { sombra:true, borda:'#ffd23f', lb:9, fechado:true, veu:.56 });
     cadeadoM(cx(ya + H*.36), ya + H*.36, 2.6); nomeM(n1, cx(yb - 142), yb - 142, W2 - 40, 33, bb); nomeM(n2, cx(yb - 105), yb - 105, W2 - 40, 37, bb); subM('Abre na sexta, 18h', cx(yb - 66), yb - 66, W2 - 50, 24, bb, 'center', '#ffd23f');
     toque(a2, W2, ya, yb - bico, () => { if (v) { UI.modosMsg = 'O próximo evento abre na sexta, às 18h'; UI.semToque = true; SFX.play('nega'); } else { UI.fdsVolta = 'modos'; abrirFds(); } }, 'estandarte do evento'); }
