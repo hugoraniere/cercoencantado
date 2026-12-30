@@ -3441,7 +3441,7 @@ function espelhoLados(im, escuro) { if (!(VR[0] < -.5) && !(VR[2] > W + .5)) ret
 function draw() { DESENHANDO = true; try { desenha(); Desafio.desenhaRecado(); Compartilhar.desenha(); } finally { DESENHANDO = false; } }
 function desenha() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 'loja' ? CLOJA : null;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1c2418'; ctx.fillRect(0, 0, cv.width, cv.height);
-  if (UI.screen !== 'game') { if (CAPA) soltaCapa();   /* fora da partida a neve não aparece: devolve a memória */ Cam.quadro(); drawScreen(); drawTour(); return; }
+  if (UI.screen !== 'game') { if (CAPA) soltaCapa(); if (TELA_FUNDO) soltaFundo();   /* fora da partida a neve e o fundo não aparecem: devolve a memória */ Cam.quadro(); drawScreen(); drawTour(); return; }
   const sh = S.shake > 0 ? (Math.random() - .5)*10*S.shake/.3 : 0;
   Cam.quadro();
   const vrBase = VR;
@@ -3478,12 +3478,25 @@ function fundoMapa() {
     ctx.drawImage(IM.mapa_ext ? mioloSuave(VR[1] < 0, VR[3] > H) : IM.mapa, 0, 0, W, H);
     espelhoLados(IM.mapa, true);   // celular bem largo (iPhone): os lados continuam a cor da arte, desfocada, em vez de faixa escura   // miolo nítido; sobre a sobra, a borda some aos poucos (sem emenda reta)
   } else ctx.drawImage(IM.mapa, 0, 0, W, H); }
+// o fundo não muda durante a partida, e redimensionar a arte do mapa a cada quadro era o que mais pesava na pintura: fica guardado pronto, do tamanho da tela.
+// Serve só para o mesmo enquadramento e as mesmas imagens. Com a tela tremendo ou o zoom andando, desenha direto; enquadramento novo só é guardado depois de 4 quadros parado
+let TELA_FUNDO = null, TELA_FUNDO_NOVA = null, SEM_FUNDO = false;   // { c, v:[números do enquadramento], i:[imagens] }
+function soltaFundo() { if (TELA_FUNDO) TELA_FUNDO.c.width = 0; TELA_FUNDO = TELA_FUNDO_NOVA = null; }
+const mesmoFundo = F => { const v = F.v, i = F.i; return v[0] === cv.width && v[1] === cv.height && v[2] === WT.a && v[3] === WT.e && v[4] === WT.f && v[5] === VR[0] && v[6] === VR[1] && v[7] === VR[2] && v[8] === VR[3] && i[0] === IM.mapa && i[1] === IM.mapa_ext && i[2] === ladoArte(IM.mapa) && i[3] === ladoArte(IM.mapa, 1); };
+function fundoPronto() { if (SEM_FUNDO || ctx.canvas !== cv) return fundoMapa();
+  if (!TELA_FUNDO || !mesmoFundo(TELA_FUNDO)) { if (!TELA_FUNDO_NOVA || !mesmoFundo(TELA_FUNDO_NOVA)) TELA_FUNDO_NOVA = { n:0, v:[cv.width, cv.height, WT.a, WT.e, WT.f, ...VR], i:[IM.mapa, IM.mapa_ext, ladoArte(IM.mapa), ladoArte(IM.mapa, 1)] };
+    if (++TELA_FUNDO_NOVA.n < 4) return fundoMapa();
+    const c = TELA_FUNDO ? TELA_FUNDO.c : document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d', { alpha:false }); if (!g) { soltaFundo(); SEM_FUNDO = true; return fundoMapa(); }   // aparelho sem memória para mais uma tela: segue como antes
+    const tela = ctx; g.imageSmoothingEnabled = tela.imageSmoothingEnabled; g.imageSmoothingQuality = tela.imageSmoothingQuality; g.fillStyle = '#1c2418'; g.fillRect(0, 0, c.width, c.height); g.setTransform(WT); ctx = g; try { fundoMapa(); } finally { ctx = tela; }
+    TELA_FUNDO = { c, g, v:TELA_FUNDO_NOVA.v, i:TELA_FUNDO_NOVA.i }; TELA_FUNDO_NOVA = null; }
+  if (TELA_FUNDO.g.isContextLost && TELA_FUNDO.g.isContextLost()) { soltaFundo(); return fundoMapa(); }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(TELA_FUNDO.c, 0, 0); ctx.restore(); }
 function drawMundo(sh, camVR) {
   QUADRO_FX++; Poeira.quadro(); corChao();
   const base = WT; if (sh) { const [x0, y0, x1, y1] = camVR, cx = (x0 + x1)/2, cy = (y0 + y1)/2, dx = sh, dy = sh*.6;   // tremor: cresce só o que o deslocamento descobriria na beirada (até 2%), em volta do meio da tela; o toque usa a posição de sempre
     WT = WT.translate(cx + dx, cy + dy).scale(1 + 2*Math.max(Math.abs(dx)/(x1 - x0), Math.abs(dy)/(y1 - y0))).translate(-cx, -cy); }
   ctx.setTransform(WT);
-  fundoMapa();
+  fundoPronto();
   Ambiente.draw(ctx, WT, VR);   // vida no mapa: logo depois do mapa, embaixo de portão, torres e monstros (nunca cobre nada)
   drawCeu(); drawPocas(); drawGate(); drawArqueiros(); drawFumaca();   // portão por cima da poça: a barra de vida do portão não some
   // plataformas vazias: anel suave para mostrar que dá para construir
