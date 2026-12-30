@@ -21,7 +21,8 @@ const hoje = Math.floor((Date.now() - new Date().getTimezoneOffset()*6e4)/864e5)
 const JOGO = /\/jogar(\/|$)/.test(location.pathname) || !!document.getElementById('carga');   // #carga: a tela de carregando do jogo
 
 let fila = [], relogio = 0, total = 0; const t0 = performance.now();
-function manda() { clearTimeout(relogio); relogio = 0; if (!fila.length) return; const L = fila.splice(0, 40), agora = performance.now();
+function manda() { clearTimeout(relogio); relogio = 0; if (!fila.length || le('cerco-medir') === 'nao') { fila = []; return; }   // desligou com a página aberta (privacidade.js): nada mais sai
+  const L = fila.splice(0, 40), agora = performance.now();
   const c = JSON.stringify({ s:S_ID, onde:JOGO ? 'jogo' : 'site', de:DE, ap:AP, nav:NAV, volta:Math.max(0, hoje - p1), teste:TESTE ? 1 : 0, e:L.map(x => ({ n:x.n, a:x.a, v:x.v, d:Math.round(agora - x.t) })) });
   try { if (navigator.sendBeacon && navigator.sendBeacon(URL_E, c)) return; } catch (e) {}
   try { fetch(URL_E, { method:'POST', body:c, keepalive:true }).catch(() => {}); } catch (e) {} }

@@ -12,7 +12,7 @@
   let pintou = 0; const real = t => { if (!window.__parado && ++q % (window.__cada || 1) === 0 && !(window.__igual && t - pintou < 90)) { pintou = t; const L = fila; fila = []; window.__quadros++; for (const [, f] of L) f(t); } raf(real); }; raf(real);
   window.requestAnimationFrame = f => { fila.push([++n, f]); return n; }; window.cancelAnimationFrame = i => { fila = fila.filter(x => x[0] !== i); };
   window.__LEVE = true; const P = {"som":false,"musica":false,"tour":{"saguao":1,"partida":1},"moedas2":true,"melhor":{"onda":14},"ondaMax":14,"partidas":12,"essencia":640,"cristais":12,"loja":{"gelo":1,"mira":1,"alqui":1,"fogo":1,"nivel3":1,"hab_raio":1},"montagemTorres":["mira","fogo","gelo","mago"]}; P.mapa = new URLSearchParams(location.search).get('mapa'); for (const k in P) localStorage.setItem('spellguard-' + k, JSON.stringify(P[k])); })();
-</script><script src="../pvp/online/matematica.js?v=4f8103ce"></script>
+</script><script src="../pvp/online/matematica.js?v=cf6f8f34"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#24301f">
@@ -80,7 +80,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
   addEventListener('DOMContentLoaded', () => { if (window.__FALTOU) { if (window.parent === window) setTimeout(recarrega, Math.min(30000, 2000*2**vez)); } else try { sessionStorage.removeItem(K); } catch (e) {} });
   setTimeout(() => { if (typeof Carga === 'undefined' && !window.__FALTOU) avisa('Internet lenta…'); }, 30000);   /* rede.js ou carga.js pendurados: ainda não há quem mostre o botão */
 })();</script>
-<script>/* medição: entra logo, para contar quem desiste enquanto carrega; vem solta, sem segurar a abertura, e o vigia não liga se um bloqueador a barrar. Até ela chegar, os eventos esperam nesta fila */ { const fila = []; window.medir = (...a) => { if (fila.length < 20) fila.push(a); }; window.medir.fila = fila; const s = document.createElement('script'); s.src = 'medir.js?v=2'; s.async = true; s.fetchPriority = 'low'; document.head.append(s); }</script>
+<script>/* medição: entra logo, para contar quem desiste enquanto carrega; vem solta, sem segurar a abertura, e o vigia não liga se um bloqueador a barrar. Até ela chegar, os eventos esperam nesta fila */ { const fila = []; window.medir = (...a) => { if (fila.length < 20) fila.push(a); }; window.medir.fila = fila; const s = document.createElement('script'); s.src = 'medir.js?v=3'; s.async = true; s.fetchPriority = 'low'; document.head.append(s); }</script>
 <script src="rede.js?v=4"></script>
 <script src="girar.js?v=1"></script>
 <script src="carga.js?v=10"></script>
@@ -626,10 +626,9 @@ function debugToque() { const t = performance.now(); DEBUG.n = t - DEBUG.t < 150
 function zerarConta() { const pre = 'spellguard-' + (Bichos.TESTE ? 'bichos-' : ''), fica = ['som', 'cenario'].map(k => pre + k);
   try { Object.keys(localStorage).filter(k => k.startsWith(pre) && !fica.includes(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('spellguard-saguao'); } catch (e) {}
   location.reload(); }
-// política de privacidade: no site abre em outra aba; no app (Capacitor) abre o navegador do aparelho
-const PRIVACIDADE = 'https://cercoencantado.com.br/jogar/privacidade.html';
-function abrirPrivacidade() { if (window.Capacitor?.isNativePlatform?.()) { location.href = PRIVACIDADE; return; }
-  const w = window.open('privacidade.html', '_blank'); if (w) w.opener = null; else location.href = 'privacidade.html'; }   /* sem 'noopener': com ele o open devolve null mesmo quando abre */
+// política de privacidade: janela dentro do jogo (privacidade.js, que só desce no toque; o texto vem do privacidade.html)
+let PRIVACIDADE_JS = null;
+function abrirPrivacidade() { (PRIVACIDADE_JS ||= REDE.script('privacidade.js?v=1')).then(() => { if (UI.screen === 'ajustes') Privacidade.abrir(); }).catch(() => { PRIVACIDADE_JS = null; SFX.play('nega'); }); }
 function newGame() { UI.largou = SEM_CAPA = SEM_NEVE = false; for (const [im, c] of CALOTA) if (c === SEM_CALOTA) CALOTA.delete(im); lojaSync(); reset(); S.missIni = Object.fromEntries(PROG.missoes().map(x => [x.id, x.n]));   /* quanto cada missão tinha no começo (o placar do fim mostra o que andou) */
   go('game'); if (UI.played) S.banner = { text:'', t:0 }; UI.played = true; }
 // a regra do desafio pode trazer torre que a pessoa não leva (emprestada, só uma): só depois de ela valer dá para saber que folhas a partida pede
@@ -3023,6 +3022,7 @@ function drawScreen() {
   topo(b, emDebug ? 'Debug' : { howto:'Como jogar', ajustes:'Configurações' }[UI.screen] || 'Placar', () => { if (emDebug) DEBUG.aberto = false; else go(UI.screen === 'ajustes' ? AJUSTE.volta : 'menu'); });
   if (DEBUG_MENU && UI.screen === 'ajustes' && !emDebug) addHit(b.x + TB + SP.sm + 150, b.y + TB/2, 300, TB, debugToque);
   panel.draw(R(b.x, b.y + TB + SP.md, b.w, panel.h));   /* mesma caixa nas duas telas: não pula ao trocar */
+  if (UI.screen === 'ajustes' && UI.modal?.tipo === 'privacidade') Privacidade.desenha(b);
 }
 
 // ---- loja: em loja.js ----
@@ -4038,6 +4038,6 @@ window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 <script src="foguetorio.js?v=db91b7b"></script>
 <script src="uirapuru.js?v=47a7fcb"></script>
 <script>(() => { const P = parent !== window && parent.Som; if (!P) return; SFX.play = (n, o) => { try { P.daVila(window, n, o); } catch (e) {} return false; }; for (const ev of ['touchend', 'pointerup', 'click']) addEventListener(ev, P.acorda, true); P.traz(document.querySelector('script[src*="som.js"]').src); })();</script>
-<script src="../pvp/online/mundo.js?v=4f8103ce"></script>
+<script src="../pvp/online/mundo.js?v=cf6f8f34"></script>
 </body>
 </html>

@@ -39,7 +39,7 @@ small{color:light-dark(#655c52,#b3a99c)}
 <li>Há quantos dias foi a sua primeira visita e de onde ela veio.</li>
 </ul>
 <p>Não usamos cookies e não guardamos o seu endereço de internet (IP). Os números ficam na Cloudflare, empresa que guarda esses dados para nós, e são apagados depois de cerca de 12 meses. Os apps não enviam nada disso.</p>
-<p>Não quer ser contado? <a href="?medir=nao">Desligue a contagem neste navegador</a>. Também respeitamos o pedido de "não rastrear" do navegador.</p>
+<p>Não quer ser contado? <a href="?medir=nao" data-pronto="Pronto: a contagem está desligada neste navegador.">Desligue a contagem neste navegador</a>. Também respeitamos o pedido de "não rastrear" do navegador.</p>
 
 <h2>Partida online (no site)</h2>
 <p>Na partida online, o servidor recebe o código da sala, o modo, os monstros ou torres escolhidos, as jogadas e as frases prontas, para os dois aparelhos verem a mesma partida. Não pedimos nome nem conta. O nosso servidor apaga a sala até 2 minutos depois da última partida, ou em 20 minutos se ninguém entrar. O endereço de internet serve só para ligar os aparelhos e barrar abuso, e nós não o gravamos. O servidor fica na Cloudflare.</p>
@@ -63,6 +63,6 @@ small{color:light-dark(#655c52,#b3a99c)}
 <h2>Contato</h2>
 <p>Dúvidas sobre privacidade: <a href="mailto:contato@cercoencantado.com.br">contato@cercoencantado.com.br</a></p>
 </main>
-<script>try { if (/[?&]medir=nao/.test(location.search)) { localStorage.setItem('cerco-medir', 'nao'); const a = document.querySelector('a[href="?medir=nao"]'); a.parentNode.textContent = 'Pronto: a contagem está desligada neste navegador.'; } } catch (e) {}</script>
+<script>try { if (/[?&]medir=nao/.test(location.search)) { localStorage.setItem('cerco-medir', 'nao'); const a = document.querySelector('a[href="?medir=nao"]'); a.parentNode.textContent = a.dataset.pronto; } } catch (e) {}</script>
 </body>
 </html>
