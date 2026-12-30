@@ -39,7 +39,7 @@ const ENT = +Q.get('entalhe') || 0, U = { u:1, W:568, H:320 }, metadeW = m => m 
 const mapas = el('<div id="mapas"></div>', document.body);
 class Arena { static todas = [];
   constructor(mapa, semente = 7, metade = 0) { Object.assign(this, { semente, metade, x:0, y:0, z:1, vivos:new Map(), metros:0, troco:0 }); Arena.todas.push(this); this.caixa = el('<div class="arena"></div>', mapas);
-    this.f = el(`<iframe src="jogo.html?v=6fad10e5&mapa=${mapa}" title="partida"></iframe>`, this.caixa); this.mede(); addEventListener('resize', () => this.mede()); }
+    this.f = el(`<iframe src="jogo.html?v=253b3cbe&mapa=${mapa}" title="partida"></iframe>`, this.caixa); this.mede(); addEventListener('resize', () => this.mede()); }
   mede() { this.w = metadeW(this.metade); this.f.style.width = this.w + 'px'; this.f.style.height = innerHeight + 'px'; }
   get J() { return this.f.contentWindow; } ev(s) { return this.J.__T.ev(s); } get S() { return this.J.__T.S(); }
   async pronta() { while (!this.J?.__READY || !this.J.__T) await new Promise(r => setTimeout(r, 100));
@@ -121,8 +121,8 @@ const palco = el('<div id="palco"></div>', document.body); const SIM = 'Versão 
 function ajusta() { U.u = Math.max(1, Math.min(innerWidth/660, innerHeight/340)); U.W = innerWidth/U.u; U.H = innerHeight/U.u; palco.style.cssText = `width:${U.W}px;height:${U.H}px;transform:scale(${U.u})`; } addEventListener('resize', ajusta); ajusta();
 // etiqueta do quadro, sempre da largura dele
 // o nome nunca sai cortado: primeiro a letra diminui; se ainda não couber, "Vila da Caipora" vira "Caipora" (o nome inteiro está no frente a frente)
-const etiqueta = (jt, [x, y, w]) => { const n = jt.firstElementChild, cabe = () => n.scrollWidth <= n.clientWidth; if (n.textContent !== jt.curto) jt.nome = n.textContent; n.textContent = jt.nome; jt.lastElementChild.previousElementSibling.style.display = ''; jt.classList.toggle('p', w/U.u < 122); Object.assign(jt.style, { left:x/U.u - 2 + 'px', top:y/U.u - 26 + 'px', width:w/U.u + 4 + 'px' });
-  if (!cabe()) jt.classList.add('p'); if (!cabe()) n.textContent = jt.curto = jt.nome.replace(/^Vila d[aeo]s? /, ''); jt.lastElementChild.previousElementSibling.style.display = cabe() ? '' : 'none'; };   /* no quadro mais estreito sai o coração, não o nome */
+const etiqueta = (jt, [x, y, w]) => { const n = jt.firstElementChild, icone = $('img', jt), coracao = v => { if (icone) icone.style.display = v; } /* a Corrida não tem */, cabe = () => n.scrollWidth <= n.clientWidth; if (n.textContent !== jt.curto) jt.nome = n.textContent; n.textContent = jt.nome; coracao(''); jt.classList.toggle('p', w/U.u < 122); Object.assign(jt.style, { left:x/U.u - 2 + 'px', top:y/U.u - 26 + 'px', width:w/U.u + 4 + 'px' });
+  if (!cabe()) jt.classList.add('p'); if (!cabe()) n.textContent = jt.curto = jt.nome.replace(/^Vila d[aeo]s? /, ''); coracao(cabe() ? '' : 'none'); };   /* no quadro mais estreito sai o coração, não o nome */
 const retangulo = e => { const b = e.getBoundingClientRect(); return [b.left - 6, b.top - 6, b.width + 12, b.height + 12]; };
 function tela(nome, html, cl = '') { return el(`<section class="tela ${cl}" data-t="${nome}">${html}</section>`, palco); }
 // a tela velha fica embaixo até a nova cobrir; se a nova é a partida, a velha se apaga por cima dela. Assim nunca há buraco nem um botão sobre o outro
