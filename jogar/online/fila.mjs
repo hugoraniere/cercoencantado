@@ -1,6 +1,6 @@
 // Jogar com quem estiver procurando: um toque, sem código. A fila é do servidor (worker/porta.mjs); a ligação fica aberta e ele só fala quando alguém chega.
-import { VERSAO } from './regras/comum.mjs?v=a337c5bf'; import { JOGO } from './endereco.js?v=a337c5bf'; import { Rede } from './rede.mjs?v=a337c5bf'; import { conta } from './eventos.mjs?v=a337c5bf'; import { RedeRobo, ROBO_ELE } from './robo.mjs?v=a337c5bf';
-import { QUEM, ENTRA, ERROS, esperaBase, servidor, limpo, recomeca } from './tela.mjs?v=a337c5bf';
+import { VERSAO } from './regras/comum.mjs?v=15d2beec'; import { JOGO } from './endereco.js?v=15d2beec'; import { Rede } from './rede.mjs?v=15d2beec'; import { conta } from './eventos.mjs?v=15d2beec'; import { RedeRobo, ROBO_ELE } from './robo.mjs?v=15d2beec';
+import { QUEM, ENTRA, ERROS, esperaBase, servidor, limpo, recomeca } from './tela.mjs?v=15d2beec';
 const SOZINHO = 15, DESISTE = 300, CHAMADO = 15, PULSO = 5000, CALADO = 13000;   // s até oferecer o Robô e o amigo; s até parar de procurar; s que o convite fica na tela; ms entre sinais de vida; ms sem resposta até religar
 const relogio = s => `${Math.floor(s/60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -8,7 +8,7 @@ class Fila {
   constructor(modo, avisa) { Object.assign(this, { modo, avisa, ws:null, robo:false, morta:false, falhas:0, ouvi:0, tenta:0 }); this.olha = () => { if (document.hidden) this.solta(); else if (!this.ws) this.liga(); }; document.addEventListener('visibilitychange', this.olha);
     this.pulso = setInterval(() => { if (this.ws?.readyState !== 1) return; if (performance.now() - this.ouvi > CALADO) { this.solta(); this.liga(); } else this.ws.send('ping'); }, PULSO); this.liga(); }
   liga() { if (this.morta || document.hidden) return; clearTimeout(this.tenta); this.ouvi = performance.now(); const ws = this.ws = new WebSocket(`${servidor}/fila/${this.modo}`);
-    ws.onopen = () => { ws.send(JSON.stringify({ o:'procura', v:VERSAO, jogo:JOGO })); if (this.robo) this.manda({ o:'robo' }); };
+    ws.onopen = () => { ws.send(JSON.stringify({ o:'procura', v:VERSAO, jogo:window.__jogoN || JOGO })); if (this.robo) this.manda({ o:'robo' }); };
     ws.onmessage = e => { if (ws !== this.ws) return; this.ouvi = performance.now(); if (e.data === 'pong') return; const m = JSON.parse(e.data); if (m.o === 'fila') { this.falhas = 0; return; } if (m.o === 'par' || m.o === 'erro') this.fecha(); this.avisa(m); };
     ws.onclose = () => { if (ws !== this.ws || this.morta) return; this.ws = null; if (++this.falhas > 4) { this.fecha(); return this.avisa({ o:'erro', por:'fora-do-ar' }); } this.tenta = setTimeout(() => this.liga(), 500*2**this.falhas); }; }
   manda(m) { this.robo = m.o === 'robo'; if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); }

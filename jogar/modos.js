@@ -16,6 +16,7 @@ const MODO_ARTE = {
   online_horda:   { foco:[.50, .42, 1],    rosto:[.50, .42, 300], c:'44,86,26' },   // as do Online só descem na tela de modos (capa, em online.js)
   online_cerco:   { foco:[.50, .45, 1],    rosto:[.50, .45, 300], c:'146,68,18' },
   online_corrida: { foco:[.45, .45, 1],    rosto:[.50, .45, 300], c:'8,88,104' },
+  online_dupla:   { foco:[.42, .45, 1],    rosto:[.50, .40, 300], c:'52,92,40' },
   torneio:        { foco:[.50, .40, 1],    rosto:[.70, .30, 400], c:'52,28,70' } };
 const MODO_FUNDOS = ['pantano', 'campanha', 'cerco', 'muralha', 'sala'];   // fundos do saguão que só carregam quando o modo pede (o do pátio já vem na abertura)
 const DESAFIO_ARTE = { descanso:'pressa', contado:'pobre', pacto:'pobre', neblina:'noite' };   // desafio sem arte própria usa a de um parecido; os outros, a da magia

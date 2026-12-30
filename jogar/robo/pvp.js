@@ -33,7 +33,7 @@ const mapas = el('<div id="mapas"></div>', document.body);
 const PRAZO_TELA = 1200, primeira = new Promise(ok => { addEventListener('load', ok); setTimeout(ok, PRAZO_TELA); });
 class Arena { static todas = [];
   constructor(mapa, semente = 7, metade = 0) { Object.assign(this, { semente, metade, x:0, y:0, z:1, vivos:new Map(), metros:0, troco:0, porTipo:{} }); Arena.todas.push(this); this.caixa = el('<div class="arena"></div>', mapas);
-    this.f = el('<iframe title="partida"></iframe>', this.caixa); primeira.then(() => { this.f.src = `jogo.html?v=611ed50a&mapa=${mapa}`; }); this.mede(); addEventListener('resize', () => this.mede()); }
+    this.f = el('<iframe title="partida"></iframe>', this.caixa); primeira.then(() => { this.f.src = `jogo.html?v=ed52c619&mapa=${mapa}`; }); this.mede(); addEventListener('resize', () => this.mede()); }
   mede() { this.w = metadeW(this.metade); this.f.style.width = this.w + 'px'; this.f.style.height = innerHeight + 'px'; }
   get J() { return this.f.contentWindow; } // roda um trecho dentro do jogo. Cada trecho vira uma função uma vez só, num <script> do próprio quadro: assim não precisa de eval, que algumas páginas proíbem
   ev(s) { const J = this.J, F = J.__F ||= new Map(); let f = F.get(s); if (!f) { const e = J.document.createElement('script'); e.textContent = s.endsWith('; 0') || s.endsWith('; 0;') ? `window.__f = () => { ${s}; }` : `window.__f = () => (${s})`; J.document.head.append(e); e.remove(); f = J.__f; F.set(s, f); } return f(); } get S() { return this.J.__T.S(); }
@@ -110,6 +110,14 @@ const etiqueta = (jt, [x, y, w]) => { const n = jt.firstElementChild, icone = $(
 const retangulo = e => { const b = e.getBoundingClientRect(); return [b.left - 6, b.top - 6, b.width + 12, b.height + 12]; };
 function tela(nome, html, cl = '') { return el(`<section class="tela ${cl}" data-t="${nome}">${html}</section>`, palco); }
 // a tela velha fica embaixo até a nova cobrir; se a nova é a partida, a velha se apaga por cima dela. Assim nunca há buraco nem um botão sobre o outro
+// medição da partida contra o robô: a página de fora é o jogo (online.js repassa). dados() = o que a pessoa fez. Devolve quem fecha; sair no meio conta como 'saiu' (data-volta)
+const avisaJogo = (a, v, n) => { (window.__resumos ??= []).push(a); if (parent !== window) parent.postMessage({ duelo:'ev', n, a, v }, location.origin); };
+function medePartida(modo, dados) { const ini = Rel.agora(), id = Math.random().toString(36).slice(2, 8), seg = () => Math.round((Rel.agora() - ini)/100)/10;
+  avisaJogo(`comecou ${modo} robo`); let vivo = true;
+  const fecha = (r, por) => { if (!vivo) return; vivo = false; window.__saiu = null; const s = seg(); if (por) avisaJogo(`fim ${modo} robo ${r === 'venceu' ? 'ganhou' : r} ${por}`, s); avisaJogo(JSON.stringify({ id, m:modo, c:'robo', r, ...dados() }), s, 'resumo'); };
+  window.__saiu = () => fecha('saiu'); return fecha; }
+// as torres do lado da pessoa numa vila, sem contar as que já vieram prontas (antes)
+const contaTorres = (a, antes = []) => { const T = {}, U = {}; a.S.towers.forEach((t, i) => { if (!t || a.ARMA[i]) return; const v = antes.find(x => x[0] === i && x[1] === t.type); if (!v) T[t.type] = (T[t.type] || 0) + 1; const n = (t.lvl || 0) - (v?.[2] || 0); if (n > 0) U[t.type] = (U[t.type] || 0) + n; }); return { T, U }; };
 function mostra(t, fica = .25) { const c = t.classList.contains('jogo') ? 'some' : 'sai'; for (const x of palco.querySelectorAll('.tela.on')) if (x !== t) { x.classList.replace('on', c); espera(fica).then(() => x.classList.remove(c)); } t.classList.remove('sai', 'some'); t.classList.add('on'); if (parent !== window) parent.postMessage({ duelo:'pronto' }, location.origin);   /* já há o que ver: a tela de espera do jogo sai */ const sm = $('.sim'), era = palco.dataset.jogo; palco.dataset.jogo = c; if (c === 'some' || era === 'some') { sm.style.visibility = 'hidden'; espera(.3).then(() => { sm.style.visibility = ''; }); } sm.innerHTML = t.dataset.sim || SIM; $('.sim').classList.toggle('dir', !!t.dataset.dir); }
 const FUNDO = `<div class="fundo esc" style="background-image:url(${A}titulo.webp)"></div>`, regras = L => `<div class="painel regras">${L.map(([i, s]) => `<div><img src="${A}${i}" alt=""><span>${s}</span></div>`).join('')}</div>`;
 const topo = (t, sub = '', dir = '') => `<div class="topo"><button class="volta" data-volta aria-label="Voltar"><img src="${A}ui/ui_voltar.webp" alt=""></button><h1>${t}</h1><p class="sub">${sub}</p>${dir}</div>`;
@@ -159,7 +167,7 @@ function resultado({ titulo, a, b, linhas, premio, bts, so, dica = ['ui/ui_trofe
 const comecou = async () => { await espera(.4); window.__PRONTO = true; };
 const fimDoVideo = () => { window.__FIM = true; };
 // volta ao saguão recarregando: protótipo sempre começa limpo
-document.addEventListener('click', e => { if (e.target.closest('[data-volta],[data-sai]')) { if (parent !== window) { parent.postMessage('pvp-modos', '*'); parent.postMessage({ duelo:'sair' }, location.origin); } else location.href = '../'; } else if (e.target.closest('[data-inicio]')) location.reload(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-volta],[data-sai]')) { window.__saiu?.(); if (parent !== window) { parent.postMessage('pvp-modos', '*'); parent.postMessage({ duelo:'sair' }, location.origin); } else location.href = '../'; } else if (e.target.closest('[data-inicio]')) location.reload(); });
 const TELA_CARGA = () => tela('carga', `${FUNDO}<div style="position:absolute;left:0;right:0;top:42%;text-align:center" class="li"><div style="font-size:22px;margin-bottom:16px">Carregando</div><span class="pontos"><i></i><i></i><i></i></span></div><div class="canto">${sair}</div>`);   // com saída: se a internet cair aqui, a vila insiste sozinha, mas a pessoa pode ir embora
 const carregando = async (...as) => { mostra(TELA_CARGA()); await Promise.all(as.map(a => a.pronta())); await document.fonts.ready; };
 // as vilas baixam por trás das escolhas. traz(nomes): já pede a arte do que foi escolhido (monstros; na Corrida, também as torres). espera(nomes): antes da partida; só mostra Carregando se ainda faltar

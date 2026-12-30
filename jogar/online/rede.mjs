@@ -1,5 +1,5 @@
 // O lado do aparelho: fala com o servidor e anda a partida só com os turnos que chegaram. Os dois aparelhos fazem as mesmas contas na mesma ordem.
-import { PASSOS, TURNO, VERSAO } from './regras/comum.mjs?v=a337c5bf'; import { JOGO } from './endereco.js?v=a337c5bf';
+import { PASSOS, TURNO, VERSAO } from './regras/comum.mjs?v=15d2beec'; import { JOGO } from './endereco.js?v=15d2beec';
 const PROVA = 10, CALADO = 2000, CALADO_FILA = 5000, CALADO_SALA = 12000;   // turnos entre provas; ms sem ouvir nada até religar, na partida e na procura
 const FOLGA_MAX = 8, CORRE = 15, dorme = ms => new Promise(r => setTimeout(r, ms));   // turnos: maior folga; atraso em que o jogo corre para alcançar
 // o lugar na sala, enquanto esta aba viver: o celular pode descartar a página quando a pessoa vai mandar o link
@@ -35,7 +35,7 @@ export class Rede {
     const ws = this.ws = new WebSocket(this.servidor ? `${this.servidor}/${this.codigo ? 'entrar/' + this.codigo : 'criar/' + this.pedido.modo}` : `${location.origin.replace('http', 'ws')}/sala?quem=${this.quem}`); ws.onopen = () => { this.ouvi = performance.now(); ok(); };
     ws.onmessage = e => { if (ws === this.ws) { if (e.data === 'pong') this.ouvi = performance.now(); else this.recebe(JSON.parse(e.data)); } }; ws.onclose = e => { erro(new Error('caiu')); if (ws !== this.ws) return; if (e.reason === 'outra') this.recebe({ o:'erro', por:'outra' }); else if (!this.acabou) { this.quedas.push([this.feito, 'fechou ' + e.code]); this.religa(); } else if (!this.morto) this.recebe({ o:'fechou' }); }; }); }
   procura(modo, nome, horda) {
-    this.modo = modo; this.pedido = { o:'entra', v:VERSAO, modo, ...(this.servidor ? { jogo:JOGO } : { nome }), horda, n:sorteio() }; this.liga().then(() => this.apresenta(), () => {}); }
+    this.modo = modo; this.pedido = { o:'entra', v:VERSAO, modo, ...(this.servidor ? { jogo:window.__jogoN || JOGO } : { nome }), horda, n:sorteio() }; this.liga().then(() => this.apresenta(), () => {}); }
   // quem sou eu? O dono de um lugar mostra a chave; quem chega pede para entrar. novo: esta página ainda não tem a partida
   apresenta() { this.manda(this.chave ? { o:'volta', chave:this.chave, t:this.chegou, ...(this.semente == null ? { novo:true } : {}) } : this.pedido); }
   denovo(horda) { this.manda({ o:'denovo', horda, n:sorteio() }); }

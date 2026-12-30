@@ -15,7 +15,7 @@
   addEventListener('error', e => { const s = e.target; if (s.tagName === 'SCRIPT' && s.src.startsWith(location.origin) && !/\/medir\.js/.test(s.src) && document.readyState === 'loading') window.__FALTOU = true; }, true);
   addEventListener('DOMContentLoaded', () => { if (!window.__FALTOU) return; const vez = +window.name || 0; window.name = vez + 1; setTimeout(() => location.replace(location.href), vez && 1000*2**Math.min(vez - 1, 4)); });   /* replace, e não reload: o reload pergunta de novo por todos os arquivos que já vieram */
   window.__LEVE = true; const P = {"som":false,"musica":false,"tour":{"saguao":1,"partida":1},"moedas2":true,"melhor":{"onda":14},"ondaMax":14,"partidas":12,"essencia":640,"cristais":12,"loja":{"gelo":1,"mira":1,"alqui":1,"fogo":1,"nivel3":1,"hab_raio":1},"montagemTorres":["mira","fogo","gelo","mago"]}; P.mapa = new URLSearchParams(location.search).get('mapa'); for (const k in P) localStorage.setItem('spellguard-' + k, JSON.stringify(P[k])); })();
-</script><script src="online/matematica.js?v=a337c5bf"></script>
+</script><script src="online/matematica.js?v=15d2beec"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#24301f">
@@ -83,7 +83,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
   addEventListener('DOMContentLoaded', () => { if (window.__FALTOU) { if (window.parent === window) setTimeout(recarrega, Math.min(30000, 2000*2**vez)); } else try { sessionStorage.removeItem(K); } catch (e) {} });
   setTimeout(() => { if (typeof Carga === 'undefined' && !window.__FALTOU) avisa('Internet lenta…'); }, 30000);   /* rede.js ou carga.js pendurados: ainda não há quem mostre o botão */
 })();</script>
-<script>/* medição: entra logo, para contar quem desiste enquanto carrega; vem solta, sem segurar a abertura, e o vigia não liga se um bloqueador a barrar. Até ela chegar, os eventos esperam nesta fila */ { const fila = []; window.medir = (...a) => { if (fila.length < 20) fila.push(a); }; window.medir.fila = fila; const s = document.createElement('script'); s.src = 'medir.js?v=3'; s.async = true; s.fetchPriority = 'low'; document.head.append(s); }</script>
+<script>/* medição: entra logo, para contar quem desiste enquanto carrega; vem solta, sem segurar a abertura, e o vigia não liga se um bloqueador a barrar. Até ela chegar, os eventos esperam nesta fila */ { const fila = []; window.medir = (...a) => { if (fila.length < 20) fila.push(a); }; window.medir.fila = fila; const s = document.createElement('script'); s.src = 'medir.js?v=4'; s.async = true; s.fetchPriority = 'low'; document.head.append(s); }</script>
 <script src="rede.js?v=4"></script>
 <script src="girar.js?v=1"></script>
 <script src="online.js?v=13"></script>
@@ -4020,7 +4020,7 @@ function bestFicha(a, e, b, medir) { const tem = bestTem(e.id), pad = SP.lg, TX 
 function bestCaminhos(e) { if (!e.tipo || !RUNA[e.tipo]) return []; const R4 = RUNA[e.tipo], c = CAMINHO[e.tipo];
   return [...(c ? [`Nível 2: ${c.map(t => TT[t].nome).join(' ou ')}`] : []), `Nível 4: ${R4.A.nome} ou ${R4.B.nome}`]; }
 
-Bichos.registra({ KIND, TIER, GATE, GATE_AT, NOMES, PLURAL, ELEM, INTRO:BEST_INTRO, FICHAS:BEST_MONSTROS, ARMOR, MAPA, jogo:{ TOTAL, STOP, PULO, ESC_RECUO, at, hurt, velK, PASSO, SFX, golpe:GATE.golpe, tapa:(x, y, r) => habBtns().some(b => Math.hypot(b.x - x, b.y - y) < b.r + r) } });
+Bichos.registra({ KIND, TIER, GATE, GATE_AT, NOMES, PLURAL, ELEM, INTRO:BEST_INTRO, FICHAS:BEST_MONSTROS, ARMOR, MAPA, jogo:{ TOTAL, STOP, PULO, ESC_RECUO, at:d => at(d), hurt, velK, PASSO, SFX, golpe:GATE.golpe, tapa:(x, y, r) => habBtns().some(b => Math.hypot(b.x - x, b.y - y) < b.r + r) } });
 Desafio.abre(); try { if (sessionStorage.getItem('spellguard-jogar')) { sessionStorage.removeItem('spellguard-jogar'); if (UI.screen === 'menu') Carga.quando(newGame); } } catch (e) {}   // "Jogar de novo" depois da troca do mapa (modos.js)
 window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < n && UI.screen === 'game' && !S.end; i++) update(dt); }, K: { SPOTS, FECHADA, ARMA_SPOT, OBRA, TORRE_HP, PATH, limparCusto, consertoCusto, rangeOf, LVL, TIPOS }, ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused && !(S.banner && S.banner.hold)) { update(dt); ambiente(dt); } } somTela(); draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, GATE, PREMIO, ELEM, RUNA, RUNA_CUSTO, LVL, NIVEL5, ECON, custoTorre, custoSobe, consertoCusto, waveCounts: i => waveList(i).reduce((n, x) => (n[x.kind] = (n[x.kind] || 0) + 1, n), {}), menuBtns, portaoBtn, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
   hab: { usar: (k, x, y) => lancar(k, x, y), ouro: k => habOuro(k), pronta: k => habPronta(k), tocar: k => tocarHab(k), btns: () => habBtns(), HAB,
@@ -4035,6 +4035,6 @@ window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 <script src="foguetorio.js?v=db91b7b"></script>
 <script src="uirapuru.js?v=47a7fcb"></script>
 <script>(() => { const P = parent !== window && parent.Som; if (!P) return; SFX.play = (n, o) => { try { P.daVila(window, n, o); } catch (e) {} return false; }; for (const ev of ['touchend', 'pointerup', 'click']) addEventListener(ev, P.acorda, true); P.traz(document.querySelector('script[src*="som.js"]').src); })();</script>
-<script src="online/mundo.js?v=a337c5bf"></script>
+<script src="online/mundo.js?v=15d2beec"></script>
 </body>
 </html>

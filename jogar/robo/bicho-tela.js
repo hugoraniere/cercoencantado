@@ -24,7 +24,7 @@ const mapas = el('<div id="mapas"></div>', document.body);
 // a vila só começa a baixar depois das imagens da primeira tela, para a escolha aparecer logo (ou depois deste prazo, em ms)
 const PRAZO_TELA = 1200, primeira = new Promise(ok => { addEventListener('load', ok); setTimeout(ok, PRAZO_TELA); });
 class Arena { static todas = [];
-  constructor() { Arena.todas.push(this); this.caixa = el('<div class="arena"></div>', mapas); this.f = el('<iframe title="partida" tabindex="-1"></iframe>', this.caixa); primeira.then(() => { this.f.src = 'jogo-bicho.html?v=5ea6109c&mapa=campo'; }); const m = () => { this.f.style.width = innerWidth + 'px'; this.f.style.height = innerHeight + 'px'; }; m(); addEventListener('resize', m); }
+  constructor() { Arena.todas.push(this); this.caixa = el('<div class="arena"></div>', mapas); this.f = el('<iframe title="partida" tabindex="-1"></iframe>', this.caixa); primeira.then(() => { this.f.src = 'jogo-bicho.html?v=5a13a2f6&mapa=campo'; }); const m = () => { this.f.style.width = innerWidth + 'px'; this.f.style.height = innerHeight + 'px'; }; m(); addEventListener('resize', m); }
   get J() { return this.f.contentWindow; } ev(s) { const J = this.J, F = J.__F ||= new Map(); let f = F.get(s); if (!f) { const e = J.document.createElement('script'); e.textContent = s.endsWith('; 0') ? `window.__f = () => { ${s}; }` : `window.__f = () => (${s})`; J.document.head.append(e); e.remove(); f = J.__f; F.set(s, f); } return f(); }   /* sem eval: a página publicada proíbe */ get S() { return this.J.__T.S(); }
   async pronta() { while (!this.J?.__READY || !this.J.__T) await new Promise(r => setTimeout(r, 100));
     this.J.document.getElementById('carga')?.remove(); if (ENT) { const q = this.J.document.getElementById('safe'); if (q) { q.style.left = q.style.right = ENT + 'px'; this.J.dispatchEvent(new this.J.Event('resize')); } }
@@ -67,11 +67,17 @@ const escreve = (r, s, v) => { const e = $(s, r); v = String(v); if (e && e.text
 function resultado({ titulo, a, b, linhas, premio, bts }) { const g = (x, l) => x === l ? ' class="g"' : '';
   return tela('fim', `${FUNDO}<h2>${titulo}</h2><div class="placar painel"><div class="c meu"><img src="${cara(a)}" alt=""><span>${a.n}</span></div><table class="${linhas.length > 2 ? 'r4' : ''}">${linhas.map(([m, x, y, q]) => `<tr><td${g(q, 0)}>${x}</td><td class="m">${m}</td><td${g(q, 1)}>${y}</td></tr>`).join('')}</table><div class="c rival"><img src="${cara(b)}" alt="" style="transform:scaleX(-1)"><span>${b.n}</span></div></div>
   <div class="pe"><div class="painel"><img src="${A}ui/ui_trofeu.webp" alt=""><span>${premio}</span></div>${bts.map(([n, c]) => `<button class="bt ${c}" data-inicio><span>${n}</span></button>`).join('')}</div>`, 'menu fim'); }
+// medição da partida contra o robô: a página de fora é o jogo (online.js repassa). dados() = o que a pessoa fez. Devolve quem fecha; sair no meio conta como 'saiu' (data-volta)
+const avisaJogo = (a, v, n) => { (window.__resumos ??= []).push(a); if (parent !== window) parent.postMessage({ duelo:'ev', n, a, v }, location.origin); };
+function medePartida(modo, dados) { const ini = Rel.agora(), id = Math.random().toString(36).slice(2, 8), seg = () => Math.round((Rel.agora() - ini)/100)/10;
+  avisaJogo(`comecou ${modo} robo`); let vivo = true;
+  const fecha = (r, por) => { if (!vivo) return; vivo = false; window.__saiu = null; const s = seg(); if (por) avisaJogo(`fim ${modo} robo ${r === 'venceu' ? 'ganhou' : r} ${por}`, s); avisaJogo(JSON.stringify({ id, m:modo, c:'robo', r, ...dados() }), s, 'resumo'); };
+  window.__saiu = () => fecha('saiu'); return fecha; }
 // o vídeo só começa com o saguão já inteiro na tela
 const comecou = async () => { await espera(.4); window.__PRONTO = true; };
 const fimDoVideo = () => { window.__FIM = true; };
 // volta ao saguão recarregando: protótipo sempre começa limpo
-document.addEventListener('click', e => { if (e.target.closest('[data-volta]')) { if (parent !== window) { parent.postMessage('pvp-modos', '*'); parent.postMessage({ duelo:'sair' }, location.origin); } else location.reload(); } else if (e.target.closest('[data-inicio]')) location.reload(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-volta]')) { window.__saiu?.(); if (parent !== window) { parent.postMessage('pvp-modos', '*'); parent.postMessage({ duelo:'sair' }, location.origin); } else location.reload(); } else if (e.target.closest('[data-inicio]')) location.reload(); });
 // o som da partida mora no quadro da vila; o navegador só o libera durante um toque da pessoa, e o toque é aqui fora
 const som = f => { for (const a of Arena.todas) { const s = a.J?.SFX; if (s) f(s); } }; for (const ev of ['pointerup', 'touchend', 'click']) document.addEventListener(ev, e => { som(s => s.unlock()); if (ev === 'click' && e.target.closest('button')) som(s => s.play('toque')); }, true);
 const TELA_CARGA = () => tela('carga', `${FUNDO}<div style="position:absolute;left:0;right:0;top:42%;text-align:center" class="li"><div style="font-size:22px;margin-bottom:16px">Carregando</div><span class="pontos"><i></i><i></i><i></i></span></div><div class="canto">${sair}</div>`);

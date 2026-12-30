@@ -1,5 +1,5 @@
 // Partida contra o Robô, inteira neste aparelho: a mesma Sala do servidor, com o Robô no outro lado. Não gasta servidor. Ele aparece sempre como "Robô".
-import { Rede } from './rede.mjs?v=a337c5bf'; import { Sala } from './regras/sala.mjs?v=a337c5bf'; import { MODOS, PRECO, TORRES } from './regras/comum.mjs?v=a337c5bf';
+import { Rede } from './rede.mjs?v=15d2beec'; import { Sala } from './regras/sala.mjs?v=15d2beec'; import { MODOS, PRECO, TORRES } from './regras/comum.mjs?v=15d2beec';
 export const ROBO_ELE = { n:'Robô', cara:'ui/ui_engrenagem.webp' };
 const HORDAS = [['mapinguari', 'capelobo', 'caipora'], ['corposeco', 'sapo', 'ipupiara'], ['lobisomem', 'calango', 'saci']];   // na Horda, os bichos de um chefão
 const um = L => L[Math.floor(Math.random()*L.length)], sorteio = () => Math.floor(Math.random()*4294967295);
@@ -19,7 +19,7 @@ export class RedeRobo extends Rede {
     this.pensa = 1.6 + Math.random()*1.8; const j = this.escolhe(this.jogo); if (j) { this.sala.recebe(1, { o:'j', q:++this.qr, j }, this.t); this.entrega(); } }
   // joga simples: defende quando apertam, ataca quando sobra
   // na Horda quem pensa é a própria partida (Duas.robo, em frentes/pvp-monstros/rede.js)
-  escolhe(J) { const v = J.vilas[1], ouro = v.ouro(), T = v.S().towers, minhas = v.torres(), vazias = T.map((t, i) => t ? -1 : i).filter(i => i >= 0), cabe = g => this.horda.filter(k => PRECO[k][0] <= g);
+  escolhe(J) { if (J.doRobo) return J.doRobo(); const v = J.vilas[1], ouro = v.ouro(), T = v.S().towers, minhas = v.torres(), vazias = T.map((t, i) => t ? -1 : i).filter(i => i >= 0), cabe = g => this.horda.filter(k => PRECO[k][0] <= g);
     const torre = () => { const boas = minhas.filter(t => t[2] < 2 && !t[3]); if (minhas.length > 5 && boas.length && Math.random() < .5) return ['s', um(boas)[0]]; return ouro >= 100 && vazias.length ? ['t', um(vazias), um(this.modo === 'corrida' ? this.horda : TORRES)] : null; }, ataca = g => { const L = cabe(g); return L.length ? ['m', um(L)] : null; };
     if (this.modo === 'cerco') { const F = J.fase; if (F.f === 'escolhe') return J.escolha[1] ? null : ['e', um(['defesa', 'horda'])]; if (F.f === 'monta' || F.f === 'lado' && F.q === 0) return torre(); return F.f === 'lado' ? ataca(J.bolsa[1]) : null; }
     if (this.modo === 'corrida') return torre();

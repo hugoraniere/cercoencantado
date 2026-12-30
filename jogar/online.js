@@ -6,11 +6,13 @@
 const Online = (() => {
 const TEM = !window.Capacitor && window.parent === window && /(^|\.)cercoencantado\.com\.br$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || /[?&]online=1/.test(location.search);   // só no site: o app das lojas e o artifact não têm a página da partida. ?online=1: testes de tela
 // amigo: já dá para jogar por sala (o endereço leva modo=); agora: já existe a busca de adversário na hora; robo: a página do modo contra o robô, em robo/ (montada na publicação por frentes/pvp/ferramentas/pacote-robo.mjs). Ligar um modo novo é trocar o false aqui
-const MODOS = TEM ? { online_horda:{ nome:'Horda', icone:'espadas', pe:'44,86,26', sub:'Seus monstros contra os do rival. Derrube o castelo!', arte:'online_horda', amigo:true, agora:true, robo:'bicho.html' }, online_cerco:{ nome:'Cerco', icone:'ic_escudo', pe:'146,68,18', sub:'Um ataca, o outro defende. Depois vocês trocam.', arte:'online_cerco', amigo:true, agora:true, robo:'cerco.html' }, online_corrida:{ nome:'Corrida', icone:'ui_relogio', pe:'8,88,104', sub:'As mesmas ondas para os dois. Quem durar mais vence.', arte:'online_corrida', amigo:false, agora:false, robo:'corrida.html' } } : {};
+const MODOS = TEM ? { online_horda:{ nome:'Horda', icone:'espadas', pe:'44,86,26', sub:'Bando contra bando. Derrube o castelo!', arte:'online_horda', amigo:true, agora:true, robo:'bicho.html' }, online_cerco:{ nome:'Cerco', icone:'ic_escudo', pe:'146,68,18', sub:'Um ataca. O outro defende.', arte:'online_cerco', amigo:true, agora:true, robo:'cerco.html' }, online_corrida:{ nome:'Corrida', icone:'ui_relogio', pe:'8,88,104', sub:'Ondas iguais. Dure mais.', arte:'online_corrida', amigo:false, agora:false, robo:'corrida.html' } } : {};
+// a Sobrevivência em dupla: os dois juntos contra os monstros (frentes/pvp-rede/dupla.mjs)
+if (TEM) MODOS.online_dupla = { nome:'Dupla', icone:'ic_escudo', pe:'52,92,40', sub:'Vocês dois juntos. Um só portão.', arte:'online_dupla', amigo:true, agora:true, robo:'?acao=robo&modo=dupla' };
 const AMIGO = 'online/', ROBO = 'robo/', SALA = 'cerco-sala', DEMORA = 12000;   // DEMORA: ms até oferecer o voltar enquanto a partida carrega
 const Q = new URLSearchParams(location.search), LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), codigo = TEM ? (Q.get('sala') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) : ''; let aberta = false;
 try { aberta = TEM && !!sessionStorage.getItem(SALA); } catch (e) {}   // a página recarregou com a sala aberta: volta para ela
-const direto = codigo ? `${AMIGO}?sala=${codigo}` : aberta ? `${AMIGO}?amigo` : null;
+const direto = codigo ? `${AMIGO}?sala=${codigo}${Q.get('modo') === 'dupla' ? '&modo=dupla' : ''}` : aberta ? `${AMIGO}?amigo` : null;
 
 // ---- a memória do jogo parado ----
 // As imagens grandes (mapa, fundos, folhas das torres) ficam sem arquivo enquanto a partida roda, e voltam do cache ao sair. A imagem é a mesma: quem a guardou continua com ela. As artes de modo ficam, porque as telas do Online usam as mesmas
@@ -32,7 +34,7 @@ function fecha() { if (!quadro) return; clearTimeout(espera); quadro.remove(); q
   if (!camada.querySelector('.espera')) { const e = document.createElement('div'); e.className = 'espera'; e.innerHTML = '<img src="assets/logo_curto.webp" alt="Cerco Encantado"><span>Voltando…</span>'; camada.append(e); } else { camada.querySelector('.espera button').hidden = true; camada.querySelector('.espera span').textContent = 'Voltando…'; }
   devolve().then(() => { camada.remove(); camada = null; resize(); go('menu'); last = 0; requestAnimationFrame(frame); }); }
 addEventListener('message', e => { if (!quadro || e.source !== quadro.contentWindow || e.origin !== location.origin) return; const m = e.data === 'pvp-modos' ? 'sair' : e.data && e.data.duelo;   // pvp-modos: o sair da página do robô
-  if (m === 'ev') { window.medir?.('online', e.data.a, e.data.v); return; }   // o que a página da partida quer medir
+  if (m === 'ev') { window.medir?.(e.data.n === 'resumo' ? 'resumo' : 'online', e.data.a, e.data.v); return; }   // o que a página da partida quer medir
   if (m === 'pronto') { clearTimeout(espera); camada.querySelector('.espera')?.remove(); } else if (m === 'sair' || m === 'robo') fecha(); });
 // no começo do index.html, só com direto
 function comeca() { if (Q.has('sala')) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); } abre(direto); }
@@ -62,7 +64,7 @@ function botao(r, b) { const im = IM.modo_torneio, m = r.x + r.w/2, pts = torta(
 
 // ---- as opções de um modo: só aparece o que ele já tem ----
 function acoes(k) { const m = MODOS[k], q = k.slice(7), sala = a => `${AMIGO}?acao=${a}${k === PORTA ? '' : '&modo=' + q}`;
-  return { agora:m.agora && `${AMIGO}?acao=procurar&modo=${q}`, criar:m.amigo && sala('criar'), entrar:m.amigo && sala('entrar'), robo:ROBO + m.robo }; }
+  return { agora:m.agora && `${AMIGO}?acao=procurar&modo=${q}`, criar:m.amigo && sala('criar'), entrar:m.amigo && sala('entrar'), robo:m.robo[0] === '?' ? AMIGO + m.robo : ROBO + m.robo }; }
 const vai = (n, r, url, cor, b, grupo, size = 34) => { const sem = navigator.onLine === false; btn(n, r, sem ? () => { UI.semToque = true; SFX.play('nega'); } : () => abre(url), { box:b, group:'rival-' + grupo, cor:sem ? BT.cinza : cor, size }); };
 const recado = t => navigator.onLine === false ? 'Sem internet agora' : t;
 const soRobo = k => !MODOS[k].amigo && !MODOS[k].agora;
