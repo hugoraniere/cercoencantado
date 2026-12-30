@@ -28,7 +28,7 @@
 /* fila: a tela de escolher vira a de esperar */
 .topo .cron{margin-left:auto;font:400 24px/1 var(--li);color:var(--am);min-width:56px;text-align:right}
 .oferta{flex:1;display:flex;align-items:center;font:600 14px/1.25 var(--si)}.pe [hidden]{display:none!important}
-.chama{position:absolute;left:50%;top:56px;translate:-50% 0;z-index:26;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:8px;background:var(--preto,#2a2730);white-space:nowrap}
+.chama{position:absolute;left:50%;top:56px;translate:-50% 0;z-index:26;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:8px;background:var(--preto,#2a2730);white-space:nowrap;pointer-events:auto}   /* o palco deixa o toque passar; aqui não */
 .chama b{font:700 15px/1.1 var(--si);color:#fff;padding-right:6px}.chama .bt{height:44px;width:auto;min-width:92px;padding:0 14px;font-size:17px}
 .lado .gente[src*=engrenagem]{height:34%;bottom:36%}   /* o Robô: uma engrenagem, acima dos monstros dele */
 /* Cerco */
