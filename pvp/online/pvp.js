@@ -32,7 +32,7 @@ const ENT = +Q.get('entalhe') || 0, U = { u:1, W:568, H:320 }, metadeW = m => m 
 const mapas = el('<div id="mapas"></div>', document.body);
 class Arena { static todas = [];
   constructor(mapa, semente = 7, metade = 0) { Object.assign(this, { semente, metade, x:0, y:0, z:1, vivos:new Map(), metros:0, troco:0 }); Arena.todas.push(this); this.caixa = el('<div class="arena"></div>', mapas);
-    this.f = el(`<iframe src="jogo.html?v=118de799&mapa=${mapa}" title="partida"></iframe>`, this.caixa); this.mede(); addEventListener('resize', () => this.mede()); }
+    this.f = el(`<iframe src="jogo.html?v=4e1da8df&mapa=${mapa}" title="partida"></iframe>`, this.caixa); this.mede(); addEventListener('resize', () => this.mede()); }
   mede() { this.w = metadeW(this.metade); this.f.style.width = this.w + 'px'; this.f.style.height = innerHeight + 'px'; }
   get J() { return this.f.contentWindow; } ev(s) { return this.J.__T.ev(s); } get S() { return this.J.__T.S(); }
   async pronta() { while (!this.J?.__READY || !this.J.__T) await new Promise(r => setTimeout(r, 100));
