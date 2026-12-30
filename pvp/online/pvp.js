@@ -26,19 +26,26 @@ const TORRE = { mira:{ n:'Flecha', i:'hud/ic_arq_muitas.webp', p:100, c:['#7a9a4
 const GENTE = { eu:{ n:'Estrela Guia', cara:'tour/guia.webp' }, lua:{ n:'Mar Calmo', cara:'sertao/quincas0.webp' }, rio:{ n:'Sol Dourado', cara:'sertao/tiao0.webp' }, ceu:{ n:'Céu Claro', cara:'sertao/zefa0.webp' } };
 const retrato = k => `<img src="${A}bestiario/${k}.webp" alt="${BICHO[k].n}">`, moeda = v => `<span class="preco"><img src="${A}hud/moeda.webp" alt="moedas">${v}</span>`;
 
+// entra no jogo da vila: com window.__ve = [x, y, largura, altura] (pixels da tela da vila), nada fora dali é pintado, e torre ou monstro longe dali nem é montado
+const RECORTE = `(() => { const d0 = draw, t0 = drawTower, m0 = drawEnemy; let L = null;
+  draw = () => { const v = window.__ve; if (!v) { L = null; return d0(); } const k = DPR/WT.a, m = 150, x = (v[0]*DPR - WT.e)/WT.a, y = (v[1]*DPR - WT.f)/WT.a; L = Cam.ativa() ? null : [x - m, y - m, x + v[2]*k + m, y + v[3]*k + m];   /* com o zoom da pinça a conta do lugar muda: monta tudo */
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(v[0]*DPR, v[1]*DPR, v[2]*DPR, v[3]*DPR); ctx.clip(); try { d0(); } finally { ctx.restore(); } };
+  const fora = (x, y) => L && (x < L[0] || x > L[2] || y < L[1] || y > L[3]);
+  drawTower = t => { const [x, y] = SPOTS[t.spot]; if (!fora(x, y)) t0(t); }; drawEnemy = (tr, g) => { const [x, y] = onde(tr); if (!fora(x, y)) m0(tr, g); }; })(); 0`;
+
 // ---- arena: uma partida do jogo oficial, do tamanho da tela, sem os botões dele; quem manda é o protótipo.
 // O menu de construir é o do jogo: tocar na plataforma abre as torres, como sempre.
 const ENT = +Q.get('entalhe') || 0, U = { u:1, W:568, H:320 }, metadeW = m => m ? Math.round(innerWidth/2) - 2 : innerWidth; if (ENT) document.documentElement.style.setProperty('--ent', ENT + 'px');   // ?entalhe=47 imita o recorte da câmera
 const mapas = el('<div id="mapas"></div>', document.body);
 class Arena { static todas = [];
   constructor(mapa, semente = 7, metade = 0) { Object.assign(this, { semente, metade, x:0, y:0, z:1, vivos:new Map(), metros:0, troco:0 }); Arena.todas.push(this); this.caixa = el('<div class="arena"></div>', mapas);
-    this.f = el(`<iframe src="jogo.html?v=ee0aaf03&mapa=${mapa}" title="partida"></iframe>`, this.caixa); this.mede(); addEventListener('resize', () => this.mede()); }
+    this.f = el(`<iframe src="jogo.html?v=1e55a93a&mapa=${mapa}" title="partida"></iframe>`, this.caixa); this.mede(); addEventListener('resize', () => this.mede()); }
   mede() { this.w = metadeW(this.metade); this.f.style.width = this.w + 'px'; this.f.style.height = innerHeight + 'px'; }
   get J() { return this.f.contentWindow; } ev(s) { return this.J.__T.ev(s); } get S() { return this.J.__T.S(); }
   async pronta() { while (!this.J?.__READY || !this.J.__T) await new Promise(r => setTimeout(r, 100));
     this.J.document.getElementById('carga')?.remove(); if (ENT) { const q = this.J.document.getElementById('safe'); if (q) { q.style.left = q.style.right = ENT + 'px'; this.J.dispatchEvent(new this.J.Event('resize')); } }
     this.ev(`drawHUD = drawBanner = drawEnd = drawChance = drawPause = drawTour = drawDica = () => {}; avisar = () => null; hudCaixas = () => window.__caixas || []; habBtns0 = () => []; finish = won => { S.mode = won ? 'won' : 'lost'; S.speed = 1; }; 0`);
-    this.ev(TIMES); this.TOTAL = this.ev('TOTAL'); this.SPOTS = this.J.__T.K.SPOTS; this.ARMA = this.J.__T.K.ARMA_SPOT; }
+    this.ev(TIMES); this.ev(RECORTE); this.TOTAL = this.ev('TOTAL'); this.SPOTS = this.J.__T.K.SPOTS; this.ARMA = this.J.__T.K.ARMA_SPOT; }
   montagem(ks) { this.J.__ks = ks; this.ev("SAVE.set('montagemTorres', __ks); 0"); }
   // partida nova: torres = [[lugar, tipo, nível]], onda = força dos monstros
   comeca(torres, onda = 1, ouro = 0) { let s = this.semente*7919; this.J.Math.random = () => { s = (s*1103515245 + 12345) % 2147483648; return s/2147483648; };
@@ -73,11 +80,16 @@ class Arena { static todas = [];
   // ponto do mapa -> pixel da tela
   px(x, y) { const [a, e, f] = this.ev('[WT.a/DPR, WT.e/DPR, WT.f/DPR]'); return [x*a + e, y*a + f, a]; }
   // tela cheia (dá para tocar e construir) ou metade da tela
-  cheia(toca = true) { this.jan = null; this.caixa.className = 'arena' + (toca ? ' toca' : '') + (this.caixa.classList.contains('on') ? ' on' : ''); this.caixa.style.cssText = this.metade ? `left:${this.metade === 2 ? innerWidth - this.w : 0}px;width:${this.w}px;right:auto` : ''; this.f.style.transform = ''; this.z = 1; this.cor(); }
+  cheia(toca = true) { this.jan = null; this.caixa.className = 'arena' + (toca ? ' toca' : '') + (this.caixa.classList.contains('on') ? ' on' : ''); this.caixa.style.cssText = this.metade ? `left:${this.metade === 2 ? innerWidth - this.w : 0}px;width:${this.w}px;right:auto` : ''; this.f.style.transform = ''; this.z = 1; this.recorta(); this.nitidez(); this.cor(); }
   // quadro pequeno, que segue a frente da horda. r = [x, y, largura, altura] em pixels da tela
-  janela(r, cl) { this.jan = r; this.caixa.className = 'arena jan ' + cl + (this.caixa.classList.contains('on') ? ' on' : ''); this.caixa.style.cssText = `left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px;right:auto;bottom:auto`; const a = this.px(0, 0)[2]; this.z = Math.min(1, r[2]/((r[2] < 130 ? 340 : 460)*a)); this.camera(0, true); this.cor(); }
+  janela(r, cl) { this.jan = r; this.caixa.className = 'arena jan ' + cl + (this.caixa.classList.contains('on') ? ' on' : ''); this.caixa.style.cssText = `left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px;right:auto;bottom:auto`; const a = this.px(0, 0)[2]; this.z = Math.min(1, r[2]/((r[2] < 130 ? 340 : 460)*a)); this.camera(0, true); this.nitidez(); this.cor(); }
   camera(dt, seco) { if (!this.jan) return; const [, , w, h] = this.jan, z = this.z, [mx, my] = this.J.__T.at(Math.max(this.TOTAL*.12, this.frente())), [px, py] = this.px(mx, my), lim = (a, b) => Math.max(0, Math.min(b, a)), tx = lim(px*z - w/2, this.w*z - w), ty = lim(py*z - h/2, innerHeight*z - h), q = seco ? 1 : 1 - Math.exp(-dt*1.8);
-    this.x += (tx - this.x)*q; this.y += (ty - this.y)*q; this.f.style.transform = `translate(${-this.x.toFixed(2)}px,${-this.y.toFixed(2)}px) scale(${z})`; }
+    this.x += (tx - this.x)*q; this.y += (ty - this.y)*q; this.f.style.transform = `translate(${-this.x.toFixed(2)}px,${-this.y.toFixed(2)}px) scale(${z})`; this.recorta(); }
+  // o quadro pequeno mostra um pedaço da vila, encolhido: ela pinta só esse pedaço (com 60 px de sobra: a câmera anda entre um desenho e outro) e só na nitidez que aparece. Não mexe em nenhuma conta. leve = false volta ao jeito antigo (medida: ferramentas/ritmo.mjs)
+  leve = true;
+  recorta() { const j = this.leve && this.jan, z = this.z; this.J.__ve = j ? [this.x/z - 60, this.y/z - 60, j[2]/z + 120, j[3]/z + 120] : null; }
+  nitidez() { const J = this.J, cheia = Math.min(devicePixelRatio || 1, 2.5), d = this.leve && this.jan ? Math.min(cheia, Math.max(1, Math.ceil(cheia*this.z*10)/10)) : cheia; if (J.devicePixelRatio === d) return;
+    try { Object.defineProperty(J, 'devicePixelRatio', { value:d, configurable:true, writable:true }); } catch (e) { return; }   /* navegador que não deixa: fica na nitidez cheia */ J.dispatchEvent(new J.Event('resize')); this.ev('draw(); 0'); }   /* mudar o tamanho apaga a tela: pinta na hora */
   // cor de time: de quem são as torres e de quem é a horda (null = ondas do jogo, sem dono)
   time(torre, bicho) { this.T = [torre, bicho]; this.cor(); }
   cor() { if (this.T) this.J.__time = { nivel:NIVEL, torre:this.T[0], bicho:this.T[1], e:this.px(0, 0)[2]*this.z }; }
@@ -91,6 +103,12 @@ class Arena { static todas = [];
   liga(v) { this.caixa.classList.toggle('on', v); }
   para(v) { if (this.J) this.J.__parado = v; }
   vel(n) { this.S.speed = n; } }
+
+// ---- quem pinta neste quadro ----
+// A partida anda 30 vezes por segundo e a tela pede 60 ou mais. A vila grande pinta quando a partida andou (ou a cada 30 ms, para o cenário e os menus); a pequena, nos quadros em que a grande folga, e nunca em dois seguidos. Só escolhe o que desenhar: as contas não passam por aqui
+function revezam() { let ug = 0, up = 0, foi = false; const f = (g, p, andou) => { const t = performance.now(); if (!g.leve) { g.J.__igual = false; if (p) p.J.__igual = foi = !foi; return; }
+    const gr = andou || g.S.sel != null || t - ug >= 30; if (gr) ug = t; g.J.__igual = !gr; if (!p) return; const pq = !foi && t - up >= (gr ? 45 : 28); if (pq) up = t; foi = pq; p.J.__igual = !pq; };
+  f.solta = (...as) => { for (const a of as) a.J.__igual = false; }; return f; }
 
 // ---- telas, sempre deitadas ----
 const palco = el('<div id="palco"></div>', document.body); const SIM = 'Versão de teste'; el(`<div class="sim">${SIM}</div>`, palco); el('<div id="gire">Vire o celular de lado<br>para jogar</div>', document.body);
