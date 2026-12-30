@@ -96,7 +96,7 @@ function fimDerrota(E) { const b = fimCaixa(), t = E.t, cx = b.x + b.w/2, fz = E
   if (E.miss && E.miss.ok && t > 2) fimTexto('Missão completa!', cx, yp + 42, 28, '#7dff8a', b);
   if (E.mostra && t > 3.6 && !FIM.voos.length) E.mostra = null;
   const g = 18, wL = E.sug.length ? 250 : 0, wJ = 330, wS = 170, tot = wL + wJ + wS + (wL ? 2*g : g), y = b.y + b.h - 92, x = cx - tot/2, xj = x + (wL ? wL + g : 0);
-  if (t > 2.2) { ctx.save(); ctx.globalAlpha *= cl((t - 2.2)/.3); Desafio.botaoFim(b); ctx.restore(); }
+  if (t > 2.2) { ctx.save(); ctx.globalAlpha *= cl((t - 2.2)/.3); Desafio.botaoFim(b); Compartilhar.fim(E, b); ctx.restore(); }   // compartilhar.js
   const entra = (i, f) => { const k = cl((t - 2.2 - i*.1)/.3); if (k <= 0) return; uma('b' + i, 'fim_sobe', { rate:1 + i*.15 }); ctx.save(); ctx.translate(0, 130*(1 - backOut(k))); f(); ctx.restore(); };
   if (wL) entra(0, () => { const r = R(x, y, wL, 80), f = btn3d(r, BT.cinza, () => { E.mostra = null; FIM.janela = { t0:performance.now(), tocadas:0 }; SFX.play('abrir'); }, { box:b, label:'botão Loja' });
     E.sug.map(id => LOJA.find(it => it.id === id)).forEach((it, i) => { const fase = (t*1.6 - i*.35) % 4, h = fase > 0 && fase < 1 ? Math.sin(fase*Math.PI) : 0; iconeItem(it, f.x + 38 + i*42, f.y + f.h/2 - 8*h, 40, true); });

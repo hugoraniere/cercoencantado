@@ -32,7 +32,7 @@ const ENT = +Q.get('entalhe') || 0, U = { u:1, W:568, H:320 }, metadeW = m => m 
 const mapas = el('<div id="mapas"></div>', document.body);
 class Arena { static todas = [];
   constructor(mapa, semente = 7, metade = 0) { Object.assign(this, { semente, metade, x:0, y:0, z:1, vivos:new Map(), metros:0, troco:0 }); Arena.todas.push(this); this.caixa = el('<div class="arena"></div>', mapas);
-    this.f = el(`<iframe src="jogo.html?v=85a9efc2&mapa=${mapa}" title="partida"></iframe>`, this.caixa); this.mede(); addEventListener('resize', () => this.mede()); }
+    this.f = el(`<iframe src="jogo.html?v=118de799&mapa=${mapa}" title="partida"></iframe>`, this.caixa); this.mede(); addEventListener('resize', () => this.mede()); }
   mede() { this.w = metadeW(this.metade); this.f.style.width = this.w + 'px'; this.f.style.height = innerHeight + 'px'; }
   get J() { return this.f.contentWindow; } ev(s) { return this.J.__T.ev(s); } get S() { return this.J.__T.S(); }
   async pronta() { while (!this.J?.__READY || !this.J.__T) await new Promise(r => setTimeout(r, 100));
@@ -93,7 +93,7 @@ class Arena { static todas = [];
   vel(n) { this.S.speed = n; } }
 
 // ---- telas, sempre deitadas ----
-const palco = el('<div id="palco"></div>', document.body); const SIM = 'Protótipo: partida e adversário simulados'; el(`<div class="sim">${SIM}</div>`, palco); el('<div id="gire">Vire o celular de lado<br>para jogar</div>', document.body);
+const palco = el('<div id="palco"></div>', document.body); const SIM = 'Versão de teste'; el(`<div class="sim">${SIM}</div>`, palco); el('<div id="gire">Vire o celular de lado<br>para jogar</div>', document.body);
 // letra de 12 px e toque de 44 px no menor celular (568 x 320); em tela maior tudo cresce junto
 function ajusta() { U.u = Math.max(1, Math.min(innerWidth/660, innerHeight/340)); U.W = innerWidth/U.u; U.H = innerHeight/U.u; palco.style.cssText = `width:${U.W}px;height:${U.H}px;transform:scale(${U.u})`; } addEventListener('resize', ajusta); ajusta();
 // etiqueta do quadro, sempre da largura dele
@@ -148,4 +148,5 @@ const comecou = async () => { await espera(.4); window.__PRONTO = true; };
 const fimDoVideo = () => { window.__FIM = true; };
 // volta ao saguão recarregando: protótipo sempre começa limpo
 document.addEventListener('click', e => { if (e.target.closest('[data-volta],[data-inicio]')) location.reload(); });
-const carregando = async (...as) => { const c = tela('carga', `${FUNDO}<div style="position:absolute;left:0;right:0;top:42%;text-align:center" class="li"><div style="font-size:22px;margin-bottom:16px">Carregando</div><span class="pontos"><i></i><i></i><i></i></span></div>`); mostra(c); await Promise.all(as.map(a => a.pronta())); await document.fonts.ready; };
+const carregando = async (...as) => { const c = tela('carga', `${FUNDO}<div style="position:absolute;left:0;right:0;top:42%;text-align:center" class="li"><div style="font-size:22px;margin-bottom:16px">Carregando</div><span class="pontos"><i></i><i></i><i></i></span><div class="demora" hidden>A internet está lenta ou caiu.<button class="bt ma" data-volta><span>Voltar</span></button></div></div>`); mostra(c); const d = setTimeout(() => { $('.demora', c).hidden = false; }, 12000);
+  await Promise.all(as.map(a => a.pronta())); clearTimeout(d); await document.fonts.ready; };

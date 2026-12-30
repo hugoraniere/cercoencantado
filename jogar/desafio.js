@@ -128,7 +128,7 @@ const Desafio = (() => {
   function desenhaRecado() { if (!recado || !['title', 'menu'].includes(UI.screen)) return; const agora = performance.now(); recado.ini = recado.ini || agora; const s = (agora - recado.ini)/1000; if (s > 7) { recado = null; return; }
     ctx.save(); ctx.setTransform(UT); ctx.globalAlpha = Math.min(cl(s/.3), cl((7 - s)/.4)); const b = screenBox(), w = Math.min(600, b.w), y = b.y + 76; pilulaD(b.x + (b.w - w)/2, y, w, 48); dlabel(recado.txt, R(b.x + (b.w - w)/2 + SP.md, y, w - 2*SP.md, 48), 24, { box:b, parent:true }); ctx.restore(); }
 
-  return { mapa:() => chegou && chegou.mapa, chegando:() => !!chegou, comSemente, semente, lista, nasce, pega, kit, meu, portao, torres, nivel:id => { const k = kit(); return k ? k.loja[id] || 0 : null; }, abre, joga, sai, marca, acaba, passou, botaoFim, chegada, fim, desenhaRecado,
+  return { mapa:() => chegou && chegou.mapa, chegando:() => !!chegou, comSemente, semente, lista, nasce, pega, kit, meu, portao, torres, nivel:id => { const k = kit(); return k ? k.loja[id] || 0 : null; }, abre, joga, sai, marca, acaba, passou, botaoFim, chegada, fim, desenhaRecado, copia,
     escreve, le, resumo, compara, link, texto, ITENS, TORRES, PODERES, LUGAR, TAM, estado:() => ({ chegou, recado, dito }),
     prova(d, aviso, botao) { chegou = d; if (aviso) recado = { txt:aviso, ini:performance.now() - 2000 }; if (botao != null) dito = botao && { s:botao, t:performance.now() }; } };   // prova: só os testes de tela usam
 })();

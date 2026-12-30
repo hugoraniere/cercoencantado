@@ -96,8 +96,8 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="mapas.js?v=31"></script>
 <script src="loja.js?v=12"></script>
 <script src="modos.js?v=17"></script>
-<script src="online.js?v=7"></script>
-<script src="desafio.js?v=2"></script>
+<script src="online.js?v=8"></script>
+<script src="desafio.js?v=3"></script>
 <script src="tour.js?v=12"></script>
 <script src="campanha.js?v=7"></script>
 <script src="caixas.js?v=8"></script>
@@ -115,7 +115,8 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="torres_obra.js?v=21"></script>
 <script src="torres_fx.js?v=21"></script>
 <script src="vida.js?v=2"></script>
-<script src="fim.js?v=3"></script>
+<script src="fim.js?v=4"></script>
+<script src="compartilhar.js?v=1"></script>
 <script src="arco_pecas.js?v=1"></script>
 <script src="arco-torre.js?v=4"></script>
 <script src="logo.js?v=2"></script>
@@ -2659,7 +2660,7 @@ function drawSaguao(b) { const t = UI.t, zoom = 1.03 + .02*Math.sin(t*.35), Q = 
   const v = ctx.createLinearGradient(0, UV[1], 0, UV[3]); v.addColorStop(0, 'rgba(14,10,30,.35)'); v.addColorStop(.22, 'rgba(14,10,30,0)'); v.addColorStop(.7, 'rgba(14,10,30,0)'); v.addColorStop(1, 'rgba(14,10,30,.5)');
   ctx.fillStyle = v; ctx.fillRect(UV[0], UV[1], UV[2] - UV[0], UV[3] - UV[1]);   /* sem o véu escuro: só sombra em cima e embaixo */
   UI.saguaoB = b; const pw = saldo(b, b.x, false, true); debugDiam(b, b.x, pw, false); cornerBtns();
-  const tx = b.x + pw + SP.md; trilhaPill(tx, b.y + 6, Math.min(300, b.x + b.w - TB - 3*SP.sm - SP.md - tx), b);
+  const tx = b.x + pw + SP.md, tf = b.x + b.w - TB - SP.md, tw = Compartilhar.vila(b, tx, tf, Math.min(300, tf - 3*SP.sm - tx)); trilhaPill(tx, b.y + 6, tw, b);
   const col = [[icLoja, 'Loja', () => { UI.aba = 'ofertas'; UI.modal = null; go('loja'); }, temAfford()], [icMissoes, 'Missões', () => go('missoes'), PROG.missProntas()], [icPlacar, 'Placar', () => go('scores')], [icAjuda, 'Catálogo', () => typeof abrirBestiario === 'function' ? abrirBestiario('menu') : go('howto')]]   /* brawl: o grimório vira o Bestiário, e o Como jogar passa a ser uma aba dentro dele (ao juntar com o mvp) */;
   col.forEach(([ic, n, fn, av], i) => quadBtn(R(b.x + (i % 2)*(Q + gap), b.y + b.h - (2 - Math.floor(i/2))*Q - (1 - Math.floor(i/2))*gap, Q, Q), ic, n, fn, b, av, 'atalho' + Math.floor(i/2)));   /* grade 2×2 embaixo à esquerda (um grupo por linha) */
   const jw = 300, jr = R(b.x + b.w - jw, b.y + b.h - AH, jw, AH), er = R(jr.x, jr.y - SP.md - 104, jw, 104);   /* o modo escolhido em cima do Jogar */
@@ -3366,6 +3367,7 @@ function drawEnd() { const E = S.end; if (E && E.t < 0 && !E.won && S.gateFall >
   const fz = E.des && E.des.fase, prox = fz && PROG.faseAberta(fz + 1), btns = fd ? (fd.acabou ? [['Evento', abrirFds, BT.amarelo], ['Sair', () => go('menu')]] : [[E.won ? (E.des.cerco ? 'Próximo nível' : 'Próxima partida') : 'Tentar de novo', jogarFds, BT.amarelo], ['Evento', abrirFds], ['Sair', () => go('menu')]]) : fz ? (E.won ? [prox ? ['Próxima fase', () => jogarFase(fz + 1), BT.amarelo] : ['Fases', () => abrirFases(fz + 1), BT.amarelo], E.nEst < 3 ? ['Tentar 3 estrelas', () => jogarFase(fz)] : prox ? ['Fases', () => abrirFases(fz + 1)] : ['Sair', () => go('menu')]] : [['Jogar de novo', () => jogarFase(fz), BT.amarelo], ['Fases', () => abrirFases(fz)]])   /* fase: seguir, ou voltar pela estrela que faltou */
     : [['Jogar de novo', S.desafio ? jogarDesafio : newGame, BT.amarelo], ['Sair', () => go('menu')]];   /* o placar salva sozinho: sem botão de salvar */
   const rowItem = t >= 1 ? Row(btns, 250, SP.md, 'fim', b) : { h:BH, draw: () => {} };
+  if (t >= Tm.done) Compartilhar.fim(E, b);
   const rec = E.recorde && t >= Tm.done;
   vstack(b, [{ h:60, draw: r => { const tw = dlabel(title, r, 48, { fill:'#ffd23f', box:b });
       if (rec) { const p = 1 + .05*Math.sin(t*5), x = r.x + r.w/2 + tw/2 + SP.lg + 80; ctx.save(); ctx.translate(x, r.y + r.h/2); ctx.rotate(.12); ctx.scale(p, p); txt('Novo recorde!', 0, 0, 24, { align:'center', fill:'#ffe27a', stroke:'#7a2a10' }); ctx.restore();
@@ -3413,7 +3415,7 @@ function espelhoLados(im, escuro) { if (!(VR[0] < -.5) && !(VR[2] > W + .5)) ret
   if (L > .5) ctx.drawImage(D.L, (D.LWL - L)*sl, 0, (L + FL)*sl, D.L.height, -L, 0, L + FL, H);
   if (R > .5) ctx.drawImage(D.R, 0, 0, (R + FR)*sr, D.R.height, W - FR, 0, R + FR, H); }
 
-function draw() { DESENHANDO = true; try { desenha(); Desafio.desenhaRecado(); } finally { DESENHANDO = false; } }
+function draw() { DESENHANDO = true; try { desenha(); Desafio.desenhaRecado(); Compartilhar.desenha(); } finally { DESENHANDO = false; } }
 function desenha() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 'loja' ? CLOJA : null;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1c2418'; ctx.fillRect(0, 0, cv.width, cv.height);
   if (UI.screen !== 'game') { if (CAPA) soltaCapa();   /* fora da partida a neve não aparece: devolve a memória */ Cam.quadro(); drawScreen(); drawTour(); return; }
