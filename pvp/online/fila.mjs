@@ -1,6 +1,6 @@
 // Jogar com quem estiver procurando: um toque, sem código. A fila é do servidor (worker/porta.mjs); a ligação fica aberta e ele só fala quando alguém chega.
-import { VERSAO } from './regras/comum.mjs?v=1e55a93a'; import { JOGO } from './endereco.js?v=1e55a93a'; import { Rede } from './rede.mjs?v=1e55a93a'; import { conta } from './eventos.mjs?v=1e55a93a'; import { RedeRobo, ROBO_ELE } from './robo.mjs?v=1e55a93a';
-import { QUEM, ENTRA, ERROS, servidor, limpo, recomeca } from './tela.mjs?v=1e55a93a';
+import { VERSAO } from './regras/comum.mjs?v=cd3da108'; import { JOGO } from './endereco.js?v=cd3da108'; import { Rede } from './rede.mjs?v=cd3da108'; import { conta } from './eventos.mjs?v=cd3da108'; import { RedeRobo, ROBO_ELE } from './robo.mjs?v=cd3da108';
+import { QUEM, ENTRA, ERROS, esperaBase, servidor, limpo, recomeca } from './tela.mjs?v=cd3da108';
 const SOZINHO = 15, DESISTE = 300, CHAMADO = 15, PULSO = 5000, CALADO = 13000;   // s até oferecer o Robô e o amigo; s até parar de procurar; s que o convite fica na tela; ms entre sinais de vida; ms sem resposta até religar
 const relogio = s => `${Math.floor(s/60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -27,9 +27,11 @@ export async function procurar(T, modo, t, minha) {
   // sempre 3: o que entra tira o que está há mais tempo, para a escolha valer na hora em que alguém chegar
   const pinta = () => { for (const b of bs) { const on = atual.includes(b.dataset.k); b.classList.toggle('on', on); $('.ok', b).textContent = on ? '✓' : '+'; } };
   if (livre) { pinta(); for (const b of bs) b.onclick = () => { const k = b.dataset.k; if (!atual.includes(k)) { atual = [...atual, k].slice(-3); pinta(); } }; }
-  const ini = performance.now(), seg = () => (performance.now() - ini)/1000, titulo = s => poe(t, 'h1', s), chama = $('[data-chama]', t), robo = $('[data-robo2]', t), oferta = $('.oferta', pe); let parou = false, oferecido = false;
+  const titulo = s => poe(t, 'h1', s), chama = $('[data-chama]', t), robo = $('[data-robo2]', t), oferta = $('.oferta', pe); let parou = false, oferecido = false;
   const oferece = s => { oferecido = true; poe(oferta, 'span', s); regras.hidden = true; for (const e of [oferta, chama, robo]) e.hidden = false; };
-  regras.hidden = false; for (const e of [oferta, chama, robo]) e.hidden = true; titulo('Procurando adversário'); poe(t, '.sub', livre ? `Escolha ${modo === 'corrida' ? 'suas 3 torres' : 'seus 3 monstros'} enquanto espera.` : 'Veja como funciona enquanto espera.'); poe(t, '.cron', '0:00'); mostra(t); conta(`procurou ${modo}`);
+  regras.hidden = false; for (const e of [oferta, chama, robo]) e.hidden = true; poe(t, '.sub', livre ? `Escolha ${modo === 'corrida' ? 'suas 3 torres' : 'seus 3 monstros'} enquanto espera.` : 'Veja como funciona enquanto espera.'); poe(t, '.cron', ''); mostra(t); conta(`procurou ${modo}`); const abriu = performance.now(); ENTRA.sair = () => { ENTRA.sair = null; conta(`desistiu ${modo}`, (performance.now() - abriu)/1000); };
+  const sub = $('.sub', t).textContent; await esperaBase((s, lenta) => poe(t, lenta ? '.sub' : 'h1', s)); poe(t, '.sub', sub);   // só entra na fila com a vila pronta: ninguém espera pelo carregamento do outro
+  titulo('Procurando adversário'); poe(t, '.cron', '0:00'); const ini = performance.now(), seg = () => (performance.now() - ini)/1000;
   const chegou = []; let acorda = null; const ouve = m => { chegou.push(m); acorda?.(); }, vem = async () => { while (!chegou.length) await new Promise(ok => { acorda = ok; }); return chegou.shift(); };
   let fila = new Fila(modo, ouve); ENTRA.sair = () => { ENTRA.sair = null; conta(`desistiu ${modo}`, seg()); fila.fecha(); }; chama.onclick = () => ouve({ o:'amigo' }); robo.onclick = () => ouve({ o:'robo' });
   const cron = setInterval(() => { if (parou) return; const s = seg(); poe(t, '.cron', relogio(s)); if (s >= SOZINHO && !oferecido) oferece('Ninguém chegou ainda. Continuamos procurando.'); if (s >= DESISTE) ouve({ o:'erro', por:'ninguem' }); }, 250), fim = () => { clearInterval(cron); ENTRA.sair = null; };
