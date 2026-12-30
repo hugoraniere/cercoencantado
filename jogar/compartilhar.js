@@ -73,16 +73,16 @@ addEventListener('click', () => { const p = pend; pend = null; if (p && performa
 
 // ---- desenho (medidas em unidades da interface) ----
 // texto e, se houver, "+n" com o diamante, juntos no meio de r
-function linha(s, n, r, z, box) {   // n: quantos diamantes; '' mostra só o diamante
+function linha(s, n, r, z, box, d = 0) {   // n: quantos diamantes; '' mostra só o diamante. d: quanto só a letra desce, para ficar na linha dos saldos
   ctx.font = z <= 26 ? `700 ${z}px ${FT}` : `400 ${z}px ${FD}`; const tw = ctx.measureText(s).width + z*.24, dm = n || n === '', nw = n ? ctx.measureText('+' + n).width + z*.24 : 0, x = r.x + (r.w - tw - (dm ? nw + z*1.4 : 0))/2;
-  dlabel(s, R(x, r.y, tw, r.h), z, { box, parent:true }); if (n) dlabel('+' + n, R(x + tw + z*.25, r.y, nw, r.h), z, { box, parent:true }); if (dm) moeda('dm', x + tw + nw + z*.9, r.y + r.h/2, z*.46); }
+  dlabel(s, R(x, r.y + d, tw, r.h), z, { box, parent:true }); if (n) dlabel('+' + n, R(x + tw + z*.25, r.y + d, nw, r.h), z, { box, parent:true }); if (dm) moeda('dm', x + tw + nw + z*.9, r.y + r.h/2, z*.46); }
 const resposta = () => dito && performance.now() - dito.t < AVISO ? dito : null;
-function placa(s, n, r, z, box) { const p = R(r.x, r.y + (r.h - 42)/2, r.w, 42); sup(p, '#1b1030', false); caixaPreta(p.x, p.y, p.w, p.h); reg('img', p, { box, label:'aviso de compartilhar' }); linha(s, n, R(p.x, p.y + 2, p.w, p.h), z, p); }
+function placa(s, n, r, z, box) { const p = R(r.x, r.y + (r.h - 42)/2, r.w, 42); sup(p, '#1b1030', false); caixaPreta(p.x, p.y, p.w, p.h); reg('img', p, { box, label:'aviso de compartilhar' }); linha(s, n, p, z, p, 2); }
 function botao(r, E, z, b, f0) { const n = premio(), A = !painelDe && resposta(); if (A) { placa('Valeu!', A.n, f0 || r, z, b); return; }
   if (!n) { if (!E) placa('Amanhã tem mais', '', f0, z, b); return; }   // já ganhou hoje: na vila diz quando tem mais; no fim da partida o botão sai
   prepara(E); const fn = pede(() => envia(E)), label = 'botão Compartilhar', f = f0 ? btn3d(f0, BT.madeira) : btn3d(r, BT.madeira, fn, { box:b, label });
   if (f0) { reg('btn', r, { box:b, hit:true, label }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, fn); }   // f0: o desenho é mais baixo que a área de toque
-  linha('Compartilhar', n, E ? f : R(f.x, f.y + 3, f.w, f.h), z, r); }   // na vila a letra desce para a mesma linha dos saldos
+  linha('Compartilhar', n, f, z, r, E ? 0 : 3); }
 const alto = () => Math.max(58, Math.ceil(41*DPR/UT.a));   // toque de 40 px também no celular pequeno
 // na vila: na faixa de cima, entre a trilha e a engrenagem, depois da primeira partida. x: onde a trilha começa; fim: até onde vai a faixa; w: a maior largura da trilha. Desenha o botão e devolve a largura que sobra para a trilha
 const VILA = 248;
