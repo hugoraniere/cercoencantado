@@ -1,5 +1,5 @@
 // Cerco Trocado com os dois online, só as contas. Números das rodadas 3 e 4 da simulação. Montagem de 30 s, depois 3 rodadas; em cada uma, um ataca 40 s e depois o outro.
-import { DT, PASSOS, PRECO, mistura, digital } from './comum.mjs?v=62da7256';
+import { DT, PASSOS, PRECO, mistura, digital } from './comum.mjs?v=aaf25d2d';
 const VIDA = 2.6, PASSO = 1.6, FILA = .5; export const MONTA = 30, AVISO = 2, LADO = 40, ESCOLHE = 10, RODADAS = 3;
 export class Cerco {
   constructor(vilas, { semente }) { const um = semente & 1, F = [{ f:'monta', s:MONTA }]; for (let r = 1; r <= RODADAS; r++) { for (const q of [um, 1 - um]) F.push({ f:'aviso', s:AVISO, r, q }, { f:'lado', s:LADO, r, q }); if (r < RODADAS) F.push({ f:'escolhe', s:ESCOLHE, r }); }
@@ -7,7 +7,8 @@ export class Cerco {
   get tempo() { return this.n*DT; } get fase() { return this.fases[this.i]; } get falta() { return this.fase.s - (this.n - this.desde)*DT; }
   // o placar é a soma das rodadas já arredondadas: a conta que a pessoa faz na tela tem de fechar
   pts(p) { return this.rodadas.reduce((s, r) => s + Math.floor(r[p]), 0); }
-  atras(p) { return this.pts(p) < this.pts(1 - p); }
+  // a ajuda compara só as rodadas que já fecharam: com a rodada no meio, quem ataca em segundo estaria sempre atrás
+  atras(p) { const L = this.rodadas.slice(0, (this.fase.r || 1) - 1), s = q => L.reduce((t, r) => t + Math.floor(r[q]), 0); return s(p) < s(1 - p); }
   joga(p, j) { if (this.fim) return; const v = this.vilas[p], F = this.fase, [o, a, b] = j; if (o === 'f') { this.frases.push([p, a]); return; } const vale = this.podia(p, v, F, o, a, b); if (!vale) this.recusadas++; }
   podia(p, v, F, o, a, b) { if (o === 'm') { const [preco, n] = PRECO[a]; if (F.f !== 'lado' || F.q !== p || this.bolsa[p] < preco) return false; this.bolsa[p] -= preco; this.fila.push(...Array(n).fill(a)); return true; }
     if (o === 't' || o === 's') { if (F.f !== 'monta' && (F.f !== 'lado' || F.q === p)) return false; const g = v.ouro(); o === 't' ? v.torre(a, b) : v.sobe(a); return v.ouro() !== g; }

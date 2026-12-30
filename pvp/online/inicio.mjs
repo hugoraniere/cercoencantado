@@ -1,6 +1,6 @@
 // A porta da página: descobre o modo e como a pessoa chegou, e só então abre horda.mjs, cerco.mjs ou corrida.mjs (cada um carrega só o mapa dele).
 // Endereço: ?modo=cerco ou ?modo=corrida (sem ele, Horda) com ?acao=procurar (quem estiver na fila) | ?acao=criar | ?acao=entrar | ?sala=CODIGO | ?amigo. Quem entra por código não precisa dizer o modo: a sala diz.
-import { MODOS } from './regras/comum.mjs?v=62da7256'; import { AMIGO, ACAO, ENTRA, servidor, codigoDoLink, lembrado, guardaCodigo, digita, etiquetas, telaAmigo, telaSala, telaCodigo, telaErro, salaPorCodigo, avisaJogo, quebrou } from './tela.mjs?v=62da7256';
+import { MODOS } from './regras/comum.mjs?v=aaf25d2d'; import { AMIGO, ACAO, ENTRA, servidor, codigoDoLink, lembrado, guardaCodigo, digita, etiquetas, telaAmigo, telaSala, telaCodigo, telaErro, salaPorCodigo, avisaJogo, quebrou } from './tela.mjs?v=aaf25d2d';
 const quer = Q.get('modo') || (location.pathname.endsWith('/cerco.html') ? 'cerco' : 'horda'); ENTRA.modo = ['horda', 'cerco', 'corrida'].includes(quer) ? quer : 'horda';
 async function porta() {
   if (!servidor) return 'desligado'; const T = ENTRA.T = { amigo:telaAmigo(), sala:telaSala(), codigo:telaCodigo() }; etiquetas(T);
@@ -12,4 +12,4 @@ async function porta() {
   guardaCodigo(codigo); const espera = salaPorCodigo(T, 'cerco', MODOS.cerco.bichos, codigo, null, true), m = await window.__rede.proxima('codigo', 'erro', 'fechou'); ENTRA.codigo = codigo;
   if (m.o === 'codigo') { ENTRA.modo = 'cerco'; ENTRA.espera = espera; return ''; } if (m.por !== 'modo') return m.por || 'nao-achei'; ENTRA.modo = m.modo === 'corrida' ? 'corrida' : 'horda'; guardaCodigo(codigo); return '';
 }
-try { const erro = AMIGO ? await porta() : ''; if (erro) { mostra(telaErro(erro)); avisaJogo('pronto'); await comecou(); } else if (ENTRA.modo === 'cerco') await import('./cerco.mjs?v=62da7256'); else if (ENTRA.modo === 'corrida') await import('./corrida.mjs?v=62da7256'); else await import('./horda.mjs?v=62da7256'); } catch (e) { quebrou(e); }
+try { const erro = AMIGO ? await porta() : ''; if (erro) { mostra(telaErro(erro)); avisaJogo('pronto'); await comecou(); } else if (ENTRA.modo === 'cerco') await import('./cerco.mjs?v=aaf25d2d'); else if (ENTRA.modo === 'corrida') await import('./corrida.mjs?v=aaf25d2d'); else await import('./horda.mjs?v=aaf25d2d'); } catch (e) { quebrou(e); }

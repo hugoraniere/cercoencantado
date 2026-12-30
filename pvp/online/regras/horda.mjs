@@ -1,5 +1,5 @@
 // Horda contra Horda, só as contas. Roda igual nos dois aparelhos e no juiz. vilas[p] = __sim da vila do jogador p.
-import { DT, PASSOS, MODOS, PRECO, mistura, digital } from './comum.mjs?v=62da7256';
+import { DT, PASSOS, MODOS, PRECO, mistura, digital } from './comum.mjs?v=aaf25d2d';
 const TORRES0 = [[3, 'mira', 1], [4, 'fogo', 0], [1, 'gelo', 0], [5, 'mago', 1]], VIDA = 2.8, PASSO = 1.45, FILA = .62, PINGA = 8; export const OURO = 200, FORTE = 40;   // moedas no começo; a partir de que segundo os monstros vêm mais fortes
 export class Horda {
   constructor(vilas, { semente, hordas }) { Object.assign(this, { vilas, hordas, n:0, fila:[[], []], espera:[0, 0], fim:null, frases:[], usadas:[], recusadas:0 }); vilas.forEach((v, p) => v.nova({ semente:mistura(semente, p), torres:TORRES0, ouro:OURO })); }
