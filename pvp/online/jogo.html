@@ -12,7 +12,7 @@
   const real = t => { if (!window.__parado && ++q % (window.__cada || 1) === 0) { const L = fila; fila = []; window.__quadros++; for (const [, f] of L) f(t); } raf(real); }; raf(real);
   window.requestAnimationFrame = f => { fila.push([++n, f]); return n; }; window.cancelAnimationFrame = i => { fila = fila.filter(x => x[0] !== i); };
   const P = {"som":false,"musica":false,"tour":{"saguao":1,"partida":1},"moedas2":true,"melhor":{"onda":14},"ondaMax":14,"partidas":12,"essencia":640,"cristais":12,"loja":{"gelo":1,"mira":1,"alqui":1,"fogo":1,"nivel3":1,"hab_raio":1},"montagemTorres":["mira","fogo","gelo","mago"]}; P.mapa = new URLSearchParams(location.search).get('mapa'); for (const k in P) localStorage.setItem('spellguard-' + k, JSON.stringify(P[k])); })();
-</script><script src="../pvp/online/matematica.js?v=a479b240"></script>
+</script><script src="../pvp/online/matematica.js?v=4a6bcb50"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#24301f">
@@ -4029,6 +4029,6 @@ window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 <script src="foguetorio.js?v=db91b7b"></script>
 <script src="uirapuru.js?v=47a7fcb"></script>
 <script>(() => { const P = parent !== window && parent.Som; if (!P) return; SFX.play = (n, o) => { try { P.daVila(window, n, o); } catch (e) {} return false; }; for (const ev of ['touchend', 'pointerup', 'click']) addEventListener(ev, P.acorda, true); P.traz(document.querySelector('script[src*="som.js"]').src); })();</script>
-<script src="../pvp/online/mundo.js?v=a479b240"></script>
+<script src="../pvp/online/mundo.js?v=4a6bcb50"></script>
 </body>
 </html>
