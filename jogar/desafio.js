@@ -64,7 +64,7 @@ const Desafio = (() => {
     avisar({ tipo:'desafio', curto:'Desafio', text:`Passe da onda ${d.onda}`, sub:'Mesmas ondas, torres e poderes para os dois.', meta:'Na mesma onda, vence quem derrotar mais monstros' }); }
   const aceita = () => { const d = chegou; history.replaceState(null, '', semLink()); if (FS.can && !FS.on() && matchMedia('(pointer:coarse)').matches) FS.pedir(); joga(d); };
   // volta ao jogo da própria pessoa: se o mapa do desafio não é o dela, a página abre de novo no dela
-  const meuMapa = () => { const m = SAVE.get('mapa', 'campo'); return Q.get('mapa') || (mapasLiberados().includes(m) ? m : 'campo'); };
+  const meuMapa = () => Q.get('mapa') || mapaDaVez();
   function sai() { chegou = dele = null; S.duelo = null; UI.largou = true; const u = semLink();
     if (meuMapa() !== MAPA) { try { sessionStorage.setItem('spellguard-saguao', '1'); } catch (e) {} location.replace(u); return; }
     history.replaceState(null, '', u); lojaSync(); go('menu'); }

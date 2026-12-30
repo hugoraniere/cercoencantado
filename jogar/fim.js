@@ -102,7 +102,7 @@ function fimDerrota(E) { const b = fimCaixa(), t = E.t, cx = b.x + b.w/2, fz = E
     E.sug.map(id => LOJA.find(it => it.id === id)).forEach((it, i) => { const fase = (t*1.6 - i*.35) % 4, h = fase > 0 && fase < 1 ? Math.sin(fase*Math.PI) : 0; iconeItem(it, f.x + 38 + i*42, f.y + f.h/2 - 8*h, 40, true); });
     dlabel('Loja', R(f.x + 158, f.y, f.w - 166, f.h), 34, { box:f, parent:true }); });
   entra(1, () => { const rj = R(xj, y, wJ, 80), resp = t > 3 ? 1 + .022*Math.sin((t - 3)*3.2) : 1; fimEscala(rj.x + rj.w/2, rj.y + 40, resp, resp, () => {
-    fimBotao(rj, BT.amarelo, 'Jogar de novo', () => { fimLimpa(); FIM.vai = performance.now(); SFX.play('fim_vai'); fimVibra(40); fz ? jogarFase(fz) : E.des ? jogarDesafio() : newGame(); }, { z:36, box:b });
+    fimBotao(rj, BT.amarelo, 'Jogar de novo', () => { fimLimpa(); FIM.vai = performance.now(); SFX.play('fim_vai'); fimVibra(40); fz ? jogarFase(fz) : E.des ? jogarDesafio() : deNovo(); }, { z:36, box:b });
     const br = ((t - 3) % 2.8)/.6; if (t > 3 && br < 1) { ctx.save(); ctx.beginPath(); ctx.rect(rj.x + 8, rj.y + 2, rj.w - 16, rj.h - 14); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.3)'; const sx = rj.x - 60 + (rj.w + 120)*br; ctx.beginPath(); ctx.moveTo(sx, rj.y); ctx.lineTo(sx + 34, rj.y); ctx.lineTo(sx + 6, rj.y + rj.h); ctx.lineTo(sx - 28, rj.y + rj.h); ctx.fill(); ctx.restore(); } }); });
   entra(2, () => fimBotao(R(xj + wJ + g, y, wS, 80), BT.madeira, 'Sair', () => { fimLimpa(); fz ? abrirFases(fz) : go('menu'); }, { z:34, box:b })); }
 

@@ -24,7 +24,7 @@ const fundoSrc = () => 'assets/fundo_vila.jpg';   // todos os modos usam a vila 
 // na abertura, só o que o saguão mostra (o fundo e a arte do modo da vez); logo depois, com tudo = true, o resto. Dos chefões, só o deste evento e o do próximo. Imagem que falhar não trava o jogo
 function carregarModos(tudo) { const m = modoAtual(), e = PROG.fds(), L = [], arte = m.arte || arteDoDia(m.des);
   const quer = (k, src, ja) => { if (!IM[k] && (tudo || ja)) L.push(load(k, src).catch(() => {})); };
-  for (const k in MODO_ARTE) if (k.startsWith('online_')) { if (tudo && Online.MODOS[k]) L.push(Online.capa(k)); } else if (k.startsWith('online_')) continue;   /* sem o modo online aqui (app, quadro da partida): essa arte não existe */ else if (!k.startsWith('cerco_') || k === chefeArte(e.chefe) || k === chefeArte(e.proxChefe) || k === arte || k === chefeArte(Bichos.QUEM_VEM[MAPA].chefe)) quer('modo_' + k, `assets/modos/${k}.jpg`, k === arte);
+  for (const k in MODO_ARTE) if (k.startsWith('online_')) { if (tudo && Online.MODOS[k]) L.push(Online.capa(k)); } else if (k.startsWith('online_')) continue;   /* sem o modo online aqui (app, quadro da partida): essa arte não existe */ else if (MAPAS[k] ? k === MAPA : !k.startsWith('cerco_') || k === chefeArte(e.chefe) || k === chefeArte(e.proxChefe) || k === arte || k === chefeArte(Bichos.QUEM_VEM[MAPA].chefe)) quer('modo_' + k, `assets/modos/${k}.jpg`, k === arte);
   for (const f of MODO_FUNDOS) quer('fundo_' + f, fundoSrc(f), f === m.fundo || new URLSearchParams(location.search).get('fundo') === f);
   return Promise.all(L).then(fundoDoModo); }
 
@@ -37,31 +37,36 @@ function arteDesafio(id) { const k = arteDoDia(id); if (k) return { im:IM['modo_
 const emPartida = () => UI.played && !UI.largou && !S.end && S.mode !== 'won' && S.mode !== 'lost';
 const chefeArte = c => 'cerco_' + c;
 const eventoVivo = e => e.aberto && !e.acabou;
-// chave: campo e pantano (Sobrevivência em cada mapa), campanha, desafio ou evento
+// chave: sobrevivencia (no mapa do dia), campanha, desafio ou evento
 function modoAtual() { const e = PROG.fds(); let m = SAVE.get('modo', 'sobrevivencia'); if (m.startsWith('online_')) m = 'sobrevivencia'; if (m === 'evento' && !eventoVivo(e)) m = 'sobrevivencia';   /* o evento fechou: volta para a Sobrevivência */
   if (m === 'campanha') { const n = PROG.faseAtual(); return { chave:m, nome:'Campanha', sub:`Fase ${n}`, arte:'campanha', fundo:'campanha' }; }
   if (m === 'desafio') { const d = PROG.desafio(); return { chave:m, nome:'Desafio', sub:d.nome, des:d.id, fundo:'muralha' }; }
   if (m === 'evento') { const c = e.tipo === 'cerco'; return { chave:m, nome:c ? 'Cerco' : 'Torneio', sub:c ? e.nomeChefe : `Vitória ${e.vit + 1} de ${PROG.TORNEIO_PREMIO.length}`, arte:c ? chefeArte(e.chefe) : 'torneio', fundo:c ? 'cerco' : 'sala' }; }
-  return { chave:MAPA, nome:'Sobrevivência', sub:MP.nome, arte:MAPA, fundo:MAPA === 'pantano' ? 'pantano' : 'patio' }; }
+  return { chave:'sobrevivencia', nome:'Sobrevivência', sub:MP.nome, arte:MAPA, fundo:MAPA === 'pantano' ? 'pantano' : 'patio' }; }
 // de que modo é a partida em curso
-const modoPartida = () => { const d = S.desafioD; return !d || !S.desafio ? MAPA : d.fase ? 'campanha' : d.fds ? 'evento' : 'desafio'; };
+const modoPartida = () => { const d = S.desafioD; return !d || !S.desafio ? 'sobrevivencia' : d.fase ? 'campanha' : d.fds ? 'evento' : 'desafio'; };
 function fundoDoModo() { const f = new URLSearchParams(location.search).get('fundo') || modoAtual().fundo; if (FUNDOS[f] && IM['fundo_' + f]) { FUNDO = f; FUNDO_K = 'fundo_' + f; } }
 function jogarModo() { const k = modoAtual().chave; k === 'campanha' ? abrirFases() : k === 'desafio' ? jogarDesafio() : k === 'evento' ? abrirFds() : newGame(); }
-function trocarMapa(id) { SAVE.set('mapa', id); try { sessionStorage.setItem('spellguard-saguao', '1'); } catch (e) {}
-  if (new URLSearchParams(location.search).has('mapa')) { const u = new URL(location.href); u.searchParams.set('mapa', id); location.replace(u); } else location.reload(); }
-const marcarMapas = () => SAVE.set('mapasVistos', [...new Set([...mapasVistos(), ...mapasLiberados()])]);
+// ---- o mapa do dia (mapas.js) ----
+// abre a página de novo no mapa da vez, direto no saguão; joga = já começa a partida (o "Jogar de novo" do fim)
+let TROCANDO = false;   // a página nova pode demorar: pedir de novo por cima cancelaria o pedido
+function trocarMapa(joga) { if (TROCANDO) return; TROCANDO = true; try { sessionStorage.setItem('spellguard-saguao', '1'); if (joga) sessionStorage.setItem('spellguard-jogar', '1'); } catch (e) {} location.reload(); }
+const mapaMudou = () => navigator.onLine !== false && !Desafio.mapa() && !new URLSearchParams(location.search).has('mapa') && mapaDaVez() !== MAPA;   // ?mapa= e o desafio por link têm mapa próprio; sem internet não recarrega
+const deNovo = () => mapaMudou() && !S.desafio ? trocarMapa(true) : newGame();   // outra partida de Sobrevivência: já no mapa novo, se o dia virou
+let VIRA_EM = 0;   // ms: quando olhar de novo
+// o dia virou com o jogo aberto: troca só no saguão ou na tela de modos, e nunca com partida em curso
+function viraMapa() { if (UI.screen !== 'menu' && UI.screen !== 'modos') { VIRA_EM = 0; return; } const t = performance.now(); if (t < VIRA_EM) return; VIRA_EM = t + 1000; if (!emPartida() && !tourAtivo() && mapaMudou()) trocarMapa(); }
+function quandoTroca() { return MAPA === mapaDoDia() && !comecando() ? `${horasFim()}h` : ''; }   // quanto falta para o próximo; vazio se este não é o mapa de hoje (primeira partida, ou uma que passou da meia-noite)
 const marcarEvento = () => { const e = PROG.fds(); if (eventoVivo(e)) SAVE.set('eventoVisto', e.chave); };
-const modoNovo = () => { const e = PROG.fds(); return mapasLiberados().some(id => !mapasVistos().includes(id)) || (eventoVivo(e) && SAVE.get('eventoVisto', '') !== e.chave); };
-function abrirModos(lado) { UI.modosNovo = modoNovo() ? mapasLiberados().filter(id => !mapasVistos().includes(id)) : []; marcarMapas(); marcarEvento(); carregarModos(true); Carga.pede(carregarDesafio);   /* o que falhou ao carregar tenta de novo */
+const modoNovo = () => { const e = PROG.fds(); return (eventoVivo(e) && SAVE.get('eventoVisto', '') !== e.chave); };
+function abrirModos(lado) { marcarEvento(); carregarModos(true); Carga.pede(carregarDesafio);   /* o que falhou ao carregar tenta de novo */
   UI.modosConf = UI.modosMsg = null; MROLA.v = 0; UI.modosX = 0; UI.modosAlvo = null; UI.modosVer = modoAtual().chave === 'desafio'; UI.modosLado = lado === 'online' ? 'online' : 'offline'; go('modos'); }
 function escolherModo(k) { const e = PROG.fds(); if (Online.MODOS[k]) { Online.abreModo(k); return; }   /* o Online não troca o modo da vila nem acaba com a partida em curso: vai direto para a escolha do adversário */
-  if (MAPAS[k] && !mapasLiberados().includes(k)) { const l = MAPAS[k].libera; UI.modosMsg = `Vença a onda ${l.onda} no ${MAPAS[l.de].nome} para abrir`; UI.semToque = true; SFX.play('nega'); return; }
   const outra = emPartida() && k !== modoPartida();
   if (outra && UI.modosConf !== k) { UI.modosConf = k; UI.modosMsg = 'Sua partida vai acabar. Toque de novo.'; return; }   /* há partida em curso: trocar de modo pede dois toques */
   if (k === 'evento' && !eventoVivo(e)) return;
   if (outra) UI.largou = true;
-  SAVE.set('modo', MAPAS[k] ? 'sobrevivencia' : k);
-  if (MAPAS[k] && k !== MAPA) { trocarMapa(k); return; }
+  SAVE.set('modo', k);
   fundoDoModo(); carregarModos(false); go('menu'); }
 
 // ---- peças do desenho ----
@@ -89,8 +94,8 @@ function modoBtn(r, b) { const m = modoAtual(); if (UI.fundoPedido !== m.fundo) 
   const t = 10, pts = [[r.x + t, r.y], [r.x + r.w, r.y], [r.x + r.w - t, r.y + r.h], [r.x, r.y + r.h]], { im, c, rosto:q } = m.des ? arteDesafio(m.des) : { im:IM['modo_' + m.arte], ...MODO_ARTE[m.arte] };
   ctx.save(); ctx.lineJoin = 'round'; ctx.save(); ctx.translate(0, 5); traco(pts); ctx.fillStyle = 'rgba(6,3,14,.45)'; ctx.fill(); ctx.restore();
   traco(pts); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.stroke(); traco(pts); ctx.clip(); ctx.fillStyle = `rgb(${c})`; ctx.fillRect(r.x, r.y, r.w, r.h);
-  if (im && im.width) { const ih = q[2], iw = ih*im.width/im.height, fx = r.x + r.w*.79; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, Math.max(fx - q[0]*iw, r.x + r.w - iw), Math.min(r.y, Math.max(r.y + r.h - ih, r.y + r.h/2 - q[1]*ih)), iw, ih); }
-  const g = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0); [[0, 1], [.56, 1], [.7, .08], [.88, .05], [.94, .8], [1, .95]].forEach(([p, a]) => g.addColorStop(p, `rgba(${c},${a})`)); ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.restore();
+  let ax = r.x; if (im && im.width) { const ih = q[2], iw = ih*im.width/im.height, fx = r.x + r.w*.79; ax = Math.max(fx - q[0]*iw, r.x + r.w - iw); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, ax, Math.min(r.y, Math.max(r.y + r.h - ih, r.y + r.h/2 - q[1]*ih)), iw, ih); }
+  const g = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0), v = Math.min(.68, Math.max(.56, (ax - r.x)/r.w + .01));   /* o véu só abre depois de a arte começar: sem corte reto */ [[0, 1], [v, 1], [v + .14, .08], [.88, .05], [.94, .8], [1, .95]].forEach(([p, a]) => g.addColorStop(p, `rgba(${c},${a})`)); ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.restore();
   nomeM(m.nome, r.x + 20, r.y + 39, 172, 28, b, 'left'); subM(m.sub, r.x + 18, r.y + 74, 168, 25, b, 'left');
   ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.lineCap = ctx.lineJoin = 'round'; const sx = r.x + r.w - 18, sy = r.y + r.h/2; ctx.beginPath(); ctx.moveTo(sx - 5, sy - 10); ctx.lineTo(sx + 5, sy); ctx.lineTo(sx - 5, sy + 10); ctx.stroke(); ctx.restore();
   reg('btn', r, { box:b, hit:true, label:'botão modo' }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, abrirModos);
@@ -99,10 +104,9 @@ function modoBtn(r, b) { const m = modoAtual(); if (UI.fundoPedido !== m.fundo) 
 // ---- tela dos modos ----
 function fundoModos() { const [x0, y0, x1, y1] = UV, g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, '#3a2a6e'); g.addColorStop(1, '#1c1440'); ctx.fillStyle = g; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   ctx.save(); ctx.globalAlpha = .05; ctx.fillStyle = '#fff'; for (let a = x0 - 220; a < x1; a += 110) { ctx.beginPath(); ctx.moveTo(a + 150, y0); ctx.lineTo(a + 205, y0); ctx.lineTo(a + 55, y1); ctx.lineTo(a, y1); ctx.fill(); } ctx.restore(); }
-function laminas(e) { if (UI.modosLado === 'online') return Object.entries(Online.MODOS).map(([k, m]) => ({ k, arte:k, w:0, nm:[m.nome], sub:m.sub })); const lib = mapasLiberados(), onda = id => { const m = SAVE.get(id === 'campo' ? 'melhor' : 'melhor:' + id, null); return m && m.onda ? `, onda ${m.onda}` : ''; }, L = [];
+function laminas(e) { if (UI.modosLado === 'online') return Object.entries(Online.MODOS).map(([k, m]) => ({ k, arte:k, w:0, nm:[m.nome], sub:m.sub })); const L = [], falta = quandoTroca();
   if (eventoVivo(e)) { const c = e.tipo === 'cerco', nm = c ? [`Cerco d${e.art}`, e.nomeChefe] : ['Torneio', 'da vila']; L.push({ k:'evento', arte:c ? chefeArte(e.chefe) : 'torneio', w:250, nm, sub:`Acaba em ${tempoCurto(e.ms)}`, ouro:true }); }
-  MAPA_ORDEM.forEach((id, i) => { if (i === 1) L.push({ k:'campanha', arte:'campanha', w:262, nm:['Campanha'], sub:`Fase ${PROG.faseAtual()}, ${PROG.totalEst()} estrelas` });   /* a Campanha fica entre os dois mapas */
-    const ab = lib.includes(id); L.push({ k:id, arte:id, w:i ? 320 : 248, nm:['Sobrevivência'], sub:ab ? MAPAS[id].nome + onda(id) : `${MAPAS[id].nome}: abre na onda ${MAPAS[id].libera.onda}`, fechado:!ab }); });
+  L.push({ k:'sobrevivencia', arte:MAPA, w:340, nm:['Sobrevivência'], sub:`${falta ? 'Mapa de hoje' : 'Mapa'}: ${MP.nome}` }, { k:'campanha', arte:'campanha', w:290, nm:['Campanha'], sub:`Fase ${PROG.faseAtual()}, ${PROG.totalEst()} estrelas` });
   if (L[0].k !== 'evento') L[0].w += 48; return L; }
 function drawModos(b) { const fq = Math.min(4, Math.max(0, (UI.t - (UI.modosT || 0))*60)); UI.modosT = UI.t;   /* quadros de 1/60 s desde o último desenho: a faixa anda igual em 60 e 120 Hz */
   const y0 = b.y + TB + 10, y1 = UV[3], H = y1 - y0, q = Math.max(.9, Math.min(1.6, H/480)), D = H*.171, e = PROG.fds(), at = modoAtual().chave, X0 = UV[0], X1 = UV[2];
@@ -119,7 +123,7 @@ function drawModos(b) { const fq = Math.min(4, Math.max(0, (UI.t - (UI.modosT ||
   const toque = (a, w, ya, yb, fn, label) => { reg('btn', R(px(a, ya), Math.max(ya, y0 + 6), Math.min(w - (px(a, ya) - px(a, yb)), online ? bb.x + bb.w - px(a, ya) : 1e6), Math.min(yb, b.y + b.h) - Math.max(ya, y0 + 6)), { hit:true, label }); const n = 6, fh = (yb - ya)/n; for (let i = 0; i < n; i++) addHit(px(a, ya + (i + .5)*fh) + w/2, ya + (i + .5)*fh, w - 8, fh - 1, fn); };   /* toque em faixas: segue a inclinação */
   let x = x00; for (const l of L) { l.x = x; l.W = l.w*q; x += l.W; }
   const tela = (a, w) => a < X1 && a + w + D > X0;
-  L.forEach((l, i) => { if (!tela(l.x, l.W)) return; const A = MODO_ARTE[l.arte]; arteForma([[i ? px(l.x, y0) : Math.min(X0 - 4, px(l.x, y0)), y0], [px(l.x + l.W, y0), y0], [l.x + l.W, y1 + 4], [i ? l.x : Math.min(X0 - 4, l.x), y1 + 4]], IM['modo_' + l.arte], A.foco, A.c, { fechado:l.fechado }); });
+  L.forEach((l, i) => { if (!tela(l.x, l.W)) return; const A = MODO_ARTE[l.arte]; arteForma([[i ? px(l.x, y0) : Math.min(X0 - 4, px(l.x, y0)), y0], [px(l.x + l.W, y0), y0], [l.x + l.W, y1 + 4], [i ? l.x : Math.min(X0 - 4, l.x), y1 + 4]], IM['modo_' + l.arte], A.foco, A.c); });
   L.forEach(l => { const a = l.x + l.W; ctx.beginPath(); ctx.moveTo(px(a, y0), y0); ctx.lineTo(a, y1); ctx.strokeStyle = '#1c1440'; ctx.lineWidth = 12; ctx.stroke(); });
   L.forEach((l, i) => { if (!tela(l.x, l.W)) return; const esq = y => i ? px(l.x, y) : Math.max(px(l.x, y), Math.min(bb.x, px(l.x + l.W, y) - 200)), c = y => (esq(y) + px(l.x + l.W, y))/2, w = l.x + l.W + 14 - Math.max(l.x + 14, i ? -1e6 : bb.x) - 26   /* a primeira sai pela borda: o texto fica no meio do que se vê */, ys = y1 - 50 - UI.inB, yn = ys - 41;
     const conf = UI.modosConf === l.k;   /* tocou aqui com partida em curso: a lâmina pisca e pede o segundo toque */
@@ -127,8 +131,7 @@ function drawModos(b) { const fq = Math.min(4, Math.max(0, (UI.t - (UI.modosT ||
       ctx.lineTo(px(l.x + l.W, y0) - 2, y0 + 5); ctx.lineTo(l.x + l.W - 2, y1 - 5); ctx.lineTo(i ? l.x + 2 : X0 - 10, y1 - 5); if (i) ctx.closePath(); ctx.strokeStyle = conf ? '#ffd23f' : '#ffffff'; ctx.lineWidth = 10; ctx.stroke(); ctx.restore(); }
     if (l.nm[1]) nomeM(l.nm[0], c(yn - 37), yn - 37, w, 31, bb); nomeM(l.nm[l.nm.length - 1], c(yn), yn, w - 18, 34, bb);
     subM(conf ? 'Toque de novo' : l.sub, c(ys), ys, w, 24, bb, 'center', l.ouro || conf ? '#ffd23f' : undefined);
-    if (l.fechado) cadeadoM(c(y0 + H*.42), y0 + H*.42, 3); else if ((UI.modosNovo || []).includes(l.k)) marca(c(y0 + 34), y0 + 34, 'Novo', bb);
-    toque(l.x, l.W, y0, y1, () => escolherModo(l.k), `lâmina ${l.k}`); });
+        toque(l.x, l.W, y0, y1, () => escolherModo(l.k), `lâmina ${l.k}`); });
   // ao rolar: dois cartões largos empilhados (o desafio de hoje e o de amanhã) e o próximo evento num estandarte
   const ya = y0 + 20, yb = y1 - 24 - UI.inB, h2 = (yb - ya - G)/2, a1 = x + A0, a2 = a1 + W1 + G, des = PROG.desafio(), am = PROG.desafioAmanha(), hs = horasFim();
   const cartao = (d, y, hoje) => { const pts = [[px(a1, y), y], [px(a1 + W1, y), y], [px(a1 + W1, y + h2), y + h2], [px(a1, y + h2), y + h2]], A = arteDesafio(d.id), tx = px(a1, y + h2) + 24;

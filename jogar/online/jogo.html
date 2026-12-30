@@ -15,7 +15,7 @@
   addEventListener('error', e => { const s = e.target; if (s.tagName === 'SCRIPT' && s.src.startsWith(location.origin) && !/\/medir\.js/.test(s.src) && document.readyState === 'loading') window.__FALTOU = true; }, true);
   addEventListener('DOMContentLoaded', () => { if (!window.__FALTOU) return; const vez = +window.name || 0; window.name = vez + 1; setTimeout(() => location.replace(location.href), vez && 1000*2**Math.min(vez - 1, 4)); });   /* replace, e não reload: o reload pergunta de novo por todos os arquivos que já vieram */
   window.__LEVE = true; const P = {"som":false,"musica":false,"tour":{"saguao":1,"partida":1},"moedas2":true,"melhor":{"onda":14},"ondaMax":14,"partidas":12,"essencia":640,"cristais":12,"loja":{"gelo":1,"mira":1,"alqui":1,"fogo":1,"nivel3":1,"hab_raio":1},"montagemTorres":["mira","fogo","gelo","mago"]}; P.mapa = new URLSearchParams(location.search).get('mapa'); for (const k in P) localStorage.setItem('spellguard-' + k, JSON.stringify(P[k])); })();
-</script><script src="online/matematica.js?v=478ff4a3"></script>
+</script><script src="online/matematica.js?v=eaf8c0f7"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#24301f">
@@ -111,10 +111,10 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="pantano.js?v=17"></script>
 <script src="caipora.js?v=17"></script>
 <script src="bichos.js?v=59"></script>
-<script src="mapas.js?v=31"></script>
+<script src="mapas.js?v=33"></script>
 <script src="loja.js?v=12"></script>
-<script src="modos.js?v=17"></script>
-<script src="desafio.js?v=3"></script>
+<script src="modos.js?v=20"></script>
+<script src="desafio.js?v=4"></script>
 <script src="tour.js?v=12"></script>
 <script src="campanha.js?v=7"></script>
 <script src="caixas.js?v=8"></script>
@@ -132,7 +132,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="torres_obra.js?v=21"></script>
 <script src="torres_fx.js?v=21"></script>
 <script src="vida.js?v=2"></script>
-<script src="fim.js?v=4"></script>
+<script src="fim.js?v=5"></script>
 <script src="compartilhar.js?v=2"></script>
 <script src="arco_pecas.js?v=1"></script>
 <script src="arco-torre.js?v=4"></script>
@@ -150,9 +150,8 @@ const ARQUEIROS = [[1140,296], [1202,349]];   // dois besteiros fixos na muralha
 // colinas: torre mais alta enxerga mais longe; fechadas: o jogador paga para limpar (pedras, espinhos, tronco)
 const ALTO = new Set([4, 6, 10, 12]), ALCANCE_ALTO = 1.25;
 const FECHADA = { 0:0, 2:1, 4:2, 6:0, 7:1, 9:2, 10:0, 12:1, 13:2 };   // lugar -> desenho do obstáculo
-// mapas (mapas.js): escolhido no saguão, vale ao abrir a página; ?mapa= força (testes). Mapa salvo que ainda não abriu volta para o campo
-const MAPA = (() => { const q = Desafio.mapa() || new URLSearchParams(location.search).get('mapa'); let m = q; if (!m) try { m = JSON.parse(localStorage.getItem('spellguard-mapa')); } catch (e) {}
-  return MAPAS[m] && (q || mapasLiberados().includes(m)) ? m : 'campo'; })(), MP = MAPAS[MAPA], PANT = !!MP.pantano;   // PANT: os monstros do pântano (pantano.js) moram neste mapa
+// mapas (mapas.js): o do dia, lido ao abrir a página; o desafio por link e ?mapa= (testes) mandam no lugar dele
+const MAPA = (() => { const q = Desafio.mapa() || new URLSearchParams(location.search).get('mapa'); return MAPAS[q] ? q : mapaDaVez(); })(), MP = MAPAS[MAPA], PANT = !!MP.pantano;   // PANT: os monstros do pântano (pantano.js) moram neste mapa
 if (MP.geo) { const P = MP.geo(); PATH.splice(0, PATH.length, ...P.PATH); SPOTS.splice(0, SPOTS.length, ...P.SPOTS); ALTO.clear(); P.ALTO.forEach(i => ALTO.add(i));
   for (const k in ARMA_SPOT) delete ARMA_SPOT[k]; Object.assign(ARMA_SPOT, P.ARMA_SPOT); for (const k in FECHADA) delete FECHADA[k]; Object.assign(FECHADA, P.FECHADA); }
 const limparCusto = () => 20 + 10*S.limpos;
@@ -405,7 +404,7 @@ const ASSETS = { torre:'assets/torres/mtorre2.png?v=4', titulo:'assets/titulo.jp
   ui_neve:'assets/ui/ui_neve.png', ui_lua_hud:'assets/missoes/noite.png',   // floco (Gemini) e lua do HUD, no estilo e no contorno do coração e da moeda
   m_fase:'assets/missoes/fase.png', m_onda:'assets/missoes/onda.png', m_noite:'assets/missoes/noite.png', coracao:'assets/hud/coracao.png', moeda:'assets/hud/moeda.png', bandeira:'assets/hud/bandeira.png', placa:'assets/hud/placa.png', botao:'assets/hud/botao.png', espadas:'assets/hud/espadas.png', barra:'assets/hud/barra.png', pergaminho:'assets/hud/pergaminho.png' };
 // quadros de fogo (bola voando, explosão, chama, jato do dragão), estragos da torre queimada e tufos de fumaça (fogo.js)
-for (const id of MAPA_ORDEM) ASSETS['mini_' + id] = MAPAS[id].mini;   // cartão do mapa no saguão e aviso de mapa novo
+if (Desafio.mapa()) ASSETS['mini_' + MAPA] = MP.mini;   // a chegada do desafio por link mostra o mapa
 ASSETS.estrada_inv = PANT ? 'assets/pantano/estrada_inverno.png?v=1' : 'assets/mapa/estrada_inverno.png?v=2';   // a terra do mapa em tom de inverno (ferramentas/estrada_inverno.py)
 if (MP.img) Object.assign(ASSETS, MP.img);   // fundo do mapa da vez
 if (MP.sertao) Sertao.liga();   // a vila: portão, muro e moradores no lugar do castelo
@@ -1098,8 +1097,6 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
     if (!S.desafio && !S.duelo && S.wave % MARCO === 0 && S.wave > SAVE.get(KM('marco'), 0)) { SAVE.set(KM('marco'), S.wave); darEssencia(CRISTAL.marco); darDiamante(CRISTAL.marcoDm); S.marcoCr += CRISTAL.marco; S.marcoUlt = S.wave;   /* marco novo: cristais na hora */
       avisar({ tipo:'marco', onda:S.wave, ess:CRISTAL.marco, dm:CRISTAL.marcoDm }); SFX.play('moedas', { delay:.2 }); }
     const av = avisoFase(FASE(), fase(S.wave - 1)); if (av) avisar({ tipo:'fase', ...av });
-    if (!S.desafio && !S.duelo && !Bichos.TESTE) for (const id of MAPA_ORDEM) { const lb = MAPAS[id].libera; if (!lb || lb.de !== MAPA || S.wave < lb.onda || mapasLiberados().includes(id)) continue;   // mapa novo: abre ao vencer a onda marcada (mapas.js)
-      SAVE.set('liberados', [...mapasLiberados(), id]); MAPA_NOVO = id; avisar({ tipo:'mapa', nome:MAPAS[id].nome }); }
     if (S.desafio && S.wave >= ondasDes()) { S.avisoFase = null; finish(true); } }   // desafio do dia: 8 ondas e acabou
   // placar do fim: as moedas soam quando o total aparece
   if (S.end) { const E = S.end; if (E.frase && E.t >= 0) E.tf = (E.tf || 0) + dt; else { E.t += dt; if (E.frase && E.t > 0) E.t = 0; }
@@ -1577,11 +1574,9 @@ function drawClima() { if (!TEMPO_ON || !FLOCOS.length) return; ctx.save(); ctx.
   ctx.restore(); }
 // aviso grande no meio da tela quando a fase muda: sol, lua ou floco de neve, o nome e o que muda
 const AVISO_FASE_T = 3.4;
-let MAPA_NOVO = MAPA_ORDEM[1];   // o mapa que acabou de abrir (figura do aviso)
 function icone(tipo, x, y, r) { const im = { neve:'ui_neve', lua:'ui_lua_hud' }[tipo]; if (im && IM[im]) { iconFit(im, x, y, r*(tipo === 'neve' ? 2.35 : 2.4), 0); return; }   /* o contorno já vem na imagem (a borda automática fechava os vãos do floco); floco e lua um pouco maiores para ter a massa do coração */   /* floco e lua: imagens no estilo do coração e da moeda */
   ctx.save(); ctx.lineCap = 'round';
-  if (tipo === 'mapa' && IM['mini_' + MAPA_NOVO]) { const M = IM['mini_' + MAPA_NOVO], [sx, sy, sw, sh] = miniCorte(MAPA_NOVO, M), w = r*3.7, h = w*sh/sw, yy = y; ctx.beginPath(); ctx.roundRect(x - w/2, yy - h/2, w, h, 6); ctx.save(); ctx.clip(); ctx.filter = MAPAS[MAPA_NOVO].miniFiltro || 'none'; ctx.drawImage(M, sx, sy, sw, sh, x - w/2, yy - h/2, w, h); ctx.restore();   /* o recorte de cada mapa (mapas.js: miniCorte) */ ctx.lineWidth = 3; ctx.strokeStyle = '#1b1030'; ctx.stroke(); }
-  else if (tipo === 'sol') { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = r*.16; for (let i = 0; i < 8; i++) { const a = i*Math.PI/4 + S.time*.5; ctx.beginPath(); ctx.moveTo(x + Math.cos(a)*r*.72, y + Math.sin(a)*r*.72); ctx.lineTo(x + Math.cos(a)*r, y + Math.sin(a)*r); ctx.stroke(); }
+  if (tipo === 'sol') { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = r*.16; for (let i = 0; i < 8; i++) { const a = i*Math.PI/4 + S.time*.5; ctx.beginPath(); ctx.moveTo(x + Math.cos(a)*r*.72, y + Math.sin(a)*r*.72); ctx.lineTo(x + Math.cos(a)*r, y + Math.sin(a)*r); ctx.stroke(); }
     ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = r*.08; ctx.beginPath(); ctx.arc(x, y, r*.52, 0, 7); ctx.fill(); ctx.stroke(); }
   else if (tipo === 'lua') { const R = r*.8, cx = x + r*.4, cy = y - r*.28, Ri = r*.68, d = Math.hypot(cx - x, cy - y), th = Math.atan2(cy - y, cx - x);   // lua crescente: arco de fora e arco de dentro ligados nas pontas
     const al = Math.acos((R*R + d*d - Ri*Ri)/(2*R*d)), p1 = [x + R*Math.cos(th + al), y + R*Math.sin(th + al)], p2 = [x + R*Math.cos(th - al), y + R*Math.sin(th - al)];
@@ -2556,17 +2551,6 @@ function relogio(x, y, r) { if (IM.ui_relogio) return icUI('relogio', x, y - 1, 
   ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = VIO.lil; ctx.fill(); ctx.strokeStyle = '#2a1660'; ctx.lineWidth = Math.max(1.5, r*.2); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x, y - r*.6); ctx.lineTo(x, y); ctx.lineTo(x + r*.45, y + r*.2); ctx.stroke(); ctx.restore(); }
 const ARTE_DESAFIO = {}, carregarDesafio = () => Promise.all(['inverno', 'noite', 'pressa', 'pobre', 'fragil', 'magia'].map(k => ARTE_DESAFIO[k] || new Promise((ok, no) => { const im = new Image(); im.onload = () => { ARTE_DESAFIO[k] = im; ok(); }; im.onerror = no; im.src = 'assets/desafio/' + k + '.jpg'; })));
-// fundo do cartão do mapa no saguão: cor lisa à esquerda, a miniatura entra à direita; devolve onde vai o texto
-function fundoCartao(r, nome, folga = 40) {
-  const tx = r.x + SP.md + 4, my = r.y + r.h/2, l1 = my - 20, l2 = my + 13, VEU = '24,22,28';
-  ctx.font = `400 30px ${FD}`; let z = 30; while (z > 26 && ctx.measureText(nome).width > r.w - 2*SP.md - folga) { z -= 1; ctx.font = `400 ${z}px ${FD}`; }
-  const fimTxt = tx + Math.max(ctx.measureText(nome).width, 200) + 10;   /* onde o texto acaba: daqui para a direita é só a arte */
-  ctx.save(); { const cx = r.x + r.w/2, cy = r.y + r.h/2; ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.translate(-cx, -cy); } const RD = 6; ctx.beginPath(); ctx.roundRect(r.x, r.y + 3, r.w, r.h, RD); ctx.fillStyle = 'rgba(20,8,44,.32)'; ctx.fill();
-  ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, RD); ctx.clip(); ctx.fillStyle = `rgb(${VEU})`; ctx.fillRect(r.x, r.y, r.w, r.h);
-  const x0 = fimTxt + 12;   /* janela da arte: do fim do texto até a borda; o assunto fica à direita da arte */
-  const g = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0), a0 = (x0 - r.x)/r.w;
-  g.addColorStop(0, `rgba(${VEU},1)`); const s0 = Math.min(.97, Math.max(0, a0)); g.addColorStop(s0, `rgba(${VEU},.96)`); g.addColorStop(Math.max(s0, Math.min(.98, a0 + 60/r.w)), `rgba(${VEU},.15)`);   /* nome comprido em tela pequena: a0 passa de 1 */ g.addColorStop(1, `rgba(${VEU},0)`);
-  ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.restore(); sup(r, '#1a0c33', false); return { tx, l1, l2, z }; }
 const tempoTxt = ms => { const h = Math.floor(ms/36e5), d = Math.floor(h/24); return d >= 1 ? `${d}d ${h % 24}h` : h >= 1 ? `${h}h ${Math.floor(ms % 36e5/6e4)}m` : `${Math.max(1, Math.ceil(ms/6e4))}m`; };
 const nomeFds = e => e.nomeEvento;
 // busto do chefão recortado no disco: o corpo inteiro num disco pequeno virava um palito (revisor, 24/12)
@@ -2654,17 +2638,9 @@ function barraProg(r, k, b, s) { ctx.save(); { const cx = r.x + r.w/2, cy = r.y 
   if (k > 0) { ctx.beginPath(); ctx.roundRect(r.x, r.y, Math.max(12, r.w*Math.min(1, k)), r.h, 6); ctx.fillStyle = '#ffc928'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(r.x + 3, r.y + 2, Math.max(6, r.w*Math.min(1, k)) - 6, 3); }
   ctx.restore(); sup(r, '#000', false); if (s) { const z = Math.max(22, Math.min(24, r.h - 2));
     txtV(s, r.x + r.w/2, r.y + r.h/2 + 1, z, { align:'center', ol:true, olw:.26, sombra:false, box:b }); } }   /* contorno escuro: o texto fica legível em cima do amarelo e do trilho escuro */
-// cartão do mapa (à esquerda do Jogar, como o modo no Brawl Stars): aparece quando o pântano abre; o toque troca de mapa e recarrega a página
-const mapasVistos = () => SAVE.get('mapasVistos', null) || (SAVE.get('pantano_visto', false) ? ['campo', 'pantano'] : ['campo']);
-// cartão do mapa no saguão: mostra o mapa da vez; tocar passa para o próximo mapa aberto (recarrega e volta direto ao saguão)
-function miniCorte(id, M) { const c = MAPAS[id].miniCorte || [0, 0, 1, 1]; return [M.width*c[0], M.height*c[1], M.width*c[2], M.height*c[3]]; }   // pedaço da miniatura que lê bem pequeno
-function mapaCard(r, b) { const lib = mapasLiberados(); if (lib.length < 2 || emPartida()) return; const prox = lib[(lib.indexOf(MAPA) + 1) % lib.length];
-  const troca = () => { marcarMapas(); trocarMapa(prox); };
-  const iw = Math.round((r.h - 2*SP.sm)*.9), { tx, l1, l2, z } = fundoCartao(r, MP.nome, iw + SP.md), im = IM['mini_' + MAPA];   /* rótulo em maiúsculas em cima, nome embaixo, miniatura à direita */
-  if (im) { const [sx, sy, sw, sh] = miniCorte(MAPA, im), ih = r.h - 2*SP.sm, x = r.x + r.w - SP.sm - iw, dw = ih*sw/sh; ctx.save(); ctx.beginPath(); ctx.roundRect(x, r.y + SP.sm, iw, ih, 6); ctx.clip(); ctx.filter = MP.miniFiltro || 'none'; ctx.drawImage(im, sx, sy, sw, sh, x + (iw - dw)/2, r.y + SP.sm, dw, ih); ctx.restore(); reg('img', R(x, r.y + SP.sm, iw, ih), { box:b, parent:true, label:'miniatura do mapa' }); }
-  txtV('MAPA', tx, l1, 22, { leve:true, peso:700, esp:1, box:b, fill:"rgba(255,255,255,.78)", sombra:false }); txtV(MP.nome, tx, l2, z, { box:b, sombra:'rgba(6,2,16,.7)' });
-  reg('btn', r, { box:b, group:'mapa', hit:true, label:'botão mapa' }); addHit(r.x + r.w/2, r.y + r.h/2, r.w, r.h, troca);
-  if (lib.some(id => !mapasVistos().includes(id))) marca(r.x + r.w - 8, r.y + 8, '!', b); }
+// cartão do mapa no saguão: só informa o mapa de hoje e quando ele troca (ninguém escolhe o mapa, por isso não tem toque)
+function mapaCard(r, b) { torto(r, () => caixaPreta(r.x, r.y, r.w, r.h)); const x = r.x + r.w/2, y = r.y + r.h/2, o = { leve:true, peso:700, align:'center', box:b, fill:'rgba(255,255,255,.85)', sombra:false };
+  txtV('Mapa de hoje', x, y - 30, 22, o); txtV(MP.nome, x, y, 30, { align:'center', box:b, sombra:'rgba(6,2,16,.7)' }); txtV(`Muda em ${quandoTroca()}`, x, y + 31, 22, o); }
 const horasFim = () => Math.max(1, Math.ceil(PROG.msVirada()/36e5));   /* missões e desafio viram juntos, à meia-noite de Brasília */
 // presente esperando: o caixote fica no chão, à esquerda do Jogar, pulando; toque abre
 const caixaSaguao = b => ({ x:b.x + b.w - 300 - 88, base:b.y + b.h - 40, tam:126 });
@@ -2686,7 +2662,7 @@ function drawSaguao(b) { const t = UI.t, zoom = 1.03 + .02*Math.sin(t*.35), Q = 
   modoBtn(er, b); jogarBtn(jr, b); if (Online.porta()) Online.botao(R(er.x, er.y - SP.md - Online.ALT, jw, Online.ALT), b);
   presenteBtn(b);
   { const my = b.y + b.h - 2*Q - gap - SP.md - 64; montarBtn(R(b.x, my, 2*Q + gap, 64), b);   /* 64: 44 px de toque no celular pequeno */
-    if (mapasLiberados().length > 1 && !MAPAS[modoAtual().chave]) { const ym = (podeMontar() ? my : b.y + b.h - 2*Q - gap) - SP.md - AH; mapaCard(R(b.x, Math.max(b.y + TB + SP.sm, ym), 2*Q + gap, AH), b); } } }   /* mapa (com o pântano aberto): na coluna da esquerda, em cima do botão de poderes (ou dos atalhos) */   /* build: botão em cima dos atalhos, só quando há mais de 4 torres ou de 3 poderes */
+    if (quandoTroca() && !emPartida() && !Online.MODOS[modoAtual().chave]) { const ch = 100, ym = (podeMontar() ? my : b.y + b.h - 2*Q - gap) - SP.md - ch; mapaCard(R(b.x, Math.max(b.y + TB + SP.sm, ym), 2*Q + gap, ch), b); } } }   /* o Online não gira de mapa */   /* build: botão em cima dos atalhos, só quando há mais de 4 torres ou de 3 poderes */
 
 // montar defesa: todas as torres (ou poderes) em cartões, e o que vai para a partida numa bandeja no pé.
 // Estados: vai = colorido e ✓; seu, mas fora = a mesma cor mais calma e +; bloqueado = transparente e cadeado (sempre igual). A etiqueta verde com preço só aparece quando dá para comprar.
@@ -2995,14 +2971,14 @@ function drawScreen() {
         btn('Ler', R(r.x + r.w - bw, r.y, bw, BH), abrirPrivacidade, { group:'privacidade', box, cor: ['#6e6a77', '#5d5966', '#46434d'] }); } }], SP.sm);
   } else {
     const tab = SAVE.get(KM('placar'), []);
-    const row = (e, i) => ({ h:42, draw: (r, box) => { if (i < 3) { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - SP.sm, r.y, r.w + 2*SP.sm, r.h, 6); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.restore(); }   /* brawl: faixa clara atrás do pódio */
+    const row = (e, i) => ({ h:42, draw: (r, box) => { if (i < 3) { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - SP.xs, r.y, r.w + 2*SP.xs, r.h, 6); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.restore(); }   /* brawl: faixa clara atrás do pódio */
     label(`${i + 1}.`, R(r.x, r.y, 44, r.h), i < 3 ? 34 : 28, i < 3 ? { align:'left', stroke:'#1b1030', fill:['#ffd23f', '#cfd8e6', '#f0a060'][i], box } : { align:'left', fill:'#7a4a22', box });
       label(e.nome, R(r.x + 52, r.y, r.w - 52 - 160 - 130 - 2*SP.md, r.h), 28, { align:'left', box });
       if (e.chances) label(e.chances > 1 ? `${e.chances} chances` : '1 chance', R(r.x + r.w - 160 - SP.md - 130, r.y, 130, r.h), 22, { align:'right', fill:'#7a4a22', box });   /* quem usou mais uma chance fica marcado */
       label(`Onda ${e.onda || 0}`, R(r.x + r.w - 160, r.y, 160, r.h), 30, { align:'right', fill:INK2, box }); } });   /* modo sem fim: até onde chegou */
     const vazio = (a, b2, jogar) => [{ h:88, draw: (r, box) => { iconFit('ui_trofeu', r.x + r.w/2, r.y + r.h/2, 80); reg('img', R(r.x + r.w/2 - 40, r.y + 4, 80, 80), { box, label:'troféu' }); } },
       T(a, 32), T(b2, 24, { fill:'#d9c9a8' }), jogar && { h:BH, draw: (r, box) => btn('Jogar', R(r.x + r.w/2 - 130, r.y, 260, BH), jogar, { box, group:'placarJogar', cor:BT.amarelo }) }].filter(Boolean);
-    const faixa = r => { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - SP.sm, r.y, r.w + 2*SP.sm, r.h, 6); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.restore(); };   /* a mesma faixa das linhas do sem fim */
+    const faixa = r => { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - SP.xs, r.y, r.w + 2*SP.xs, r.h, 6); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.restore(); };   /* a mesma faixa das linhas do sem fim */
     const linha = (k, v, o = {}) => ({ h:42, draw: (r, box) => { faixa(r); const kw = r.w*.6;
       if (o.data) { ctx.font = `400 26px ${FD}`; const dw = ctx.measureText('00/00').width + 26*.24 + SP.sm; label(o.data, R(r.x, r.y, dw, r.h), 26, { align:'left', fill:'#a9a3b8', box }); label(k, R(r.x + dw, r.y, kw - dw, r.h), 26, { align:'left', box }); }   /* data apagada: o nome do evento manda */
       else label(k, R(r.x, r.y, kw, r.h), 26, { align:'left', box });
@@ -3019,14 +2995,17 @@ function drawScreen() {
         const res = h => h.completo ? 'Completo!' : h.tipo === 'cerco' ? (h.nivel ? `Nível ${PROG.NIVEIS_CERCO[h.nivel - 1].nome}` : `0 de ${PROG.NIVEIS_CERCO.length} níveis`) : `${h.vit} de ${N} vitórias`;
         const dia = t => { const d = new Date(t); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
         return H.length ? H.map(h => linha(h.nome, res(h), { data:dia(h.sexta), fill: h.completo ? '#ffd23f' : INK2 })) : vazio('Nenhum evento jogado ainda.', 'O evento abre toda sexta às 18h.', PROG.fds().aberto && (() => go('fds'))); }
-      return tab.length ? tab.map(row) : vazio('Ninguém no placar ainda.', 'Jogue uma partida: ela entra aqui sozinha!', () => abrirModos()); };
+      const rec = MAPA_ORDEM.map(id => [MAPAS[id].nome, SAVE.get(KM('melhor', id), {}).onda]).filter(x => x[1]);   /* o mapa muda todo dia: o recorde de cada um fica sempre à vista, e embaixo as melhores partidas no de hoje */
+      if (rec.length > 1 || rec.length && !tab.length) return [T('Recorde por mapa', 24, { fill:'#d9c9a8' }), ...rec.map(([n, o]) => linha(n, `Onda ${o}`)), ...tab.length ? [filete, T(`Melhores partidas: ${MP.nome}`, 24, { fill:'#d9c9a8' }), ...tab.map(row)] : []];
+      return tab.length ? [T(`Melhores partidas: ${MP.nome}`, 24, { fill:'#d9c9a8' }), ...tab.map(row)] : vazio('Ninguém no placar ainda.', 'Jogue uma partida: ela entra aqui sozinha!', () => abrirModos()); };
     const altH = k => stackH([abas, ...corpo(k)], SP.sm), sobra = Math.max(...ABAS_P.map(([, k]) => altH(k))) - altH(aba);   /* a caixa tem a altura da aba mais cheia: não pula (nem muda a inclinação) ao trocar de aba */
-    panel = Scroll(680, [abas, ...corpo(aba), sobra > SP.sm && { h:sobra - SP.sm, draw: () => {} }].filter(Boolean), SP.sm);   /* vão no fim (não minH, que centraliza): as abas ficam no mesmo lugar */
+    const deita = o => ({ ...o, draw: (r, box) => { const dx = TORTO*(r.y + r.h/2 - box.y - box.h/2); o.draw(R(r.x + dx, r.y, r.w, r.h), R(box.x + dx, box.y, box.w, box.h)); } });   /* cada linha acompanha a inclinação da caixa: a mesma folga dos dois lados, de cima a baixo */
+    panel = Scroll(680, [abas, ...corpo(aba), sobra > SP.sm && { h:sobra - SP.sm, draw: () => {} }].filter(Boolean).map(deita), SP.sm);   /* vão no fim (não minH, que centraliza): as abas ficam no mesmo lugar */
   }
   const emDebug = UI.screen === 'ajustes' && DEBUG.aberto;
   topo(b, emDebug ? 'Debug' : { howto:'Como jogar', ajustes:'Configurações' }[UI.screen] || 'Placar', () => { if (emDebug) DEBUG.aberto = false; else go(UI.screen === 'ajustes' ? AJUSTE.volta : 'menu'); });
   if (DEBUG_MENU && UI.screen === 'ajustes' && !emDebug) addHit(b.x + TB + SP.sm + 150, b.y + TB/2, 300, TB, debugToque);
-  panel.draw(R(b.x, b.y + TB + SP.md, b.w, panel.h));   /* mesma caixa nas duas telas: não pula ao trocar */
+  panel.draw(R(b.x + (UI.screen === 'scores' ? -TORTO*panel.h/2 : 0), b.y + TB + SP.md, b.w, panel.h));   /* mesma caixa nas duas telas: não pula ao trocar */
   if (UI.screen === 'ajustes' && UI.modal?.tipo === 'privacidade') Privacidade.desenha(b);
 }
 
@@ -3305,7 +3284,6 @@ const AV_LINHA = {
   fase: L => ({ t:[L[0].titulo], ic:(x, y) => icone(L[0].icone, x, y, 8) }),
   missao: L => ({ t: L.length > 1 ? [`${L.length} missões`] : ['Missão feita'], ganho:L.reduce((s, o) => s + (o.m.premio || 0), 0), ic:(x, y) => icUI('missoes', x, y, 18) }),
   marco: L => ({ t:[`Marco da onda ${L[0].onda}`, 'Marco!'], ganho:L[0].ess, dm:L[0].dm, ic:(x, y) => iconFit('ui_trofeu', x, y, 22) }),
-  mapa: L => ({ t:[`Novo mapa: ${L[0].nome}`, 'Novo mapa'], ic:(x, y) => icone('mapa', x, y, 6.5) }),
   catalogo: L => ({ t: L.length > 1 ? [`${L.length} novos no Catálogo`, `${L.length} no Catálogo`, `${L.length} novos`] : [`${bestNome(L[0].e)} no Catálogo`, bestNome(L[0].e), 'No Catálogo'], ic:(x, y) => { if (!cabecinha(L[0].e.id, x, y, 24)) livroIcon(x, y, 22); } }) };
 function avLinha(l, max) { const o = AV_LINHA[l.tipo](l.L), f = AV_SIG(19), g = o.ganho ? 34 + avLarg(`+${o.ganho}`, AV_LIL(19)) : 0, d = o.dm ? 34 + avLarg(`+${o.dm}`, AV_LIL(19)) : 0;
   for (const t of o.t) { const w = 28 + avLarg(t, f); if (w + g + d <= max) return { ...o, t, w:w + g + d, tw:w, g, d }; if (w + g <= max) return { ...o, t, w:w + g, tw:w, g, d:0 }; }
@@ -3345,7 +3323,7 @@ function drawRegra(bn) { ctx.save(); dimAll(.45); ctx.setTransform(UT); const b 
   vstack(b, [Scroll(w, L, SP.sm, 0, SP.lg)], SP.sm); ctx.restore(); }
 function drawPause() { if (!S.paused) return;
   ctx.save(); dimAll(.62); ctx.setTransform(UT); const b = screenBox();
-  const items = [['Continuar', () => { S.paused = false; }], ['Reiniciar', S.duelo ? () => Desafio.joga(S.duelo) : newGame], ['Configurações', () => ajustes('game')], ['Catálogo', () => abrirBestiario('game')], S.duelo ? ['Sair do desafio', Desafio.sai] : ['Menu', () => { S.paused = false; go('menu'); }]]
+  const items = [['Continuar', () => { S.paused = false; }], ['Reiniciar', S.duelo ? () => Desafio.joga(S.duelo) : deNovo], ['Configurações', () => ajustes('game')], ['Catálogo', () => abrirBestiario('game')], S.duelo ? ['Sair do desafio', Desafio.sai] : ['Menu', () => { S.paused = false; go('menu'); }]]
       .map(([l, f], i) => ({ h:BH, draw: (r, box) => btn(l, R(r.x + (r.w - 280)/2, r.y, 280, BH), f, { group:'pausa', box, cor: i ? BT.madeira : BT.amarelo }) }));
   const bp = pausaLista(b) ? R(b.x, b.y, b.w - 300 - SP.lg, b.h) : b;   /* com a lista, os botões vão para a esquerda e sobra um vão */
   vstack(bp, [{ h:62, draw: r => dlabel('Pausado', r, 52, { box:b }) }, Scroll(380, items, SP.md)], SP.md);
@@ -3656,7 +3634,7 @@ function saidaAbertura(dt) { if (UI.saida == null) return; UI.saida += dt; const
 let last = 0;
 function frame(ts) { if (Online.aberta()) return;   /* a camada do Online está na frente: o jogo dorme (online.js acorda) */
   const t = ts/1000, dt = Math.min(.05, last ? t - last : 0); last = t;
-  UI.t += dt; tourVigia(dt); adianta(); Guarda.atualiza((UI.screen === 'menu' || UI.screen === 'title') && !emPartida()); if (UI.screen === 'game' && !S.paused && !tourAtivo() && !(S.banner && S.banner.hold)) { const n = S.speed; for (let i = 0; i < n; i++) update(dt); ambiente(dt); }
+  UI.t += dt; viraMapa(); tourVigia(dt); adianta(); Guarda.atualiza((UI.screen === 'menu' || UI.screen === 'title') && !emPartida()); if (UI.screen === 'game' && !S.paused && !tourAtivo() && !(S.banner && S.banner.hold)) { const n = S.speed; for (let i = 0; i < n; i++) update(dt); ambiente(dt); }
   somTela(); draw(); saidaAbertura(dt); if (FPS) fpsMeter(ts); requestAnimationFrame(frame); }
 const ambiente = dt => Ambiente.on && Ambiente.update(dt, { monstros: S.trolls.filter(t => alive(t) && !KIND[t.kind].voa).map(t => onde(t)) });
 // ?fps na URL: mostra quadros por segundo e quanto do quadro vai para o cenário animado
@@ -3716,13 +3694,14 @@ function reservas() { for (const k of TARDE) if (!IM[k]) IM[k] = k.startsWith('p
 const logoDepois = () => fundo([() => umaVez('nuvem', () => Chefoes.nuvem()), ...MP.sertao ? [() => trazArte('s_mapa2')] : [], ...[...TARDE].filter(k => k.startsWith('p_')).map(k => () => trazArte(k)), ...daTorre(tiposOk()), ...RUNAS.map(k => () => trazArte(k)), ...MP.sertao ? [() => trazArte('s_mapa3')] : []]);
 const INSTALADO = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || !!navigator.standalone, EXTRAS_DO_MAPA = () => Object.keys(ASSETS).filter(k => /^(mapa_ext|ac_ext\d)$/.test(k));   // EXTRAS: a sobra de cenário das telas altas (pacotes.mjs)
 // guarda o resto do mapa no aparelho (guarda.js). Se não der e o jogo está na tela de início, baixa tudo como antes: ele promete funcionar sem internet
+const marcaPronto = () => { if (window.__GUARDADO) SAVE.set('prontos', [...new Set([MAPA, ...SAVE.get('prontos', [])])]); };   // mapas inteiros no aparelho: sem internet, só eles abrem (mapaDaVez)
 const guardaTudo = () => Guarda.comeca(MAPA, INSTALADO).catch(() => 'sem').then(r => { window.__GUARDADO = r === 'ok'; if (r === 'sem' && INSTALADO) trazTudo(); });
 // o que só aparece com monstro na tela: tiros, explosões, estragos e poderes. Ficam na partida as peças que a obra usa (ferramentas/testar.mjs, 'abertura:luta', acusa quem faltar)
 const DE_LUTA = /^(proj_|imp_|rastro_|bala_|expl\d|bola\d|jato\d|dano_|cor_|h_(?!lasca|brilho|faisca|cupula)|(projetil|virote|pedra_raio)$)/, TUDO_ANTES = SEM_PRESSA || Bichos.TESTE, daLuta = k => DE_LUTA.test(k) || FOLHAS_T.has(k) && !folhasDe([]).includes(k);
 const daPartida = () => [...daCarga().filter(k => SEM_PRESSA || !adiavel(k) && (TUDO_ANTES || !daLuta(k))).map(k => () => load(k, ASSETS[k])), () => Poeira.load('assets/fx/'), () => Ambiente.load(MP.amb.dir), ...SEM_PRESSA ? [carregarDesafio] : [] /* só a tela de modos mostra */, ...TUDO_ANTES ? monstros : []];
 const monstros = [() => MAPA === 'campo' && Mapinguari.load('assets/mapinguari/'), () => VEM_SACI && Inimigos.load('assets/inimigos/', true), () => Estados.load('assets/fx/estados/'), () => Bichos.load('assets/bichos/', MAPA)];
 let lutaVem = Promise.resolve(); const trazLuta = () => TUDO_ANTES ? Promise.resolve() : Promise.all(folhasDe(tiposOk()).map(trazArte)).then(() => Promise.all([...monstros.map(Carga.pede), ...daCarga().filter(k => !adiavel(k)).map(trazArte)]));   // as folhas primeiro: quem já entrou está construindo
-const abre = () => { window.__READY = true; requestAnimationFrame(frame); Carga.some(); };
+const abre = () => { window.__READY = true; requestAnimationFrame(frame); if (!Carga.esperando) Carga.some(); };   // esperando = já pediram a partida ("Jogar de novo" no mapa novo): a tela de carga fica até ela abrir
 // a abertura espera só o que ela mostra: o fundo, o logo e, por pouco tempo, as letras (só o "Toque para começar" as usa). O saguão vem logo atrás; quem toca antes vê o progresso. Quem volta direto para o saguão espera por ele
 const SO_TITULO = !SEM_PRESSA && !Bichos.TESTE && (UI.screen === 'title' || UI.screen === 'duelo'), LETRAS_TITULO = 2000;   // ms
 const doTitulo = [() => load('titulo', ASSETS.titulo), ...Desafio.mapa() ? [() => load('mini_' + MAPA, ASSETS['mini_' + MAPA])] : [], () => Logo.load('assets/logo/'), () => Promise.race([Carga.letras(), new Promise(ok => setTimeout(ok, LETRAS_TITULO))])];
@@ -3735,7 +3714,7 @@ const codigoDaPartida = (LEVE ? daVila() : Carga.grupo(SO_TITULO ? doTitulo : [.
   .then(() => { if (MP.sertao) Sertao.arte(); if (MP.pantano) Acampamento.aplica();
     Ambiente.init({ W, H, PATH, SPOTS, amb: MP.amb, mapa: IM.mapa, obst: Object.keys(FECHADA).map(i => SPOTS[i]), portao: GATE_BOX }); Ambiente.on = AJUSTE.cenario; corChao(); while (Poeira.prepara());   /* folhas de poeira prontas antes da partida */
     if (LEVE) { window.__TUDO = window.__LUTA = true; window.__parado = true;   /* quem manda desenhar é a página de fora; antes da partida não há o que mostrar */ Carga.libera(); return abre(); }
-    const tudo = () => { window.__TUDO = true; }; const segue = () => { if (SEM_PRESSA) tudo(); else logoDepois().then(tudo).then(() => { if (!window.Capacitor) guardaTudo(); }); };
+    const tudo = () => { window.__TUDO = true; }; const segue = () => { if (SEM_PRESSA) tudo(); else logoDepois().then(tudo).then(() => { if (!window.Capacitor) guardaTudo().then(marcaPronto); }); };
     lutaVem = trazLuta().then(() => { reservas(); Carga.libera('__LUTA'); segue(); }); lutaVem.catch(err => { Carga.quebrou(); throw err; });
     Carga.libera(); return TUDO_ANTES ? lutaVem.then(() => { if (SEM_PRESSA) abre(); else Bichos.comeca(jogarFase, abrirFases); }) : null; });
 codigoDaPartida
@@ -4042,7 +4021,7 @@ function bestCaminhos(e) { if (!e.tipo || !RUNA[e.tipo]) return []; const R4 = R
   return [...(c ? [`Nível 2: ${c.map(t => TT[t].nome).join(' ou ')}`] : []), `Nível 4: ${R4.A.nome} ou ${R4.B.nome}`]; }
 
 Bichos.registra({ KIND, TIER, GATE, GATE_AT, NOMES, PLURAL, ELEM, INTRO:BEST_INTRO, FICHAS:BEST_MONSTROS, ARMOR, MAPA, jogo:{ TOTAL, STOP, PULO, ESC_RECUO, at, hurt, velK, PASSO, SFX, golpe:GATE.golpe, tapa:(x, y, r) => habBtns().some(b => Math.hypot(b.x - x, b.y - y) < b.r + r) } });
-Desafio.abre();
+Desafio.abre(); try { if (sessionStorage.getItem('spellguard-jogar')) { sessionStorage.removeItem('spellguard-jogar'); if (UI.screen === 'menu') Carga.quando(newGame); } } catch (e) {}   // "Jogar de novo" depois da troca do mapa (modos.js)
 window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < n && UI.screen === 'game' && !S.end; i++) update(dt); }, K: { SPOTS, FECHADA, ARMA_SPOT, OBRA, TORRE_HP, PATH, limparCusto, consertoCusto, rangeOf, LVL, TIPOS }, ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused && !(S.banner && S.banner.hold)) { update(dt); ambiente(dt); } } somTela(); draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, GATE, PREMIO, ELEM, RUNA, RUNA_CUSTO, LVL, NIVEL5, ECON, custoTorre, custoSobe, consertoCusto, waveCounts: i => waveList(i).reduce((n, x) => (n[x.kind] = (n[x.kind] || 0) + 1, n), {}), menuBtns, portaoBtn, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
   hab: { usar: (k, x, y) => lancar(k, x, y), ouro: k => habOuro(k), pronta: k => habPronta(k), tocar: k => tocarHab(k), btns: () => habBtns(), HAB,
     nivel: (k, n) => { S.habNivel[k] = n; },
@@ -4056,6 +4035,6 @@ window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 <script src="foguetorio.js?v=db91b7b"></script>
 <script src="uirapuru.js?v=47a7fcb"></script>
 <script>(() => { const P = parent !== window && parent.Som; if (!P) return; SFX.play = (n, o) => { try { P.daVila(window, n, o); } catch (e) {} return false; }; for (const ev of ['touchend', 'pointerup', 'click']) addEventListener(ev, P.acorda, true); P.traz(document.querySelector('script[src*="som.js"]').src); })();</script>
-<script src="online/mundo.js?v=478ff4a3"></script>
+<script src="online/mundo.js?v=eaf8c0f7"></script>
 </body>
 </html>
