@@ -68,7 +68,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
   addEventListener('DOMContentLoaded', () => { if (window.__FALTOU) { if (window.parent === window) setTimeout(recarrega, Math.min(30000, 2000*2**vez)); } else try { sessionStorage.removeItem(K); } catch (e) {} });
   setTimeout(() => { if (typeof Carga === 'undefined' && !window.__FALTOU) avisa('Internet lenta…'); }, 30000);   /* rede.js ou carga.js pendurados: ainda não há quem mostre o botão */
 })();</script>
-<script>/* medição: entra logo, para contar quem desiste enquanto carrega; vem solta, sem segurar a abertura, e o vigia não liga se um bloqueador a barrar. Até ela chegar, os eventos esperam nesta fila */ { const fila = []; window.medir = (...a) => { if (fila.length < 20) fila.push(a); }; window.medir.fila = fila; const s = document.createElement('script'); s.src = 'medir.js?v=4'; s.async = true; s.fetchPriority = 'low'; document.head.append(s); }</script>
+<script>/* medição: entra logo, para contar quem desiste enquanto carrega; vem solta, sem segurar a abertura, e o vigia não liga se um bloqueador a barrar. Até ela chegar, os eventos esperam nesta fila */ { const fila = []; window.medir = (...a) => { if (fila.length < 20) fila.push(a); }; window.medir.fila = fila; const s = document.createElement('script'); s.src = 'medir.js?v=5'; s.async = true; s.fetchPriority = 'low'; document.head.append(s); }</script>
 <script src="rede.js?v=4"></script>
 <script src="girar.js?v=1"></script>
 <script src="online.js?v=13"></script>

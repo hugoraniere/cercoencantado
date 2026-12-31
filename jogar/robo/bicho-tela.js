@@ -24,7 +24,7 @@ const mapas = el('<div id="mapas"></div>', document.body);
 // a vila só começa a baixar depois das imagens da primeira tela, para a escolha aparecer logo (ou depois deste prazo, em ms)
 const PRAZO_TELA = 1200, primeira = new Promise(ok => { addEventListener('load', ok); setTimeout(ok, PRAZO_TELA); });
 class Arena { static todas = [];
-  constructor() { Arena.todas.push(this); this.caixa = el('<div class="arena"></div>', mapas); this.f = el('<iframe title="partida" tabindex="-1"></iframe>', this.caixa); primeira.then(() => { this.f.src = 'jogo-bicho.html?v=5a13a2f6&mapa=campo'; }); const m = () => { this.f.style.width = innerWidth + 'px'; this.f.style.height = innerHeight + 'px'; }; m(); addEventListener('resize', m); }
+  constructor() { Arena.todas.push(this); this.caixa = el('<div class="arena"></div>', mapas); this.f = el('<iframe title="partida" tabindex="-1"></iframe>', this.caixa); primeira.then(() => { this.f.src = 'jogo-bicho.html?v=f1762da9&mapa=campo'; }); const m = () => { this.f.style.width = innerWidth + 'px'; this.f.style.height = innerHeight + 'px'; }; m(); addEventListener('resize', m); }
   get J() { return this.f.contentWindow; } ev(s) { const J = this.J, F = J.__F ||= new Map(); let f = F.get(s); if (!f) { const e = J.document.createElement('script'); e.textContent = s.endsWith('; 0') ? `window.__f = () => { ${s}; }` : `window.__f = () => (${s})`; J.document.head.append(e); e.remove(); f = J.__f; F.set(s, f); } return f(); }   /* sem eval: a página publicada proíbe */ get S() { return this.J.__T.S(); }
   async pronta() { while (!this.J?.__READY || !this.J.__T) await new Promise(r => setTimeout(r, 100));
     this.J.document.getElementById('carga')?.remove(); if (ENT) { const q = this.J.document.getElementById('safe'); if (q) { q.style.left = q.style.right = ENT + 'px'; this.J.dispatchEvent(new this.J.Event('resize')); } }
@@ -72,6 +72,9 @@ const avisaJogo = (a, v, n) => { (window.__resumos ??= []).push(a); if (parent !
 function medePartida(modo, dados) { const ini = Rel.agora(), id = Math.random().toString(36).slice(2, 8), seg = () => Math.round((Rel.agora() - ini)/100)/10;
   avisaJogo(`comecou ${modo} robo`); let vivo = true;
   const fecha = (r, por) => { if (!vivo) return; vivo = false; window.__saiu = null; const s = seg(); if (por) avisaJogo(`fim ${modo} robo ${r === 'venceu' ? 'ganhou' : r} ${por}`, s); avisaJogo(JSON.stringify({ id, m:modo, c:'robo', r, ...dados() }), s, 'resumo'); };
+  // quem some sem tocar em Voltar (fechou a aba, o iPhone fechou o app) também conta: quando a página some, e a cada 30 s, sai um resumo parcial com r:'saiu' e o mesmo id (vale a última linha de cada id)
+  let foi = ''; const parcial = () => { if (!vivo) return; try { const j = JSON.stringify({ id, m:modo, c:'robo', r:'saiu', ...dados() }); if (j !== foi) { foi = j; avisaJogo(j, seg(), 'resumo'); } } catch (e) {} };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) parcial(); }); addEventListener('pagehide', parcial); const pulso = setInterval(() => { if (vivo) parcial(); else clearInterval(pulso); }, 30000);
   window.__saiu = () => fecha('saiu'); return fecha; }
 // o vídeo só começa com o saguão já inteiro na tela
 const comecou = async () => { await espera(.4); window.__PRONTO = true; };

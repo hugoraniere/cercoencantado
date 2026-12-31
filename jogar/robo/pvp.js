@@ -33,7 +33,7 @@ const mapas = el('<div id="mapas"></div>', document.body);
 const PRAZO_TELA = 1200, primeira = new Promise(ok => { addEventListener('load', ok); setTimeout(ok, PRAZO_TELA); });
 class Arena { static todas = [];
   constructor(mapa, semente = 7, metade = 0) { Object.assign(this, { semente, metade, x:0, y:0, z:1, vivos:new Map(), metros:0, troco:0, porTipo:{} }); Arena.todas.push(this); this.caixa = el('<div class="arena"></div>', mapas);
-    this.f = el('<iframe title="partida"></iframe>', this.caixa); primeira.then(() => { this.f.src = `jogo.html?v=ed52c619&mapa=${mapa}`; }); this.mede(); addEventListener('resize', () => this.mede()); }
+    this.f = el('<iframe title="partida"></iframe>', this.caixa); primeira.then(() => { this.f.src = `jogo.html?v=3cb06b60&mapa=${mapa}`; }); this.mede(); addEventListener('resize', () => this.mede()); }
   mede() { this.w = metadeW(this.metade); this.f.style.width = this.w + 'px'; this.f.style.height = innerHeight + 'px'; }
   get J() { return this.f.contentWindow; } // roda um trecho dentro do jogo. Cada trecho vira uma função uma vez só, num <script> do próprio quadro: assim não precisa de eval, que algumas páginas proíbem
   ev(s) { const J = this.J, F = J.__F ||= new Map(); let f = F.get(s); if (!f) { const e = J.document.createElement('script'); e.textContent = s.endsWith('; 0') || s.endsWith('; 0;') ? `window.__f = () => { ${s}; }` : `window.__f = () => (${s})`; J.document.head.append(e); e.remove(); f = J.__f; F.set(s, f); } return f(); } get S() { return this.J.__T.S(); }
@@ -115,6 +115,9 @@ const avisaJogo = (a, v, n) => { (window.__resumos ??= []).push(a); if (parent !
 function medePartida(modo, dados) { const ini = Rel.agora(), id = Math.random().toString(36).slice(2, 8), seg = () => Math.round((Rel.agora() - ini)/100)/10;
   avisaJogo(`comecou ${modo} robo`); let vivo = true;
   const fecha = (r, por) => { if (!vivo) return; vivo = false; window.__saiu = null; const s = seg(); if (por) avisaJogo(`fim ${modo} robo ${r === 'venceu' ? 'ganhou' : r} ${por}`, s); avisaJogo(JSON.stringify({ id, m:modo, c:'robo', r, ...dados() }), s, 'resumo'); };
+  // quem some sem tocar em Voltar (fechou a aba, o iPhone fechou o app) também conta: quando a página some, e a cada 30 s, sai um resumo parcial com r:'saiu' e o mesmo id (vale a última linha de cada id)
+  let foi = ''; const parcial = () => { if (!vivo) return; try { const j = JSON.stringify({ id, m:modo, c:'robo', r:'saiu', ...dados() }); if (j !== foi) { foi = j; avisaJogo(j, seg(), 'resumo'); } } catch (e) {} };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) parcial(); }); addEventListener('pagehide', parcial); const pulso = setInterval(() => { if (vivo) parcial(); else clearInterval(pulso); }, 30000);
   window.__saiu = () => fecha('saiu'); return fecha; }
 // as torres do lado da pessoa numa vila, sem contar as que já vieram prontas (antes)
 const contaTorres = (a, antes = []) => { const T = {}, U = {}; a.S.towers.forEach((t, i) => { if (!t || a.ARMA[i]) return; const v = antes.find(x => x[0] === i && x[1] === t.type); if (!v) T[t.type] = (T[t.type] || 0) + 1; const n = (t.lvl || 0) - (v?.[2] || 0); if (n > 0) U[t.type] = (U[t.type] || 0) + n; }); return { T, U }; };

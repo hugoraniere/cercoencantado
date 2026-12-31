@@ -1,7 +1,7 @@
 // Sobrevivência em dupla, só as contas. Uma vila só (o __sim de mundo.js com o __dupla de mundo-dupla.js), igual nos dois aparelhos e no juiz.
 // Portão e vidas em comum. Cada um tem o seu dinheiro: o que a vila rende (monstro derrubado, por qualquer torre, e prêmio de onda) é dividido ao meio.
 // Cada um constrói onde quiser, e só o dono melhora ou derruba a própria torre. Acaba quando o portão cai; o placar é a onda alcançada.
-import { PASSOS, DT, TORRES, digital } from './comum.mjs?v=15d2beec';
+import { PASSOS, DT, TORRES, digital } from './comum.mjs?v=67d770af';
 export const OURO = 120;   // moedas de cada um no começo
 export const DURA = 315;   // segundos: o servidor no ar encerra a sala aos 350 (MODOS.cerco.teto); a partida acaba antes, sem publicar nada novo nele
 const DESTRUIR = 20;   // ['s', 20 + lugar] derruba a torre; ['s', lugar] melhora. O servidor já aceita 's' com número de 0 a 39

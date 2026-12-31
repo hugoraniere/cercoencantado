@@ -20,12 +20,16 @@ export function acompanha(rede, modo) {
   const de = `${modo} ${rede.contra || 'amigo'}`, ini = performance.now(), seg = () => (performance.now() - ini)/1000, ja = new Set(); let quadros = 0, lentos = 0, soma = 0, avisos = 0, fora = 0, vivo = true, antes = ini, velhas = rede.quedas.length;
   let anotado = null; try { anotado = anota(rede.jogo, rede.lado, modo); } catch { /* medir nunca atrapalha a partida */ }
   const id = Math.random().toString(36).slice(2, 8);
+  // a partida não espera o fim para existir: quando a página some, e a cada 30 s, sai um resumo parcial com r:'saiu' e o mesmo id (vale a última linha de cada id). O iPhone fecha o app sem avisar, e contra o robô ninguém mais conta o fim
+  let foi = ''; const parcial = () => { if (!vivo) return; try { const d = { id, m:modo, c:rede.contra || 'amigo', r:'saiu', ...anotado?.() }, j = JSON.stringify(d); if (j !== foi) { foi = j; resumo(d, seg()); } } catch { /* medir nunca atrapalha a partida */ } };
+  const some = () => { if (document.hidden) parcial(); }; document.addEventListener?.('visibilitychange', some); globalThis.addEventListener?.('pagehide', parcial); let pulso = 0;
   conta(`comecou ${de}`); if (modo === 'horda') for (const k of rede.pedido?.horda || []) conta(`monstro ${modo} ${k}`);
   rede.aoJogar = j => { if (j[0] === 's' && modo === 'horda' && j[1] < 8) { const J = window.__jogo; j = ['m', J?.ks?.[rede.lado]?.[j[1] >> 1]]; if (!j[1]) return; } const o = { m:'monstro', t:'torre' }[j[0]]; if (!o || ja.has(o)) return; ja.add(o); conta(`primeira ${modo} ${o} ${j[0] === 'm' ? j[1] : j[2]}`, seg()); };
   const quadro = () => { quadros++; if (vivo) requestAnimationFrame(quadro); }; requestAnimationFrame(quadro);
   const i = setInterval(() => { const t = performance.now(), dt = t - antes, f = quadros*1000/dt; antes = t; quadros = 0;
+    if (++pulso % 30 === 0) parcial();
     if (rede.quedas.length > velhas) { velhas = rede.quedas.length; if (!fora) { fora = t; conta(`queda ${de}`, seg()); } } if (fora && rede.online) { conta(`voltou ${de}`, (t - fora)/1000); fora = 0; }
     if (document.hidden || dt > 3000 || f >= 25) { lentos = soma = 0; return; } soma += f; if (++lentos === 10) { if (avisos++ < 3) conta(`lento ${modo}`, soma/10); lentos = soma = 0; } }, 1000);
-  return (fim, lado) => { if (!vivo) return; vivo = false; clearInterval(i); rede.aoJogar = null; const anulada = !['portao', 'tempo', 'pontos', 'saiu', 'sumiu'].includes(fim.por) || fim.v < 0 && fim.por === 'sumiu'; const r = anulada ? 'anulada' : fim.v === lado ? 'venceu' : fim.v < 0 ? 'empate' : 'perdeu'; conta(`fim ${de} ${r === 'venceu' ? 'ganhou' : r} ${fim.por}`, seg());
+  return (fim, lado) => { if (!vivo) return; vivo = false; clearInterval(i); rede.aoJogar = null; document.removeEventListener?.('visibilitychange', some); globalThis.removeEventListener?.('pagehide', parcial); const anulada = !['portao', 'tempo', 'pontos', 'saiu', 'sumiu'].includes(fim.por) || fim.v < 0 && fim.por === 'sumiu'; const r = anulada ? 'anulada' : fim.v === lado ? 'venceu' : fim.v < 0 ? 'empate' : 'perdeu'; conta(`fim ${de} ${r === 'venceu' ? 'ganhou' : r} ${fim.por}`, seg());
     try { resumo({ id, m:modo, c:rede.contra || 'amigo', r, ...anotado?.() }, seg()); } catch { /* idem */ } };
 }
