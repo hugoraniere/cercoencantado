@@ -1,11 +1,12 @@
 // Perguntas prontas sobre o uso do site e do jogo, só SQL de leitura. Usadas por ferramentas/dados.mjs e pela página /dashboard.
 
 // V = uma linha por visita (s), já com os filtros. ts e tj somam os segundos à vista no site e no jogo.
-export function consultas({ dias = 7, de = '', teste = false, semHugo = false } = {}) {
+export function consultas({ dias = 7, de = '', teste = false, semHugo = false, soHugo = false } = {}) {
   const desde = `date('now','-3 hours','-${Math.max(0, Math.floor(+dias) - 1 || 0)} days')`, d = String(de).toLowerCase().replace(/[^a-z0-9._-]/g, '');
   const B = `dia >= ${desde} AND teste = ${teste ? 1 : 0}`;
   // --de: quem chegou agora por esse link e quem voltou depois de ter vindo por ele na primeira vez (evento primeira)
-  const eu = semHugo ? ` AND s NOT IN (SELECT s FROM e WHERE ${B} AND (de = 'hugo' OR n='primeira' AND a = 'hugo'))` : '';
+  // eu / os outros: o que dá para saber é quem entrou pelo link ?de=hugo
+  const eu = semHugo || soHugo ? ` AND s ${soHugo ? '' : 'NOT '}IN (SELECT s FROM e WHERE ${B} AND (de = 'hugo' OR n='primeira' AND a = 'hugo'))` : '';
   const F = B + eu + (d ? ` AND s IN (SELECT s FROM e WHERE ${B} AND (de = '${d}' OR n='primeira' AND a = '${d}'))` : '');
   const V = `WITH v AS (SELECT s, min(dia) dia, min(hora) hora, max(de) de, max(ap) ap, max(nav) nav, max(uf) uf, max(volta) volta,
     max(pais) pais, ifnull(max(CASE WHEN n='primeira' THEN a END), max(de)) prim, max(n='torre') torre, max(onde='site') site, max(onde='jogo') jogo, max(n='partida') jogou, max(n='fim') terminou, max(CASE WHEN n='onda' THEN v END) onda,
@@ -17,7 +18,7 @@ export function consultas({ dias = 7, de = '', teste = false, semHugo = false } 
   const RS = `WITH r AS (SELECT s, v seg, a, json_extract(a,'$.m') modo, json_extract(a,'$.c') contra, json_extract(a,'$.r') resultado FROM e WHERE id IN (SELECT max(id) FROM e WHERE ${F} AND n='resumo' GROUP BY s, json_extract(a,'$.id')))`;
   const itens = campo => `SELECT modo, contra, resultado, s, a, j.key k, j.value q FROM r, json_each(r.a, '$.${campo}') j`;
   // quem mandou algo nos últimos 5 minutos; olha só as últimas 3000 linhas, para poder repetir sem gastar a cota do banco
-  const agora = `WITH u AS (SELECT s, onde, max(t) t FROM e WHERE id > (SELECT max(id) - 3000 FROM e) AND teste = ${teste ? 1 : 0} AND t >= (CAST(strftime('%s','now') AS INTEGER) - 300) * 1000${semHugo ? " AND de <> 'hugo'" : ''} GROUP BY s)
+  const agora = `WITH u AS (SELECT s, onde, max(t) t FROM e WHERE id > (SELECT max(id) - 3000 FROM e) AND teste = ${teste ? 1 : 0} AND t >= (CAST(strftime('%s','now') AS INTEGER) - 300) * 1000${soHugo ? " AND de = 'hugo'" : semHugo ? " AND de <> 'hugo'" : ''} GROUP BY s)
     SELECT count(*) ativos, ifnull(sum(onde='site'),0) no_site, ifnull(sum(onde='jogo'),0) no_jogo FROM u`;
   return {
     agora: ['Quantas visitas mandaram algo nos últimos 5 minutos', agora],
