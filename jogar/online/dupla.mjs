@@ -1,7 +1,7 @@
 // Sobrevivência em dupla, ao vivo: os dois na mesma vila contra os monstros. As contas estão em regras/dupla.mjs e o mapa em mundo-dupla.js; aqui só telas e toques.
 // Para o servidor é uma sala de Cerco (mesmas jogadas aceitas, sem publicar nada nele) com outro número de contas: a fila e a sala só juntam dupla com dupla.
-import { Dupla, DURA, PEDIDO, OURO } from './regras/dupla.mjs?v=7042b16b'; import { TORRES, MODOS, mistura } from './regras/comum.mjs?v=7042b16b'; import { JOGO } from './endereco.js?v=7042b16b'; import { procurar } from './fila.mjs?v=7042b16b'; import { RedeRobo, ROBO_ELE } from './robo.mjs?v=7042b16b';
-import { EU, ENTRA, AMIGO, procura, procurando, porTras, prepara, mostraFim, ligaSair, quebrou, avisaJogo, telaErro, salaPorCodigo, avisosDaRede, textoFim } from './tela.mjs?v=7042b16b';
+import { Dupla, DURA, PEDIDO, OURO } from './regras/dupla.mjs?v=06d7a63f'; import { TORRES, MODOS, mistura } from './regras/comum.mjs?v=06d7a63f'; import { JOGO } from './endereco.js?v=06d7a63f'; import { procurar } from './fila.mjs?v=06d7a63f'; import { RedeRobo, ROBO_ELE } from './robo.mjs?v=06d7a63f';
+import { EU, ENTRA, AMIGO, procura, procurando, porTras, prepara, mostraFim, ligaSair, quebrou, avisaJogo, telaErro, salaPorCodigo, avisosDaRede, textoFim } from './tela.mjs?v=06d7a63f';
 window.__jogoN = mistura(JOGO, 0x44550003);   // mude o último número quando a partida da Dupla mudar
 // quem eu sou: um dos rostos que o jogo já tem e um nome curto, guardados só neste aparelho. Não vão para o servidor nem para a medição
 const CARAS = ['tour/guia.webp', 'sertao/quincas0.webp', 'sertao/tiao0.webp', 'sertao/zefa0.webp'], PERFIL = (() => { try { return JSON.parse(localStorage.getItem('cerco-perfil')) || {}; } catch (e) { return {}; } })(), guarda = () => { try { localStorage.setItem('cerco-perfil', JSON.stringify(PERFIL)); } catch (e) {} };

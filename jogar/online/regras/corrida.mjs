@@ -1,6 +1,6 @@
 // Corrida das Ondas, só as contas. Roda igual nos dois aparelhos e no juiz. vilas[p] = __sim da vila do jogador p.
 // As mesmas ondas, com o mesmo sorteio, chegam nas duas vilas; cada um defende a sua. Limpou, vem a próxima. Quem estiver na frente no fim ganha.
-import { DT, PASSOS, digital } from './comum.mjs?v=7042b16b';
+import { DT, PASSOS, digital } from './comum.mjs?v=06d7a63f';
 export const DURA = 120, ONDAS = 12;   // segundos; quantas ondas existem
 export const OURO = 160;   // moedas no começo
 const PINGA = 4, VIDA = .75, PASSO = 2, FILA = .38, RESPIRO = .3, PRIMEIRAS = [[13, 1], [6, 0]];   // os números do protótipo que o Hugo viu. PRIMEIRAS: plataforma e nível das duas torres que já vêm prontas

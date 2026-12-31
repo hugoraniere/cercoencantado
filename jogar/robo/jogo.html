@@ -130,7 +130,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="ambiente.js?v=11"></script>
 <script src="som.js?v=8"></script>
 <script src="progresso.js?v=28"></script>
-<script src="pantano.js?v=17"></script>
+<script src="pantano.js?v=18"></script>
 <script src="caipora.js?v=18"></script>
 <script src="bichos.js?v=67"></script>
 <script src="mapas.js?v=34"></script>
@@ -152,7 +152,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="arqueira_dados.js?v=28"></script>
 <script src="arqueira.js?v=46"></script>
 <script src="torres_obra.js?v=21"></script>
-<script src="torres_fx.js?v=21"></script>
+<script src="torres_fx.js?v=22"></script>
 <script src="vida.js?v=2"></script>
 <script src="fim.js?v=5"></script>
 <script src="compartilhar.js?v=2"></script>
@@ -396,6 +396,15 @@ const RAD = Math.PI/180, lerp = (a,b,k) => a + (b-a)*k, cl = k => Math.max(0, Ma
 const CUM = [0]; for (let i = 1; i < PATH.length; i++) CUM.push(CUM[i-1] + Math.hypot(PATH[i][0]-PATH[i-1][0], PATH[i][1]-PATH[i-1][1]));
 const TOTAL = CUM[CUM.length-1], STOP = TOTAL - 22;
 if (PANT) Pantano.preparaAgua(PATH, CUM);   // trechos do caminho em cima da água (o cabeça-de-cuia mergulha ali)
+// água do mapa (geo.AGUA: anéis x,y,x,y... tirados da arte; hoje só o Pântano tem): marca no chão (queimado, brasa, rachadura) e foguinho não aparecem em cima dela.
+// O dano não muda, só o desenho. chaoFirme recorta o que for desenhado depois (dentro de um save); o caminho do recorte é montado uma vez
+const AGUA = MP.geo && MP.geo().AGUA || [], AGUA_CX = AGUA.map(a => { const c = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < a.length; i += 2) { c[0] = Math.min(c[0], a[i]); c[1] = Math.min(c[1], a[i + 1]); c[2] = Math.max(c[2], a[i]); c[3] = Math.max(c[3], a[i + 1]); } return c; });
+let AGUA_P = null;
+const pertoAgua = (x, y, r) => AGUA_CX.some(c => x + r > c[0] && x - r < c[2] && y + r > c[1] && y - r < c[3]);
+function naAguaXY(x, y) { let den = false; for (let k = 0; k < AGUA.length; k++) { const a = AGUA[k], c = AGUA_CX[k]; if (x < c[0] || x > c[2] || y < c[1] || y > c[3]) continue;
+    for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2) if ((a[i + 1] > y) !== (a[j + 1] > y) && x < (a[j] - a[i])*(y - a[i + 1])/(a[j + 1] - a[i + 1]) + a[i]) den = !den; } return den; }
+function chaoFirme(x, y, r, c = ctx) { if (!pertoAgua(x, y, r)) return; if (!AGUA_P) { AGUA_P = new Path2D(); AGUA_P.rect(-9999, -9999, 20000, 20000); for (const a of AGUA) { AGUA_P.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) AGUA_P.lineTo(a[i], a[i + 1]); AGUA_P.closePath(); } }
+  c.clip(AGUA_P, 'evenodd'); }
 // portão do castelo: os monstros param na frente e batem até quebrar (S.lives = vida do portão)
 // golpe = dano e intervalo de cada monstro; o nível multiplica o dano
 const GATE = { hp:100, flecha:{ cd:.8, parte:.2 },   // cada flecha tira 20% da vida máxima de quem bate no portão
@@ -1315,7 +1324,7 @@ function drawArqueiros() { const e = .13, T = S.arcoT || [0, 0];
   if (S.arcoT) S.arcoT = S.arcoT.map(v => Math.max(0, v - 1/60)); }
 function drawPocas() { ctx.save(); ctx.setTransform(WT);
   for (const p of S.pocas) { const a = Math.min(1, p.t/.2, (p.dur - p.t)/.5), r = p.r*(.7 + .3*Math.min(1, p.t/.3));
-    if (p.brasa) { ctx.globalAlpha = a; hSpr('g_brasas', p.x, p.y, r*3.1); ctx.globalAlpha = 1; continue; }
+    if (p.brasa) { ctx.save(); chaoFirme(p.x, p.y, r*1.6); ctx.globalAlpha = a; hSpr('g_brasas', p.x, p.y, r*3.1); ctx.restore(); continue; }
     ctx.globalAlpha = .85*a; ctx.fillStyle = '#3a2208'; ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r*.42, 0, 0, 7); ctx.fill();
     ctx.globalAlpha = .5*a; ctx.fillStyle = '#c87a18'; ctx.beginPath(); ctx.ellipse(p.x - r*.2, p.y - r*.08, r*.5, r*.16, 0, 0, 7); ctx.fill();
     if (p.fogo) { const im = IM.oleo_fogo, w = r*2.2*(1 + .05*Math.sin(S.time*14)), h = w*im.height/im.width; ctx.globalAlpha = a; ctx.drawImage(im, p.x - w/2, p.y - h*.62, w, h); } }
@@ -1894,7 +1903,7 @@ function drawFx(f) { if (f.kind === 'mata' && !f.desenha) return; ctx.save(); ct
   if (f.kind === 'gelo' && f.o && alive(f.o)) { const o = f.o, [gx, gy] = onde(o), k = f.t/1.8; ctx.globalAlpha = Math.min(1, 3*(1 - k)); if (f.ouro) for (let i = 0; i < (f.t > .3 ? 3 : 0); i++) { const a = S.time*6 + i*2.094; icUI('estrela', gx + Math.cos(a)*21, gy - hgt(o) + 11 + Math.sin(a)*7, 17); }   // tonto: estrelas girando em volta da cabeça, abaixo da barra de vida
     else for (let i = 0; i < 2; i++) { const a = S.time*3 + i*3.14; hSpr('g_estrelaA', gx + Math.cos(a)*14, gy - hgt(o) - 8 + Math.sin(a)*3, 22); } }
   if (f.kind === 'fogo') { if (f.t < 0) { ctx.restore(); return; } const k = f.t/FOGO_T, T = [.07, .18, .42, .7, 1], fr = T.findIndex(v => k < v), sc = f.r*1.55/282;
-    ctx.globalAlpha = .3*cl(1 - k); ctx.fillStyle = 'rgb(40,22,12)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 6, f.r*.6, f.r*.26, 0, 0, 7); ctx.fill();   // chão queimado
+    ctx.save(); chaoFirme(f.x, f.y, f.r); ctx.globalAlpha = .3*cl(1 - k); ctx.fillStyle = 'rgb(40,22,12)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 6, f.r*.6, f.r*.26, 0, 0, 7); ctx.fill(); ctx.restore();   // chão queimado (só em chão firme)
     const im = IM['expl' + fr], w = im.width*sc, h = im.height*sc;
     ctx.globalAlpha = fr >= 3 ? .75*cl((1 - k)/.58) : 1; ctx.drawImage(im, f.x - w/2, f.y + 10 - h, w, h);
     if (fr <= 2) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .3*(1 - k/.42); const R = f.r*.7, g = ctx.createRadialGradient(f.x, f.y - 20, 0, f.x, f.y - 20, R);
@@ -2264,8 +2273,9 @@ function drawChaoHab() { ctx.save(); ctx.setTransform(WT);
   for (const f of S.fx) { if (f.t < 0) continue; if (f.chao) { ctx.save(); f.chao(ctx); ctx.restore(); }
     // rachadura do terremoto, anel do curandeiro e do jabuti: riscados no chão, embaixo de quem anda
     if (f.kind === 'terremoto') { const k = f.t, dur = Math.max(1.4, f.rach + .8), fade = 1 - cl((k - (dur - .8))/.8), pk = cl(k/.7);
+      ctx.save(); chaoFirme(f.x, f.y, f.r);   /* a rachadura não corre por cima da água */
       if (f.rach || f.buraco) { ctx.globalAlpha = fade*cl(k/.12); hSpr('g_rachadura', f.x, f.y, f.r*1.3, .5, .5); if (f.buraco) { ctx.globalAlpha = fade*cl((k - .1)/.3); hSpr('g_buraco', f.x, f.y, f.buraco*1.8, .5, .5); } }
-      else { ctx.globalAlpha = (1 - cl(k/1.2))*cl(k/.1); hSpr('g_rachadura', f.x, f.y, f.r*1.25, .5, .5); }
+      else { ctx.globalAlpha = (1 - cl(k/1.2))*cl(k/.1); hSpr('g_rachadura', f.x, f.y, f.r*1.25, .5, .5); } ctx.restore();
       ctx.globalAlpha = (1 - pk)*.9; hSpr('g_poeira', f.x, f.y, f.r*(1.4 + 1.6*pk), .5, .6); ctx.globalAlpha = (1 - pk)*.8; ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 6*(1 - pk) + 1; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r*(.3 + .9*ease(pk)), f.r*(.3 + .9*ease(pk))*.55, 0, 0, 7); ctx.stroke(); }
     if (f.kind === 'escudo') { const k = f.t/.7, c = { 1:'127,230,255', 2:'255,210,90', 3:'215,140,255' }[f.tier || 1]; ctx.globalAlpha = .5*(1 - k); ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = 2*(1 - k) + .8;   // brilho curto de lançar o feitiço (não é escudo no próprio jabuti)
       ctx.beginPath(); ctx.ellipse(f.x, f.y - 6, 18 + 10*ease(k), (18 + 10*ease(k))*.4, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
@@ -2274,8 +2284,8 @@ function drawChaoHab() { ctx.save(); ctx.setTransform(WT);
       ctx.globalAlpha = .9*a; ctx.lineWidth = 7; ctx.strokeStyle = '#5a3a08'; ctx.stroke(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffd84a'; ctx.stroke(); }
     if (f.kind === 'terremoto') { const k = f.t, im = IM.h_b_cobra, v = ease(cl((k - .05)/.55))*(1 - ease(cl((k - 1.7)/.45)));   /* a cobra sai do buraco atrás dos monstros */
       if (im && v > .02) { const w = f.r*(f.buraco ? 1.6 : 1.45), h = w*im.height/im.width; ctx.globalAlpha = 1; ctx.save(); ctx.shadowColor = 'rgba(16,10,24,.95)'; ctx.shadowBlur = 9; ctx.drawImage(im, 0, 0, im.width, im.height*v, f.x - w/2 + 3*Math.sin(k*9), f.y - w*.06 - h*v, w, h*v); ctx.restore(); } }
-    if (f.kind === 'queimado') { const k = f.t/1.6; ctx.globalAlpha = 1 - cl((k - .55)/.45); hSpr('queimado', f.x, f.y + 3, 54); if (f.t > .12 && IM.pedra_raio) { const e = easeBack(cl((f.t - .12)/.25)), w = 80*e, im = IM.pedra_raio, h = w*im.height/im.width; hSpr('g_rachadura', f.x + 34, f.y + 12, 90*e); desIcone(im, f.x + 34 - w/2, f.y + 14 - h, w, h); } }   // marca queimada e o corisco cravado na pedra
-    if (f.kind === 'cratera') { const k = f.t/2.2; ctx.globalAlpha = 1 - cl((k - .8)/.2); hSpr('cratera', f.x, f.y, f.r*1.35); }
+    if (f.kind === 'queimado') { const k = f.t/1.6; ctx.globalAlpha = 1 - cl((k - .55)/.45); ctx.save(); chaoFirme(f.x, f.y, 30); hSpr('queimado', f.x, f.y + 3, 54); ctx.restore(); if (f.t > .12 && IM.pedra_raio) { const e = easeBack(cl((f.t - .12)/.25)), w = 80*e, im = IM.pedra_raio, h = w*im.height/im.width; ctx.save(); chaoFirme(f.x + 34, f.y + 12, 50); hSpr('g_rachadura', f.x + 34, f.y + 12, 90*e); ctx.restore(); desIcone(im, f.x + 34 - w/2, f.y + 14 - h, w, h); } }   // marca queimada e o corisco cravado na pedra
+    if (f.kind === 'cratera') { const k = f.t/2.2; ctx.globalAlpha = 1 - cl((k - .8)/.2); ctx.save(); chaoFirme(f.x, f.y, f.r); hSpr('cratera', f.x, f.y, f.r*1.35); ctx.restore(); }
     if (f.kind === 'pedras') { const k = f.t/.7; ctx.globalAlpha = 1;
     // tiras de papel do rojão saem da borda da explosão, sobem, caem e encolhem no fim
     for (let i = 0; i < 4; i++) { const a = f.seed + i*1.6, v = 120 + 40*(i % 3), d = f.r*.5 + v*f.t, x = f.x + Math.cos(a)*d, y = f.y - 10 + Math.sin(a)*d*.5 + (-150 - 30*(i % 2))*f.t + 420*f.t*f.t, z = (22 + (i % 3)*5)*(1 - ease(cl((k - .4)/.45)));
@@ -4130,7 +4140,7 @@ Object.assign(window.__T, { avisar, avisosAudit, fila: () => S.fila, inter: () =
 window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 </script>
 <script src="corisco.js?v=4"></script>
-<script src="foguetorio.js?v=db91b7b"></script>
+<script src="foguetorio.js?v=e4c3a2f"></script>
 <script src="uirapuru.js?v=47a7fcb"></script>
 <script>(() => { const P = parent !== window && parent.Som; if (!P) return; SFX.play = (n, o) => { try { P.daVila(window, n, o); } catch (e) {} return false; }; for (const ev of ['touchend', 'pointerup', 'click']) addEventListener(ev, P.acorda, true); P.traz(document.querySelector('script[src*="som.js"]').src); })();</script>
 </body>

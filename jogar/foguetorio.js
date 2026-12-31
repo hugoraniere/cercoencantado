@@ -36,10 +36,10 @@
   // ---- regra: a mesma do jogo, com os rojões guardados no efeito ----
   let EST = null, ESTM = null; function estrada() { if (EST && ESTM === TOTAL) return EST; ESTM = TOTAL; EST = []; for (let d = 0; d < TOTAL; d += 9) EST.push(at(d)); return EST; }
   const naEstrada = (x, y) => { let m = 1e9; for (const [a, b] of estrada()) m = Math.min(m, Math.hypot(a - x, (b - y)*1.2)); return m; };
-  // em cima de pedra? m = meia largura do fogo. Plataforma alta conta com a borda e o paredão
+  // em cima de pedra ou de água? m = meia largura do fogo. Plataforma alta conta com a borda e o paredão; a água vem do mapa (naAguaXY, no index.html)
   // muralha: tudo que fica além de onde os monstros param, no rumo da estrada
   const naMuralha = (x, y, m) => { const [a, b] = at(STOP), [c, d] = at(STOP - 24), l = Math.hypot(a - c, b - d) || 1, dx = x - a, dy = y - b; return Math.hypot(dx, dy) < 260 && (dx*(a - c) + dy*(b - d))/l > -8 - m*.6; };
-  const naPedra = (x, y, m = 0) => naMuralha(x, y, m) || SPOTS.some(([a, b], i) => { if (ARMA_SPOT[i]) return false; const alta = ALTO.has(i); return Math.hypot((x - a)/((alta ? 98 : 62) + m), (y - b - (alta ? 22 : 0))/((alta ? 62 : 38) + m*.5)) < 1; });
+  const naPedra = (x, y, m = 0) => naMuralha(x, y, m) || naAguaXY(x, y) || naAguaXY(x - m*.5, y) || naAguaXY(x + m*.5, y) || SPOTS.some(([a, b], i) => { if (ARMA_SPOT[i]) return false; const alta = ALTO.has(i); return Math.hypot((x - a)/((alta ? 98 : 62) + m), (y - b - (alta ? 22 : 0))/((alta ? 62 : 38) + m*.5)) < 1; });
   // lugares dos foguinhos: espalhados na área, de preferência na estrada, nunca em cima de plataforma nem encostados uns nos outros (`ja`: os das quedas anteriores)
   function lugares(x, y, r, n, s, ja, gigante) { const L = [], longe = (px, py, Q) => Q.reduce((k, q) => Math.min(k, Math.hypot(q[0] - px, (q[1] - py)*1.5)), 1e9);
     if (gigante && !naPedra(x - r*.2, y + r*.08, 30)) L.push([x - r*.2, y + r*.08]);
@@ -91,8 +91,10 @@
   const update0 = update; update = dt => { update0(dt); if (S.met.length && IMG && S.met.some(m => m.torres)) pega(0, S.met[0].x, S.met[0].y, S.met[0].r, true);   // desafio Chuva de meteoros
     for (const f of [...S.fx]) { if (f.kind !== 'foguetorio' || f.t > 90) continue; for (const m of f.mets) { if (m.caiu == null) { if (f.t >= m.quando) cai(f, m); } else if (m.brasa && f.t - m.caiu < T.brasa) queima(m, dt); } if (f.t > f.fim) f.t = 100; } };
 
-  // recorta o chão: nada do que for desenhado depois aparece em cima de plataforma perto de (x, y). Uma de cada vez, porque duas pedras altas podem se encostar
+  // recorta o chão: nada do que for desenhado depois aparece em cima de plataforma perto de (x, y) (em cima da água quem recorta é chaoFirme, do index.html). Uma de cada vez, porque duas pedras altas podem se encostar
   function semPedra(x, y, raio) { SPOTS.forEach(([a, b], i) => { if (ARMA_SPOT[i] || Math.hypot(a - x, b - y) > raio + 110) return; const alta = ALTO.has(i); ctx.beginPath(); ctx.rect(-9999, -9999, 20000, 20000); ctx.moveTo(a + (alta ? 98 : 64), b + (alta ? 22 : 2)); ctx.ellipse(a, b + (alta ? 22 : 2), alta ? 98 : 64, alta ? 62 : 41, 0, 0, 7); ctx.clip('evenodd'); }); }
+  // quanto da mancha (meia largura m) cai em chão firme, de 0 a 1: rojão que caiu na água não deixa só uma lasca de mancha solta na margem
+  function secura(x, y, m) { let n = 0; for (let i = 0; i < 24; i++) { const a = i*2.4, d = m*Math.sqrt((i + .5)/24); if (!naAguaXY(x + Math.cos(a)*d, y + Math.sin(a)*d*.45)) n++; } return n/24; }
   // ---- desenho no chão: marca da área, sombra do rojão, manchas ----
   const vivos = () => S.fx.filter(f => f.kind === 'foguetorio' && f.t < 90 && IMG);
   function chao(f) { const V = VIS[f.n], fimA = Math.max(...f.mets.map(m => m.quando)), a = Math.min(1, f.t/.15)*(1 - vai(f.t, fimA - .1, fimA + .2)), r = f.mets[0].gigante ? f.mets[0].r + 10 : f.r;
@@ -100,8 +102,8 @@
     if (a > .01 && !f.desafio) { ctx.save(); ctx.beginPath(); ctx.rect(-9999, -9999, 20000, 20000); SPOTS.forEach(([x, y], i) => { const er = ARMA_SPOT[i] ? [26, 15, -8] : [66, 40, 0]; ctx.moveTo(x + er[0], y + er[2]); ctx.ellipse(x, y + er[2], er[0], er[1], 0, 0, 7); }); ctx.clip('evenodd');
       ctx.beginPath(); ctx.ellipse(f.x, f.y, r, r/ACH, 0, 0, 7); ctx.globalAlpha = .12*a; ctx.fillStyle = '#ff3a12'; ctx.fill(); ctx.globalAlpha = .5*a; ctx.strokeStyle = '#3a0c04'; ctx.lineWidth = 5; ctx.stroke(); ctx.globalAlpha = a; ctx.setLineDash([11, 8]); ctx.lineDashOffset = -f.t*30; ctx.strokeStyle = '#ffb03a'; ctx.lineWidth = 2.6; ctx.stroke(); ctx.restore(); }
     for (const m of f.mets) { if (m.caiu == null) { const u = 1 - (m.quando - f.t)/m.dur; if (u > 0) { ctx.save(); ctx.translate(m.x, m.y); Sombra.chao(ctx, m.r*(m.gigante ? .42 : .4)*(.45 + .55*u), 60*(1 - u*u), .5 + .9*u); ctx.restore(); } continue; }
-      const t = f.t - m.caiu, dura = m.brasa ? T.brasa : T.marca, al = vai(t, .02, .1)*(1 - vai(t, dura - .8, dura)), w = m.r*(m.gigante ? 1.5 : 1.35); ctx.save(); semPedra(m.x, m.y, m.r*1.5); peca(m.gigante ? 'M2' : 'M' + m.i % 2, m.x, m.y + 2, w/J[m.gigante ? 'M2' : 'M' + m.i % 2][2]*(.7 + .3*vai(t, 0, .12)), 0, al*(m.gigante ? .95 : .8));
-      for (const l of m.sobras) peca('M1', m.x + l.dx, m.y + l.dy, J[l.n][2]*l.e*1.15/J.M1[2], 0, .6*vai(t, .04, .16)*(1 - vai(t, dura - .8, dura)));   // cada labareda solta queima o chão embaixo dela
+      const t = f.t - m.caiu, dura = m.brasa ? T.brasa : T.marca, w = m.r*(m.gigante ? 1.5 : 1.35), al = (m.seca ??= secura(m.x, m.y, w/2) > .3)*vai(t, .02, .1)*(1 - vai(t, dura - .8, dura)); ctx.save(); semPedra(m.x, m.y, m.r*1.5); chaoFirme(m.x, m.y, m.r*1.5); peca(m.gigante ? 'M2' : 'M' + m.i % 2, m.x, m.y + 2, w/J[m.gigante ? 'M2' : 'M' + m.i % 2][2]*(.7 + .3*vai(t, 0, .12)), 0, al*(m.gigante ? .95 : .8));
+      if (m.seca) for (const l of m.sobras) peca('M1', m.x + l.dx, m.y + l.dy, J[l.n][2]*l.e*1.15/J.M1[2], 0, .6*vai(t, .04, .16)*(1 - vai(t, dura - .8, dura)));   // cada labareda solta queima o chão embaixo dela
       if (m.focos) for (const q of m.focos) peca('M1', q.x, q.y + 1, (q.grande ? 58 : 32)*q.e/J.M1[2], 0, .55*vai(t, q.nasce, q.nasce + .2)*(1 - vai(t, dura - .7, dura))); ctx.restore(); } }
 
   // ---- na fila de profundidade: fogo, poeira, terra e foguinhos entre os monstros ----
