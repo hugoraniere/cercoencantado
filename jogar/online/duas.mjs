@@ -1,5 +1,5 @@
 // Horda, uma contra a outra, ao vivo: as telas de sala, fila, espera e resultado. A partida é a página de frentes/pvp-monstros, num quadro por baixo destas telas (?rede), e as contas são as de rede.js, de lá.
-import { digital } from './regras/comum.mjs?v=ad0e440d'; import { procurar } from './fila.mjs?v=ad0e440d'; import { EU, ENTRA, escolhe3, etiquetas, procurando, porTras, procura, prepara, mostraFim, ligaSair, quebrou, vaiEmbora, avisaJogo, AMIGO, telaErro, salaPorCodigo, avisosDaRede, textoFim } from './tela.mjs?v=ad0e440d';
+import { digital } from './regras/comum.mjs?v=588fd381'; import { procurar } from './fila.mjs?v=588fd381'; import { EU, ENTRA, escolhe3, etiquetas, procurando, porTras, procura, prepara, mostraFim, ligaSair, quebrou, vaiEmbora, avisaJogo, AMIGO, telaErro, salaPorCodigo, avisosDaRede, textoFim } from './tela.mjs?v=588fd381';
 const PARTIDA = '../robo/bicho.html?v=e7245a4d&rede', T = {}, MODO = 'horda', robos = ['reage', 'junta', 'cedo'];
 // a pessoa escolhe o chefão; pela rede viajam os 3 bichos dele
 const HORDAS = { curupira:['mapinguari', 'capelobo', 'caipora'], boitata:['corposeco', 'sapo', 'ipupiara'], mula:['lobisomem', 'calango', 'saci'] }, bando = L => HORDAS[L[0]] || L, chefe = horda => Object.keys(HORDAS).find(c => HORDAS[c][0] === horda[0]);

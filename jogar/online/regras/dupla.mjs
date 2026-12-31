@@ -1,14 +1,16 @@
 // Sobrevivência em dupla, só as contas. Uma vila só (o __sim de mundo.js com o __dupla de mundo-dupla.js), igual nos dois aparelhos e no juiz.
-// Portão e vidas em comum. Cada um tem o seu dinheiro: o que a vila rende (monstro derrubado, por qualquer torre, e prêmio de onda) é dividido ao meio.
+// Portão e vidas em comum. Cada um tem o seu dinheiro: ganha as moedas dos monstros que as PRÓPRIAS torres derrubam (PARTE diz quanto disso vai para o parceiro).
+// O que não é de torre de ninguém (prêmio de onda) é dividido ao meio.
 // Cada um constrói onde quiser, e só o dono melhora ou derruba a própria torre. Acaba quando o portão cai; o placar é a onda alcançada.
-import { PASSOS, DT, TORRES, digital } from './comum.mjs?v=ad0e440d';
+import { PASSOS, DT, TORRES, digital } from './comum.mjs?v=588fd381';
 export const OURO = 120;   // moedas de cada um no começo
+export const PARTE = 0;   // fatia do abate que vai para o parceiro (0 = tudo para quem derrubou; .3 = 70/30). Vira opção de configuração depois
 export const DURA = 315;   // segundos: o servidor no ar encerra a sala aos 350 (MODOS.cerco.teto); a partida acaba antes, sem publicar nada novo nele
 const DESTRUIR = 20;   // ['s', 20 + lugar] derruba a torre; ['s', lugar] melhora. O servidor já aceita 's' com número de 0 a 39
 export const PEDIDO = { constroi:(i, k) => ['t', i, k], sobe:i => ['s', i], destroi:i => ['s', DESTRUIR + i] };
 export class Dupla {
-  constructor(vila, onda, { semente }) {   // vila = __sim; onda = __dupla
-    Object.assign(this, { v:vila, d:onda, n:0, fim:null, carteira:[OURO, OURO], dono:{}, recusadas:0, ganho:[0, 0] }); onda.nova({ semente, ouro:0 });
+  constructor(vila, onda, { semente, parte = PARTE }) {   // vila = __sim; onda = __dupla
+    Object.assign(this, { v:vila, d:onda, n:0, fim:null, carteira:[OURO, OURO], dono:{}, recusadas:0, parte, ganho:[0, 0], abates:[0, 0], comum:0 }); onda.nova({ semente, ouro:0 });
   }
   get tempo() { return this.n*DT; }
   // contra o Robô (robo.mjs): quem escolhe a jogada do parceiro é a própria partida, com o dinheiro dele
@@ -21,10 +23,12 @@ export class Dupla {
     if (S.gold === tinha) this.recusadas++; this.carteira[p] -= tinha - S.gold; S.gold = 0; }
   turno(jogadas = []) { for (const [p, , j] of jogadas) this.joga(p, j); for (let i = 0; i < PASSOS; i++) this.passo(); }
   passo() {
-    if (this.fim) return; this.n++; const S = this.v.S(); S.gold = 0; this.d.passo(); const g = S.gold; S.gold = 0; if (g) for (const p of [0, 1]) { this.carteira[p] += g/2; this.ganho[p] += g/2; }
+    if (this.fim) return; this.n++; const S = this.v.S(); S.gold = 0; this.d.passo(); let g = S.gold; S.gold = 0; if (g) { const R = this.d.rende(), paga = (p, v) => { this.carteira[p] += v; this.ganho[p] += v; };
+      for (const i in R) { const p = this.dono[i]; if (p == null) continue; g -= R[i]; this.abates[p] += R[i]; paga(p, R[i]*(1 - this.parte)); paga(1 - p, R[i]*this.parte); }
+      this.comum += g; paga(0, g/2); paga(1, g/2); }
     if (this.v.vida() <= 0) this.fim = { v:-1, por:'portao' }; else if (this.tempo >= DURA - 1e-9) this.fim = { v:-1, por:'tempo' };
   }
-  placar() { return { onda:this.d.onda(), vida:this.v.vida(), ouro:this.carteira.map(Math.floor), torres:[0, 1].map(p => Object.values(this.dono).filter(x => x === p).length), vivos:this.v.vivos() }; }
+  placar() { return { onda:this.d.onda(), vida:this.v.vida(), ouro:this.carteira.map(Math.floor), torres:[0, 1].map(p => Object.values(this.dono).filter(x => x === p).length), vivos:this.v.vivos(), ganho:this.ganho.map(Math.floor), abates:this.abates.map(Math.floor) }; }
   digital() { const L = [this.n, ...this.carteira]; for (let i = 0; i < 20; i++) L.push(this.dono[i] ?? -1); this.d.numeros(L); return digital(L); }
 }
 // o robô parceiro: constrói e melhora com o dinheiro dele, sem tocar no que é do outro. Os melhores lugares primeiro (os de dentro, que pegam as duas estradas)

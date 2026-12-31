@@ -1,8 +1,8 @@
 // Sobrevivência em dupla, ao vivo: os dois na mesma vila contra os monstros. As contas estão em regras/dupla.mjs e o mapa em mundo-dupla.js; aqui só telas e toques.
 // Para o servidor é uma sala de Cerco (mesmas jogadas aceitas, sem publicar nada nele) com outro número de contas: a fila e a sala só juntam dupla com dupla.
-import { Dupla, DURA, PEDIDO, OURO } from './regras/dupla.mjs?v=ad0e440d'; import { TORRES, MODOS, mistura } from './regras/comum.mjs?v=ad0e440d'; import { JOGO } from './endereco.js?v=ad0e440d'; import { procurar } from './fila.mjs?v=ad0e440d'; import { RedeRobo, ROBO_ELE } from './robo.mjs?v=ad0e440d';
-import { EU, ENTRA, AMIGO, procura, procurando, porTras, prepara, mostraFim, ligaSair, quebrou, avisaJogo, telaErro, salaPorCodigo, avisosDaRede, textoFim } from './tela.mjs?v=ad0e440d';
-window.__jogoN = mistura(JOGO, 0x44550001);   // mude o último número quando a partida da Dupla mudar
+import { Dupla, DURA, PEDIDO, OURO } from './regras/dupla.mjs?v=588fd381'; import { TORRES, MODOS, mistura } from './regras/comum.mjs?v=588fd381'; import { JOGO } from './endereco.js?v=588fd381'; import { procurar } from './fila.mjs?v=588fd381'; import { RedeRobo, ROBO_ELE } from './robo.mjs?v=588fd381';
+import { EU, ENTRA, AMIGO, procura, procurando, porTras, prepara, mostraFim, ligaSair, quebrou, avisaJogo, telaErro, salaPorCodigo, avisosDaRede, textoFim } from './tela.mjs?v=588fd381';
+window.__jogoN = mistura(JOGO, 0x44550002);   // mude o último número quando a partida da Dupla mudar
 // quem eu sou: um dos rostos que o jogo já tem e um nome curto, guardados só neste aparelho. Não vão para o servidor nem para a medição
 const CARAS = ['tour/guia.webp', 'sertao/quincas0.webp', 'sertao/tiao0.webp', 'sertao/zefa0.webp'], PERFIL = (() => { try { return JSON.parse(localStorage.getItem('cerco-perfil')) || {}; } catch (e) { return {}; } })(), guarda = () => { try { localStorage.setItem('cerco-perfil', JSON.stringify(PERFIL)); } catch (e) {} };
 if (!CARAS.includes(PERFIL.c)) PERFIL.c = CARAS[0];
@@ -18,7 +18,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>.anel{position:absolute;wi
 .eu button{width:36px;height:36px;padding:0;border-radius:6px;border:2px solid transparent;background:var(--preto);overflow:hidden}.eu button.on{border-color:${COR[0]}}.eu img{width:100%;height:100%;object-fit:contain}
 .recado{position:absolute;left:50%;bottom:30px;translate:-50% 0;background:var(--preto);border-radius:8px;padding:8px 14px;font:700 14px/1.2 var(--si);white-space:nowrap}</style>`);
 T.regras = escolher3('regras', CHAMADO ? 'Seu amigo chamou!' : 'Sobrevivência em dupla', 'Vocês dois contra os monstros.', TORRES.map(k => [k, TORRE[k].n, '', TORRE[k].i, TORRE[k].c]),
-  [['hud/coracao.webp', 'O portão é dos dois. Se cair, acabou.'], ['hud/moeda.webp', 'Cada um tem seu dinheiro. O que render é dividido ao meio.'], ['hud/ic_obra.webp', 'Construa onde quiser. Só o dono mexe na torre.'], ['missoes/onda.webp', 'Os monstros se dividem nas duas estradas.']], CHAMADO ? 'Entrar na partida' : 'Continuar');
+  [['hud/coracao.webp', 'O portão é dos dois. Se cair, acabou.'], ['hud/moeda.webp', 'Cada um ganha as moedas do que as suas torres derrubam.'], ['hud/ic_obra.webp', 'Construa onde quiser. Só o dono mexe na torre.'], ['missoes/onda.webp', 'Vêm monstros nas duas estradas ao mesmo tempo.']], CHAMADO ? 'Entrar na partida' : 'Continuar');
 { const sub = $('.sub', T.regras); sub.innerHTML = `<span class="eu"><input maxlength="10" placeholder="Seu nome" aria-label="Seu nome" autocomplete="off">${CARAS.map(c => `<button type="button" data-cara="${c}" aria-label="Escolher este rosto"><img src="${A}${c}" alt=""></button>`).join('')}</span>`;
   const campo = $('input', sub); campo.value = PERFIL.n || ''; campo.oninput = () => { PERFIL.n = campo.value; guarda(); };
   const marca = () => sub.querySelectorAll('[data-cara]').forEach(b => b.classList.toggle('on', b.dataset.cara === PERFIL.c));

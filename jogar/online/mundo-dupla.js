@@ -1,19 +1,29 @@
 // Sobrevivência em dupla: o mapa de duas estradas e as ondas, dentro do jogo oficial (jogo.html ou o motor no node), depois de mundo.js. Aqui não há dono nem dinheiro
-// de ninguém: isso é de regras/dupla.mjs. O monstro anda pelo mesmo d do jogo (0 a TOTAL); o que muda é a estrada que o at() lê, a do último monstro cujo d foi lido.
+// de ninguém: isso é de regras/dupla.mjs. Daqui sai só quanto cada LUGAR de torre rendeu em abates (rende). O monstro anda pelo mesmo d do jogo (0 a TOTAL); o que muda é a estrada que o at() lê, a do último monstro cujo d foi lido.
 window.__dupla = (() => {
   const S0 = window.__sim, ROTAS = [[[-40,361],[60,362],[180,362],[235,366],[260,345],[285,324],[310,302],[340,282],[380,259],[430,248],[480,248],[540,258],[600,265],[660,257],[720,247],[780,252],[840,277],[890,321],[920,354],[950,385],[990,404],[1030,404],[1070,400],[1110,395],[1165,393]],[[-40,361],[60,362],[180,362],[235,366],[260,400],[285,431],[310,458],[340,491],[380,519],[430,535],[480,540],[540,530],[600,523],[660,528],[720,538],[780,540],[840,518],[890,480],[920,448],[950,420],[990,404],[1030,404],[1070,400],[1110,395],[1165,393]]];   // o meio de cada estrada, medido na imagem do mapa
   // lugares: as 14 pedras de arte/dupla-mapa.webp (imagem única do Gemini) e as 3 do castelo, que caem nas mesmas do Campo
   const LUGARES = [[444,166],[774,168],[224,252],[968,261],[418,330],[604,335],[785,338],[420,439],[604,446],[788,448],[229,505],[983,519],[441,612],[777,612]];
-  // os ajustes do modo (medidos com ferramentas/dupla-equilibrio.mjs): passo = o quanto o monstro anda na tela em relação ao Campo; vida e cresce = força de cada onda; vaga = segundos entre ondas
-  const AJUSTE = { passo:.85, vida:.45, cresce:.15, primeira:12, vaga:5, livres:10 };
+  // os ajustes do modo (medidos com ferramentas/dupla-equilibrio.mjs): passo = o quanto o monstro anda na tela em relação ao Campo; vida e cresce = força de cada onda; vaga = segundos entre ondas;
+  // par = segundos entre os dois monstros de um par (um em cada estrada); moeda = quanto cada monstro derrubado rende em relação ao Campo
+  const AJUSTE = { passo:1.1, vida:.4, cresce:.22, moeda:.95, par:.5, primeira:12, vaga:5, livres:10 };
   const Q = ROTAS.map(p => { const c = [0]; for (let i = 1; i < p.length; i++) c.push(c[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { p, c, tam:c[c.length - 1] }; });
-  let rota = 0, sorte = null, contas = 0, espera = 0, seguidas = 0, ultima = -1;
+  let rota = 0, sorte = null, contas = 0, espera = 0, lado = 0, quem = -1, rende = {};
   const gera = s => () => { contas++; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; };
   at = d => { const r = Q[rota], s = Math.max(0, Math.min(1, d/TOTAL))*r.tam; let i = 1; while (i < r.c.length - 1 && r.c[i] < s) i++; const k = (s - r.c[i - 1])/(r.c[i] - r.c[i - 1] || 1), a = r.p[i - 1], b = r.p[i]; return [a[0] + (b[0] - a[0])*k, a[1] + (b[1] - a[1])*k]; };
-  // meio aleatório: cara ou coroa pela semente da sala, sem deixar mais de 3 seguidos na mesma estrada
-  const sorteiaRota = () => { let r = sorte() < .5 ? 0 : 1; if (r === ultima && seguidas >= 3) r = 1 - r; seguidas = r === ultima ? seguidas + 1 : 1; return ultima = r; };
+  // de quem é o abate: quem = lugar da torre que está agindo (a vez de cada torre começa escrevendo t.tranco). O que ela lança nasce marcado,
+  // e ler o dano na hora do acerto devolve a vez ao lugar certo
+  const marca = o => { const lugar = quem; if (lugar >= 0) for (const k of ['dmg', 'dps']) if (typeof o[k] === 'number') { let v = o[k]; Object.defineProperty(o, k, { get() { quem = lugar; return v; }, set(x) { v = x; }, enumerable:true, configurable:true }); } return o; };
+  const juntaMarcado = function (...L) { return Array.prototype.push.apply(this, L.map(marca)); };
+  const vigia = () => { for (const k of ['shots', 'fire', 'pocas', 'fx']) if (S[k]) S[k].push = juntaMarcado;
+    for (const t of S.towers) if (t && !t.vigiada) { let v = t.tranco || 0; t.vigiada = true; Object.defineProperty(t, 'tranco', { get:() => v, set(x) { quem = t.spot; v = x; }, enumerable:true, configurable:true }); } };
+  const soma = incoming; incoming = tr => { const q = quem, d = soma(tr); quem = q; return d; };   // a mira soma o dano que já vem vindo: isso não muda a vez
+  const fere = hurt;
+  hurt = (tr, dmg, x, y, src) => { const g = S.gold; fere(tr, dmg, x, y, src); if (S.gold > g && quem >= 0) rende[quem] = (rende[quem] || 0) + S.gold - g; };
   const novo = makeEnemy;
-  makeEnemy = (kind, d = 0, tier) => { const mae = rota, t = novo(kind, d, tier), k = AJUSTE.vida*(1 + AJUSTE.cresce*S.wave); let v = t.d; t.rota = d > 0 ? mae : sorteiaRota();   // filhote nasce na estrada da mãe
+  makeEnemy = (kind, d = 0, tier) => { const mae = rota, t = novo(kind, d, tier), k = AJUSTE.vida*(1 + AJUSTE.cresce*S.wave); let v = t.d; t.rota = d > 0 ? mae : lado++ % 2;   // um em cada estrada, na vez; filhote nasce na estrada da mãe
+    let ven = 0, envenenou = -1; Object.defineProperty(t, 'ven', { get() { if (envenenou >= 0) quem = envenenou; return ven; }, set(x) { ven = x; envenenou = quem; }, enumerable:true, configurable:true });
+    t.gold = Math.max(1, Math.round(t.gold*AJUSTE.moeda));
     t.hp = t.max = Math.round(t.hp*k); t.speed *= AJUSTE.passo*TOTAL/Q[t.rota].tam; Object.defineProperty(t, 'd', { get() { rota = this.rota; return v; }, set(x) { v = x; }, enumerable:true, configurable:true }); return t; };
   fase = () => NEUTRA;   // sem noite nem inverno: a neve do Campo seria pintada na estrada errada
   SPOTS.splice(0, LUGARES.length, ...LUGARES); ALTO.clear(); ECON.livres = AJUSTE.livres; Ambiente.on = false; EXT_PEDIDO = true; Object.defineProperty(IM, 'mapa_ext', { configurable:true, get:() => undefined, set:() => {} });   // a sobra de cenário do Campo tem outras estradas: nunca entra aqui, nem se já vinha a caminho
@@ -37,11 +47,13 @@ window.__dupla = (() => {
     // a arte da partida: o mapa, os monstros das ondas e o chefão. No node (sem __leve) o motor já trouxe tudo
     async traz(mapa, torres) { if (mapa) await poeMapa(mapa);
       if (window.__leve) { await window.__leve.traz([...torres, ...MONSTROS]); await Chefoes.load('assets/chefoes/', [Bichos.QUEM_VEM[MAPA].chefe]); } },
-    nova({ semente, ouro }) { sorte = gera(semente ^ 0x44550A); contas = 0; seguidas = 0; ultima = -1; rota = 0; S0.nova({ semente, ouro }); Object.assign(S, { wave:0, mode:'build', queue:0, next:0 }); S.trolls.length = 0; S.list = []; espera = AJUSTE.primeira; },
+    nova({ semente, ouro }) { sorte = gera(semente ^ 0x44550A); contas = 0; lado = 0; rota = 0; quem = -1; rende = {}; S0.nova({ semente, ouro }); Object.assign(S, { wave:0, mode:'build', queue:0, next:0 }); S.trolls.length = 0; S.list = []; espera = AJUSTE.primeira; },
     // nesta primeira versão torre não se estraga (não há conserto em dupla)
-    passo() { rota = 0; for (const t of S.towers) if (t) t.hp = TORRE_HP;
-      if (S.mode === 'build' && (espera -= S0.DT) <= 0) { const R = Math.random; Math.random = sorte; try { S.list = waveListBase(S.wave); } finally { Math.random = R; } Object.assign(S, { queue:S.list.length, spawnT:0, mode:'wave', waveHurt:false, ondaT:0 }); }
+    passo() { rota = 0; quem = -1; vigia(); for (const t of S.towers) if (t) t.hp = TORRE_HP;
+      if (S.mode === 'build' && (espera -= S0.DT) <= 0) { const R = Math.random; Math.random = sorte; try { S.list = waveListBase(S.wave).flatMap(e => [{ ...e, gap:AJUSTE.par }, { ...e }]); lado = 0; } finally { Math.random = R; } Object.assign(S, { queue:S.list.length, spawnT:0, mode:'wave', waveHurt:false, ondaT:0 }); }
       const antes = S.mode; S0.passo(); if (S.mode === 'build') { S.next = 0; if (antes === 'wave') espera = AJUSTE.vaga; } },
+    // o que cada lugar rendeu desde a última leitura
+    rende() { const r = rende; rende = {}; return r; },
     onda:() => S.wave + 1, falta:() => S.mode === 'build' ? espera : 0,
     destroi(i) { if (S.towers[i]) S.towers[i] = null; },
     numeros(L) { S0.numeros(L); L.push(S.wave, S.queue, espera, contas); for (const t of S.trolls) L.push(t.rota); } };
