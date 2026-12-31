@@ -62,8 +62,10 @@ function tourComecar(parte) { const i = parte === 'partida' ? tourMeio() : 0;
   if (parte !== 'partida') return;
   S.sel = null; if (!S.banner.tipo) S.banner = { text:'', t:0 };   // o aviso de abertura diz o mesmo que o tour; o do desafio fica para depois
   if (i) return;
-  const livre = SPOTS.map((_, n) => n).filter(n => !S.towers[n] && !S.fechada.has(n) && !ARMA_SPOT[n]), longe = n => Math.abs(SPOTS[n][0] - W*.29);
-  TOUR.spot = livre.sort((a, b) => longe(a) - longe(b))[0]; }   // à esquerda do meio: o cartão cabe do lado direito do menu da torre
+  // a plataforma por onde os monstros passam primeiro: a torre do tour atira logo que a onda chega (31/12: na de antes, "à esquerda do meio", o 1º tiro no Campo só saía 20 s depois da onda começar e metade da onda 1 passava)
+  const livre = SPOTS.map((_, n) => n).filter(n => !S.towers[n] && !S.fechada.has(n) && !ARMA_SPOT[n]), tipo = tiposOk()[0];
+  const chega = n => { const [x, y] = SPOTS[n], r = rangeOf({ type:tipo, lvl:1, spot:n })*.9; for (let d = 0; d < TOTAL; d += 8) { const p = at(d); if (Math.hypot(p[0] - x, p[1] - y) < r) return d; } return TOTAL; };   // quanto de estrada o monstro anda até entrar no alcance
+  TOUR.spot = livre.map(n => [chega(n), n]).sort((a, b) => a[0] - b[0])[0][1]; }
 // tudo = true (Pular): não mostra mais nenhuma das partes
 function tourFim(tudo) { const p = TOUR.parte; if (!p) return; if (tudo) tourConta('pulou ');
   Object.assign(TOUR.visto, tudo ? { chegada:1, saguao:1, partida:1 } : { [p === 'partida' && S.duelo ? 'duelo' : p]:1 });   /* o tour inteiro ainda aparece na partida normal */ SAVE.set('tour', { ...SAVE.get('tour', {}), ...TOUR.visto });
