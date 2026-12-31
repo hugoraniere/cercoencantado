@@ -1,5 +1,5 @@
 // Partida contra o Robô, inteira neste aparelho: a mesma Sala do servidor, com o Robô no outro lado. Não gasta servidor. Ele aparece sempre como "Robô".
-import { Rede } from './rede.mjs?v=72f421cd'; import { Sala } from './regras/sala.mjs?v=72f421cd'; import { MODOS, PRECO, TORRES } from './regras/comum.mjs?v=72f421cd';
+import { Rede } from './rede.mjs?v=2e811248'; import { Sala } from './regras/sala.mjs?v=2e811248'; import { MODOS, PRECO, TORRES } from './regras/comum.mjs?v=2e811248';
 export const ROBO_ELE = { n:'Robô', cara:'ui/ui_engrenagem.webp' };
 const HORDAS = [['mapinguari', 'capelobo', 'caipora'], ['corposeco', 'sapo', 'ipupiara'], ['lobisomem', 'calango', 'saci']];   // na Horda, os bichos de um chefão
 const um = L => L[Math.floor(Math.random()*L.length)], sorteio = () => Math.floor(Math.random()*4294967295);
