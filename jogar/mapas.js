@@ -8,6 +8,9 @@
 const MAPAS = {
   campo: { id:'campo', nome:'Campo', mini:'assets/pantano/mini_campo.jpg?v=2', habX:612, MAPX_Y:-833.6, SAFE_Y:648,
     inimigos:'Os mapinguaris não param de vir!', estreias:{}, onda:null, geo:null, img:null,
+    // pontas pintadas para tela mais larga que o mapa (272 unidades de cada lado, emenda no x 0 e no x 1268): só descem quando aparecem. Cada lado é uma peça à parte (a vila da direita pode ganhar estágios).
+    // rua_esq: a estrada de inverno da ponta esquerda (frentes/bordas/exporta.py). O meio da estrada pintada nela é o MAPAS.campo.ladoRua, mais abaixo
+    lados:{ lado_esq:'assets/mapa/lado_esq.webp?v=1', rua_esq:'assets/mapa/estrada_inverno_esq.webp?v=1', lado_dir:'assets/mapa/lado_dir.webp?v=1' },
     amb:{ dir:'assets/mapa/', CHAMINE:[1193, 247], BANDEIRA:[1210, 236, 24, 16],
       FLORES:[[212,97],[505,82],[848,62],[968,82],[312,303],[674,402],[838,462],[945,628],[1195,472],[288,652],[247,637],[1083,648],[660,410]],
       NINHOS:[[230,90],[160,90],[60,520],[100,560],[200,660],[1110,640],[1060,600],[800,300],[1080,300],[1180,560],[600,660]] } },
@@ -29,6 +32,9 @@ const MAPAS = {
     amb:{ dir:'assets/pantano/amb/', CHAMINE:[1212, 320], BANDEIRA:[-200, -200, 1, 1],   // a fumaça sai da fogueira do acampamento
       FLORES:[[365,79],[208,87],[222,96],[302,303],[985,82]],
       NINHOS:[[70,140],[520,30],[560,40],[1000,40],[30,470],[330,690],[1200,620],[150,40],[60,250],[880,20]] } } };
+// Campo: o meio da estrada pintada na ponta esquerda (lados.lado_esq), até o começo do caminho: em tela larga os monstros entram por ali (index.html, vindoPasso).
+// Fica aqui embaixo porque o ferramentas/estrada_inverno.py lê o primeiro ladoRua do arquivo, que é o do Pântano
+MAPAS.campo.ladoRua = [[-330,357.5],[-120,357.5],[-100,356.5],[-80,353.3],[-60,347.4],[-40,339.9]];
 // a vila do sertão (sertao.js): muralha com portão, 13 plataformas e 3 moradores e o óleo no muro.
 MAPAS.sertao = { id:'sertao', nome:'Sertão', mini:'assets/sertao/mini.jpg?v=1', sertao:true, semTempo:true, chamada:'Defenda a vila!', habSpot:1, MAPX_Y:-771, SAFE_Y:706, encostaDir:false,
   inimigos:'Os monstros estão chegando na vila!', estreias:{}, onda:null, geo:() => Sertao.MAPA,

@@ -132,7 +132,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="pantano.js?v=17"></script>
 <script src="caipora.js?v=18"></script>
 <script src="bichos.js?v=67"></script>
-<script src="mapas.js?v=33"></script>
+<script src="mapas.js?v=34"></script>
 <script src="loja.js?v=12"></script>
 <script src="modos.js?v=22"></script>
 <script src="desafio.js?v=4"></script>
@@ -401,6 +401,20 @@ const GATE = { hp:100, flecha:{ cd:.8, parte:.2 },   // cada flecha tira 20% da 
               conserto:{ vida:25, custo: n => 40 + 15*n },   // tocar no portão: +25 de vida por ouro
               reforco:{ vida:20, custo: n => 150 + 75*n },   // portão inteiro: reforçar aumenta a vida máxima (para o ouro do fim de jogo)
               golpe:{ corposeco:[5, 1.3], sapo:[3, .9], cuia:[4, 1.1], mula:[14, 1.2], boitata:[18, 1.5], curupira:[20, 1.4], troll:[6, 1.3], mapinguari:Mapinguari.GOLPE, aranha:[3, .7], filhote:[1, .6], gnomo:[4, 1.1], cura:[2, 1.2], dragao:[12, 1.6], saci:[4, 1.07], jabuti:[8, 1.6] }, nivel:[1, 1.4, 1.8] };
+// ---- entrada em tela larga: com a ponta esquerda pintada (mapas.js: ladoRua, o meio da estrada dela, da esquerda até o começo do caminho), o monstro não brota no meio da estrada: vem andando desde a beirada da tela.
+// É só desenho. Ele é sorteado um pouco antes da hora (com os mesmos sorteios), anda a estrada pintada e pisa no começo do caminho na hora de sempre, igual a um recém-nascido: chegada, alcance e equilíbrio não mudam.
+// Em tela 16:9, ou sem a ponta, nada disto roda. Por ora só no mapa que tem `lados` (o Campo): o Pântano também tem ladoRua e já foi fotografado andando assim (31/12), basta tirar o `MP.lados &&` daqui embaixo. Quem voa nasce como antes. Onda chamada antes da hora: o primeiro monstro não tem como vir de longe e nasce como antes
+const RUA_E = (MP.lados && MP.ladoRua || []).slice().reverse(), CUM_E = [0]; for (let i = 1; i < RUA_E.length; i++) CUM_E.push(CUM_E[i - 1] + Math.hypot(RUA_E[i][0] - RUA_E[i - 1][0], RUA_E[i][1] - RUA_E[i - 1][1]));
+function atEntra(q) { let i = 1; while (i < CUM_E.length - 1 && CUM_E[i] < q) i++; const k = Math.min(1, (q - CUM_E[i - 1])/(CUM_E[i] - CUM_E[i - 1] || 1)); return [lerp(RUA_E[i - 1][0], RUA_E[i][0], k), lerp(RUA_E[i - 1][1], RUA_E[i][1], k)]; }   // q: quanto falta para o começo do caminho
+const VINDO_OLHA = 9;   // segundos de fila olhados adiante
+function entraDe(x) { let i = 1; while (i < RUA_E.length - 1 && RUA_E[i][0] > x) i++; const [a, b] = [RUA_E[i - 1], RUA_E[i]]; return CUM_E[i - 1] + (CUM_E[i] - CUM_E[i - 1])*cl((a[0] - x)/((a[0] - b[0]) || 1)); }   // quanto de estrada pintada há do começo do caminho até o x dado
+function vindoPasso() { const V = S.vindo || (S.vindo = new Map()), onda = S.end || !(VR[0] < -.5) || RUA_E.length < 2 || !ladoArte(IM.mapa) ? null : S.mode === 'wave' ? S.list : S.mode === 'build' && lutaOk() && !S.semLuta ? ondaGuardada(S.wave) : null;
+  if (!onda) { if (V.size) V.clear(); return; } const k0 = S.mode === 'wave' ? (S.ondaN || 0) - S.list.length : 0; let t = S.mode === 'wave' ? S.spawnT : S.next;
+  for (let j = 0; j < onda.length && t < VINDO_OLHA; t += onda[j++].gap) { const e = onda[j], ch = 1000*S.wave + k0 + j; let tr = V.get(ch); if (tr && tr.kind !== e.kind) tr = null;
+    if (!tr) { if (KIND[e.kind].voa || !temArte(e.kind, e.tier)) continue; tr = Desafio.nasce(S, e, () => makeEnemy(e.kind, 0, e.hp ? 1 : e.tier)); tr.walk0 = tr.walk; V.set(ch, tr); }
+    const q = tr.speed*Math.max(0, t), E = entraDe(VR[0] - wid(tr)*.6 - 10); tr.vemT = S.time;
+    if (q > E) tr.fora = null; else { tr.fora = atEntra(q); tr.walk = tr.walk0 - q/(202*TROLL_K); } }
+  for (const [ch, tr] of V) if (tr.vemT !== S.time) V.delete(ch); }   /* quem ficou para trás (a fila mudou) some */
 function at(d) { const pvp = window.__at && window.__at(d); if (pvp) return pvp; d = Math.max(0, Math.min(TOTAL, d)); let i = 1; while (i < CUM.length-1 && CUM[i] < d) i++;
   const k = (d - CUM[i-1]) / (CUM[i] - CUM[i-1] || 1); return [lerp(PATH[i-1][0], PATH[i][0], k), lerp(PATH[i-1][1], PATH[i][1], k)]; }
 
@@ -428,6 +442,9 @@ const ASSETS = { torre:'assets/torres/mtorre2.png?v=4', titulo:'assets/titulo.jp
 if (Desafio.mapa()) ASSETS['mini_' + MAPA] = MP.mini;   // a chegada do desafio por link mostra o mapa
 ASSETS.estrada_inv = PANT ? 'assets/pantano/estrada_inverno.png?v=1' : 'assets/mapa/estrada_inverno.png?v=2';   // a terra do mapa em tom de inverno (ferramentas/estrada_inverno.py)
 if (MP.img) Object.assign(ASSETS, MP.img);   // fundo do mapa da vez
+// pontas pintadas do mapa (mapas.js: lados): continuam o desenho para fora dos dois lados. Só a tela mais larga que o mapa baixa, e só a ponta que aparece nela
+const LADOS = MP.lados || {}, LADO_PED = {}; Object.assign(ASSETS, LADOS);
+function pedeLados() { for (const [k, aparece] of [['lado_esq', VR[0] < -.5], ['rua_esq', VR[0] < -.5], ['lado_dir', VR[2] > W + .5]]) if (aparece && LADOS[k] && !IM[k] && !LADO_PED[k]) { LADO_PED[k] = true; load(k, LADOS[k]).catch(() => { setTimeout(() => { LADO_PED[k] = false; }, 5000); }); } }
 if (MP.sertao) Sertao.liga();   // a vila: portão, muro e moradores no lugar do castelo
 for (const [n, q] of [['bola', 4], ['expl', 5], ['chama', 4], ['jato', 4]]) for (let i = 0; i < q; i++) ASSETS[n + i] = `assets/fx/${n}${i}.png`;
 for (const n of ['fuligem0', 'fuligem1', 'buraco', 'tabuas', 'racha0', 'racha1']) ASSETS['dano_' + n] = `assets/fx/dano_${n}.png`;
@@ -480,7 +497,7 @@ function resize() { if (Online.aberta()) return;   /* o jogo dorme atrás da par
   const encosta = !!MP.encostaDir && vw > W + .5 && vh <= H + .5 && (vw - W)*SC >= eL + eR;   /* por mapa (mapas.js: encostaDir) */
   const x0 = encosta ? Math.max(W - vw + eR/SC, -(MP.ladoEsqW || 260)) :   /* a faixa da esquerda cobre até 260: o que passar disso volta para a direita */ vw >= W && eL === eR ? (W - vw)/2 : Math.max(Math.min(0, (W - vw)/2), Math.min(Math.max(W - vw, (W - vw)/2), (SAFE[0] + SAFE[2])/2 - mx));
   const y0 = vh >= H && eT === eB ? (H - vh)/2 : Math.max(Math.min(0, (H - vh)/2), Math.min(Math.max(H - vh, (H - vh)/2), (SAFE[1] + SAFE[3])/2 - my));
-  WT = new DOMMatrix([SC, 0, 0, SC, -x0*SC, -y0*SC]); VR = [x0, y0, x0 + vw, y0 + vh];
+  WT = new DOMMatrix([SC, 0, 0, SC, -x0*SC, -y0*SC]); VR = [x0, y0, x0 + vw, y0 + vh]; pedeLados();
   // margens seguras (entalhe da câmera, barra de gestos), em pixels CSS
   const sr = Girar.borda(SAFEBOX); UI.inL = sr.left; UI.inT = sr.top; UI.inR = LARG() - sr.right; UI.inB = ALTU() - sr.bottom;
   const k = DPR/SC, L = x0 + UI.inL*k, T = y0 + UI.inT*k, R = x0 + vw - UI.inR*k, B = y0 + vh - UI.inB*k; SEG = [L, T, R, B];
@@ -688,8 +705,32 @@ const FRASES = [['O sertanejo é, antes de tudo, um forte.', 'Euclides da Cunha,
   ['Panela, pilão e coragem: ninguém passou da porteira.', 'Cordel do jogo'], ['Prossegue altivo, sem parar, constante, faz-te gigante, diz depois — Venci!', 'Cruz e Sousa, O Livro Derradeiro'],
   ['Quem defende o que é seu  não conta quantos vieram.', 'Cordel do jogo']];   /* "Cordel do jogo": versos nossos, nunca atribuídos a autor real */
 function proximaFrase() { const n = SAVE.get('frase', 0); SAVE.set('frase', n + 1); return FRASES[n % FRASES.length]; }
+// estampa de folheto (xilogravura de cordel) ao lado da frase: só desce na vitória, enquanto a tela escurece. Não chegou a tempo (ou sem internet): a frase aparece sozinha, sem esperar
+const ESTAMPA = { 'Euclides da Cunha':'euclides', 'Gonçalves Dias':'goncalves', 'Machado de Assis':'machado', 'Castro Alves':'castro', 'Cruz e Sousa':'cruz', 'Ditado popular':'folhetos', 'Cordel do jogo':'folhetos' }, ESTAMPAS = {};
+function pedeEstampa(fr) { const k = ESTAMPA[fr[1].split(', ')[0]]; if (!k) return null;
+  if (!ESTAMPAS[k]) { const i = ESTAMPAS[k] = new Image(); i.onerror = () => { delete ESTAMPAS[k]; }; i.src = `assets/cordel/${k}.webp?v=1`; } return ESTAMPAS[k]; }
+// estampa à esquerda, um pouco torta; frase à direita, um verso por linha, em 46 ou 40; não coube: cada verso parte em dois no travessão ou na vírgula (nunca palavra solta no fim da linha); nome em amarelo e obra embaixo
+function fimEstampa(E, t, b0, q) { const sobra = Math.max(0, Math.min(b0.x - (UV[0] + UI.inL + SP.md), UV[2] - UI.inR - SP.md - b0.x - b0.w)), b = R(b0.x - sobra, b0.y, b0.w + 2*sobra, b0.h);   /* em tela larga o conjunto usa a largura que a tela tem de verdade, para o verso não partir à toa */
+  const S0 = Math.min(250, b.h - 2*SP.lg), g = SP.lg + SP.sm, tw = Math.min(820, b.w - 2*SP.lg - S0 - g), cred = E.frase[1].split(', ');
+  const cabe = (l, z) => lines(l, z, tw, 700).length === 1, parte = (l, z, f) => { if (!f && cabe(l, z)) return [l];
+    const C = [...l.matchAll(/ — |, /g)].map(m => m[0] === ', ' ? [l.slice(0, m.index + 1), l.slice(m.index + 2), 1] : [l.slice(0, m.index), l.slice(m.index + 1), 0]).filter(c => cabe(c[0], z) && cabe(c[1], z));
+    C.sort((a, c) => a[2] - c[2] || Math.abs(a[0].length - a[1].length) - Math.abs(c[0].length - c[1].length)); return C[0] ? C[0].slice(0, 2) : f ? [l] : lines(l, z, tw, 700); };
+  const v = [...q.matchAll(/[,:;] |  /g)].map(m => m.index).sort((x, y) => Math.abs(x - q.length/2) - Math.abs(y - q.length/2))[0];
+  const em = z => { const L = lines(q, z, tw, 700); return L.length > 1 && v !== undefined ? (V => V.some(l => !cabe(l, z)) ? V.flatMap(l => parte(l, z, 1)) : V)([q.slice(0, v + 1).trim(), q.slice(v + 2)]) : L; };   /* um verso partiu: o outro parte também, para a mancha ficar igual */
+  const z = [46, 40].find(n => em(n).length <= 2) || [46, 40].find(n => em(n).length <= 4) || 36, Q = em(z);   /* a frase não chega perto do tamanho do nome: antes 4 linhas grandes que 2 miúdas */
+  const lh = Math.round(z*1.22), hT = Q.length*lh + SP.md + 36 + (cred[1] ? 30 : 0); ctx.font = `700 ${z}px ${FT}`; const asp = ctx.measureText('“').width; let wT = Math.max(...Q.map((l, i) => ctx.measureText(l).width - (i ? 0 : asp))) + z*.22;   /* a aspa de abertura fica pendurada para fora da margem: a 1ª letra alinha com as outras linhas e com o nome */
+  ctx.font = `600 30px ${FT}`; wT = Math.min(tw, Math.max(wT, ctx.measureText(cred[0]).width + 8, 240));
+  const x0 = b.x + (b.w - (S0 + g + wT))/2, x = x0 + S0 + g + asp*.5, cy = b.y + b.h/2 - SP.md; let y = cy - Math.min(hT, S0 + SP.sm)/2;
+  dimAll(.74*cl(t/.4)); ctx.save(); ctx.globalAlpha *= cl(t/.4);
+  ctx.save(); ctx.translate(x0 + S0/2, cy); ctx.rotate(-.035); ctx.fillStyle = 'rgba(8,5,18,.55)'; ctx.fillRect(-S0/2 + 5, -S0/2 + 7, S0, S0); ctx.drawImage(E.est, -S0/2, -S0/2, S0, S0); ctx.restore();
+  Q.forEach((l, i) => { const d = i ? 0 : asp; label(l, R(x - d, y, wT + d, lh), z, { align:'left', fill:'#ffffff', stroke:'#1b1030', box:b }); y += lh; }); y += SP.md;
+  label(cred[0], R(x, y, wT, 36), 30, { align:'left', fill:'#ffd23f', stroke:'#1b1030', box:b }); y += 36;
+  if (cred[1]) label(cred[1], R(x, y, wT, 30), 24, { align:'left', fill:'#dfe2e8', stroke:'#1b1030', box:b });
+  ctx.globalAlpha *= cl((t - .8)/.4)*.85; label('Toque para continuar', R(b.x, b.y + b.h - 30 - SP.lg, b.w, 30), 24, { fill:'#dfe2e8', stroke:'#1b1030', box:b }); ctx.restore(); }
 // a frase tem um momento só dela, antes do placar: enquanto E.frase existir o placar não começa; um toque segue
 function fimFrase(E) { const t = E.tf || 0, b = screenBox(), w = Math.min(820, b.w - 2*SP.lg), q = `“${E.frase[0]}”`;
+  if (E.est === undefined && t > 0) { const i = pedeEstampa(E.frase); E.est = i && i.complete && i.naturalWidth ? i : null; }   /* decide uma vez, quando a frase começa a aparecer: a tela não pula no meio */
+  if (E.est) return fimEstampa(E, t, b, q);
   let Q = lines(q, 52, w, 700), z = 52;   /* não coube numa linha: quebra na pontuação (ou nos dois espaços do verso) mais perto do meio; dois versos compridos diminuem a letra até caber um por linha */
   if (Q.length > 1) { const v = [...q.matchAll(/[,:;] |  /g)].map(m => m.index).sort((x, y) => Math.abs(x - q.length/2) - Math.abs(y - q.length/2))[0];
     if (v !== undefined) { const P = [q.slice(0, v + 1).trim(), q.slice(v + 2)], zz = [52, 46, 40, 36].find(n => P.every(l => lines(l, n, w, 700).length === 1)); if (zz) { Q = P; z = zz; } } }
@@ -715,7 +756,7 @@ function finish(won) { Desafio.marca(); if (S.duelo) { Desafio.acaba(); return; 
   const prog = PROG.fim(S.wave, estr);   // XP da trilha e presente
   darEssencia(cr + primeira); if (gf && gf.dm) darDiamante(gf.dm); SAVE.set('partidas', SAVE.get('partidas', 0) + 1);
   let lugar = 0; if (!des) { SAVE.set(KM('melhor'), { onda: Math.max(onda, antes), est: Math.max(estr, best.est || 0) }); lugar = salvaPlacar(onda, S.chances); }   /* guarda as estrelas também: a meta do saguão lia NaN */
-  S.mira = null; S.end = { frase: won ? proximaFrase() : null, won, onda, antes, recorde, lugar, cristais:cr + S.marcoCr + primeira, dm:S.marcoCr/CRISTAL.marco*CRISTAL.marcoDm + (gf && gf.dm || 0), marco:S.marcoUlt, chances:S.chances, prog, des, est3, nEst, primeira, gf, fd, jogN, jogCr, sug:sugestoes(), miss:missaoFim(), t: won ? -1.2 : CENA.fim - CENA.painel, coin:false };
+  S.mira = null; S.end = { frase: won ? proximaFrase() : null, won, onda, antes, recorde, lugar, cristais:cr + S.marcoCr + primeira, dm:S.marcoCr/CRISTAL.marco*CRISTAL.marcoDm + (gf && gf.dm || 0), marco:S.marcoUlt, chances:S.chances, prog, des, est3, nEst, primeira, gf, fd, jogN, jogCr, sug:sugestoes(), miss:missaoFim(), t: won ? -1.2 : CENA.fim - CENA.painel, coin:false }; if (S.end.frase) pedeEstampa(S.end.frase);
   S.banner = { text:'', t:0 }; S.fila = []; S.inter = []; S.missaoOk = null;   /* missão completa no último lance: quem conta é o placar do fim */
 }
 // melhorias sugeridas no fim da partida: até 3 itens da loja ainda não no máximo; primeiro os que o saldo já paga, depois os mais baratos
@@ -744,7 +785,7 @@ function startWave() { if (S.mode !== 'build') return; const chegou = () => luta
   S.list = waveList(S.wave); if (!chegou()) { if (lutaOk()) for (const x of S.list) trazBicho(x.kind, x.tier); const S0 = S; Carga.quando(() => { if (S === S0) startWave(); }, () => S !== S0 || chegou(), lutaOk() ? 0 : DESISTE_TELA, () => { if (S !== S0) return; S.semLuta = true; if (S.wave === 0) Guarda.atualiza(true);   /* falta arte porque saiu publicação nova: ela nunca viria, e a onda 1 nem começou */ avisar({ tipo:'resposta', text:'Internet fraca', sub:'A onda espera' }); }); return; }   /* sem a arte da luta em 12 s: devolve o jogo, e a onda começa sozinha quando ela chegar (update) */
   Espera.zera(S);
   if (Math.random() < .7) Ambiente.revoada();   // por sorteio: pássaros fogem da mata de onde vêm os monstros
-  S.queue = S.list.length; S.spawnT = 0; S.mode = 'wave'; S.waveHurt = false; S.ondaT = 0;
+  S.queue = S.ondaN = S.list.length; S.spawnT = 0; S.mode = 'wave'; S.waveHurt = false; S.ondaT = 0;
   S.snap = { gold:S.gold, towers:S.towers.map(t => t && { ...t, atk:null }) };   /* para continuar (fim.js): torres e ouro de quando a onda começou */
   const ch = chefeDe(S.wave); SFX.play(ch ? 'chefe_onda' : 'onda');
   const nv = ch ? null : bestIntro(S.list), fixo0 = Bichos.estreiaDe(S.wave), fixo = Bichos.CAMPANHA && PROG.faseD() ? Bichos.estreia(S.list, SAVE) : (S.list.some(x => x.kind === fixo0) ? fixo0 : null) || nv || (Bichos.daFase(PROG.faseD()) ? Bichos.estreia(S.list, SAVE) : null);   // monstro novo: apresentação com o retrato
@@ -847,7 +888,8 @@ function mulaExplode(tr, dt) { const F = FOGO_MULA; mulaTeto(tr, dt); tr.espera 
   return true; }
 // o próximo da fila ainda não tem desenho? espera.js decide se ele espera, se outro passa na frente ou quem entra no lugar
 const NA_FILA = { tem:x => temArte(x.kind, x.tier), chefe:k => !!KIND[k]?.chefe, comum:COMUM, chefes:CHEFE, mede:k => medeBicho(k) }, faltaArte = () => Espera.fila(S, NA_FILA, performance.now());
-function spawn() { const e = S.list.shift() || { kind:COMUM, gap:1 }, tr = Desafio.nasce(S, e, () => makeEnemy(e.kind, 0, e.hp ? 1 : e.tier)); if (e.hp) { tr.hp = tr.max = e.hp; tr.gold = e.gold; }   /* no lugar de um chefão que não chegou */
+function spawn() { const ch = 1000*S.wave + (S.ondaN || 0) - S.list.length, e = S.list.shift() || { kind:COMUM, gap:1 }, pre = S.vindo && S.vindo.get(ch), tr = pre && pre.kind === e.kind ? pre : Desafio.nasce(S, e, () => makeEnemy(e.kind, 0, e.hp ? 1 : e.tier));
+  if (tr === pre) { S.vindo.delete(ch); tr.walk = tr.walk0; delete tr.walk0; delete tr.fora; delete tr.vemT; }   /* já vinha pela ponta pintada (vindoPasso): entra no jogo igual a um recém-nascido */ if (e.hp) { tr.hp = tr.max = e.hp; tr.gold = e.gold; }   /* no lugar de um chefão que não chegou */
   if (KIND[e.kind].chefe && S.chefeAvisado !== e.kind) avisaChefe(e.kind); S.trolls.push(tr); somMonstro(e.kind, 'voz'); return e.gap; }
 
 // 8 vistas, uma a cada 45 graus da direção na tela; a vista atual vale até 8 graus além do seu setor,
@@ -899,6 +941,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
   if (!S.end && S.mode !== 'lost') for (const k of HAB_ORDEM) { const h = S.hab[k]; h.pronta = Math.max(0, h.pronta - dt); h.aperto = Math.max(0, (h.aperto || 0) - dt); if (h.cd > 0 && (h.cd -= dt) <= 0) { h.cd = 0; h.pronta = PRONTA_T; } }   /* sem som ao recarregar: o brilho do botão basta */   // recarga
   if (S.aviso) S.aviso.t += dt; { const p0 = S.parado; S.parado = Math.max(0, S.parado - dt); if (p0 > 0 && S.parado <= 0) { S.tempoRapido = false; if (S.lentoFim) { for (const o of S.trolls) if (alive(o)) { if (!(o.lentoT > 0)) o.semGelo = true; o.lento = Math.max(o.lentoT > 0 ? o.lento : 0, .5); o.lentoT = Math.max(o.lentoT || 0, S.lentoFim); o.areia = S.lentoFim; } S.lentoFim = 0; } } } if (S.escPortao > 0) { const e0 = S.escPortao; S.escPortao -= dt; if (protPortao()) { if (e0 > .25 && S.escPortao <= .25) apagaEscudo(GATE_AT[0], GATE_AT[1] - 30, 22, 36); if (S.escPortao <= 0) S.escPortao = 0; } else if (S.escPortao <= 0) { S.escPortao = 0; quebraEscudo(...CUP_PORTAO, 'portao'); } }   /* proteção pintada: os brilhos saem quando a saída começa */
   if (S.mode === 'wave' && S.queue > 0) { S.spawnT -= dt; if (S.spawnT <= 0) { if (faltaArte()) S.spawnT = .25; else { S.spawnT = spawn(); S.queue--; } } }
+  if (RUA_E.length) vindoPasso();
   if (S.mode === 'build' && !S.end) { S.next = Math.max(0, S.next - dt); if (S.next <= 0 && !Carga.esperando && (lutaOk() || !S.semLuta)) startWave(); }   // a próxima onda vem sozinha
   for (const tr of S.trolls) {
     if (tr.flash > 0 || tr.choque > 0) acende(tr); tr.flash = Math.max(0, tr.flash - dt); tr.choque = Math.max(0, (tr.choque || 0) - dt); tr.burn = Math.max(0, (tr.burn || 0) - dt); tr.vf = Math.max(0, (tr.vf || 0) - dt); tr.lentoT = Math.max(0, (tr.lentoT || 0) - dt); tr.brilho = Math.max(0, (tr.brilho || 0) - dt*.8); tr.escudoHit = Math.max(0, (tr.escudoHit || 0) - dt);
@@ -1363,7 +1406,7 @@ const TOCHAS = [[1128, 336], [1186, 392]];   // tochas fincadas no chão, uma de
 const ESCURO_N = document.createElement('canvas'), EC = ESCURO_N.getContext('2d'); ESCURO_N.width = W/4; ESCURO_N.height = H/4;
 // a estrada na neve: a terra da própria arte, com a largura, os sulcos e a chegada ao portão (o traço liso de antes não seguia a margem e parava
 // numa ponta redonda; Hugo, 25/12). No pântano a imagem inclui a arte pintada à esquerda do mapa
-function ruaNeve() { const R = IM.estrada_inv, L = MP.ladoEsqW; if (!L) return chMapa(R); const x0 = ladoArte(IM.mapa) ? VR[0] : 0;
+function ruaNeve() { const R = IM.estrada_inv, L = MP.ladoEsqW; if (!L) { chMapa(R); const E = IM.rua_esq, n = Math.min(-VR[0], LADO_W); if (E && n > .5 && ladoArte(IM.mapa)) { ctx.save(); ctx.beginPath(); ctx.rect(...rPx(-n, 0, 0, H)); ctx.clip(); ctx.drawImage(E, -LADO_W, 0, LADO_W, H); ctx.restore(); } return; }   /* a estrada de inverno segue pela ponta pintada (peça à parte: a do mapa não muda) */ const x0 = ladoArte(IM.mapa) ? VR[0] : 0;
   ctx.save(); ctx.beginPath(); ctx.rect(...rPx(x0, 0, W, H)); ctx.clip(); ctx.drawImage(R, -L, 0, W + L, H); ctx.restore(); }
 function luzes() { const L = TOCHAS.map(([x, y]) => [x, y - 30, 88]);   // [x, y, raio]
   for (const t of S.towers) if (t && !t.ruina) { const [x, y] = SPOTS[t.spot]; L.push(t.type === 'fogo' && !(t.obra > 0 && !t.sobe) ? [x, y - 60, 200] : [x + 34, y - 28, 95]); }
@@ -1414,9 +1457,9 @@ function neveSuave(CH, cima, baixo, lados) { if (!(cima || baixo) && !lados) ret
 function neveExt(cima, baixo) { const ch = 'e' + (+cima + 2*baixo), M = NEVE_S[ch]; if (M && M.src === CHAO_E) return M.c; const w = CHAO_E.width, h = CHAO_E.height, k = h/MAPX.h, y0 = (0 - MAPX.y)*k, y1 = (H - MAPX.y)*k;
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(CHAO_E, 0, 0); g.globalCompositeOperation = 'destination-out';   // tira a neve de fora de baixo do miolo do mapa (fica só na faixa esfumada)
   g.fillStyle = faixaMiolo(g, y0, y1, k, cima, baixo, false); g.fillRect(0, y0, w, y1 - y0); NEVE_S[ch] = { src: CHAO_E, c }; return c; }
-function chMapa(CH) { const q = rPx(0, 0, W, H), im = neveSuave(CH, !!IM.mapa_ext && VR[1] < 0, !!IM.mapa_ext && VR[3] > H, (VR[0] < -.5 ? 1 : 0) | (VR[2] > W + .5 ? 2 : 0)); ctx.save(); ctx.beginPath(); ctx.rect(...q); ctx.clip(); ctx.drawImage(im, -1, -1, W + 2, H + 2); ctx.restore(); }   // 1 px a mais por baixo do corte: a borda fica cheia
+function chMapa(CH) { const q = rPx(0, 0, W, H), im = neveSuave(CH, !!IM.mapa_ext && VR[1] < 0, !!IM.mapa_ext && VR[3] > H, (VR[0] < -.5 && !ladoArte(IM.mapa) ? 1 : 0) | (VR[2] > W + .5 && !ladoArte(IM.mapa, 1) ? 2 : 0)); ctx.save(); ctx.beginPath(); ctx.rect(...q); ctx.clip(); ctx.drawImage(im, -1, -1, W + 2, H + 2); ctx.restore(); }   // 1 px a mais por baixo do corte: a borda fica cheia
 function neveFora(a) { if (VR[1] > -2 && VR[3] < H + 2 && VR[0] > -2 && VR[2] < W + 2) return;   // faixa de floresta fora do mapa (tela alta): neva junto, pela mesma máscara de luz
-  if ((VR[0] < -.5 || VR[2] > W + .5) && chaoNeve()) { ladosCor(chaoNeve(), false); ctx.save(); ctx.beginPath(); ctx.rect(VR[0], VR[1], VR[2] - VR[0], VR[3] - VR[1]); ctx.rect(...rPx(LADO_FE.L, 0, W - LADO_FE.R, H)); ctx.clip("evenodd"); ctx.globalAlpha = a; espelhoLados(chaoNeve(), false); ctx.restore(); }   // laterais do celular largo: neva com a cor da beirada também
+  if ((VR[0] < -.5 || VR[2] > W + .5) && chaoNeve()) { ctx.save(); ctx.beginPath(); ctx.rect(VR[0], VR[1], VR[2] - VR[0], VR[3] - VR[1]); ctx.rect(...rPx(ladoArte(IM.mapa) ? 0 : LADO_FE.L, 0, W - (ladoArte(IM.mapa, 1) ? 0 : LADO_FE.R), H)); ctx.clip("evenodd"); ctx.globalAlpha = a; espelhoLados(chaoNeve(), false); ctx.restore(); }   // laterais do celular largo: neva com a cor da beirada também
   if (!CHAO_E) { if (!IM.mapa_ext || !IM.mapa_ext.complete) return; const w = IM.mapa_ext.width/2 | 0, h = IM.mapa_ext.height/2 | 0, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(IM.mapa_ext, 0, 0, w, h); const d = g.getImageData(0, 0, w, h), q = d.data;
     for (let i = 0; i < q.length; i += 4) { const L = .3*q[i] + .59*q[i + 1] + .11*q[i + 2], t = Math.max(0, Math.min(1, (L - 55)/60)); q[i] = 236; q[i + 1] = 243; q[i + 2] = 252; q[i + 3] = 255*t*t*(3 - 2*t); } g.putImageData(d, 0, 0); CHAO_E = c; }   /* a arte de fora é mais escura e borrada que a do mapa: limiar mais baixo para nevar igual */
   const fora = neveExt(VR[1] < 0, VR[3] > H); ctx.save(); ctx.beginPath(); ctx.rect(VR[0], VR[1], VR[2] - VR[0], VR[3] - VR[1]); ctx.clip(); ctx.globalAlpha = a; ctx.drawImage(fora, MAPX.x, MAPX.y, MAPX.w, MAPX.h); ctx.restore(); }
@@ -3427,33 +3470,41 @@ const LADOS_C = new Map();
 // à direita curto, porque o castelo encosta na beirada e o esfumado comia a torre (revisor, 24/12)
 const LADO_FE = { L: 96, R: 28 };
 function rampa(g, x0, x1) { const v = g.createLinearGradient(x0, 0, x1, 0); for (let i = 0; i <= 8; i++) { const t = i/8, s = t*t*(3 - 2*t); v.addColorStop(t, `rgba(0,0,0,${s})`); } return v; }   // 0 em x0, 1 em x1, em S
-// cenário pintado à esquerda do mapa (mapas.js: img.lado_esq, 272 de largura, emenda no x 0): no lugar do espelho desfocado; a neve dele sai pela mesma regra de luz do chão
-const LADO_NEVE = {};
+// pontas pintadas do mapa (mapas.js: lados no Campo, img.lado_esq no Pântano): o desenho continua de verdade para fora, no lugar do espelho desfocado. A emenda é no x 0 (esquerda) e no x W (direita);
+// cada ponta é uma peça à parte, com LADO_W unidades de largura (ladoEsqW no Pântano). A neve dela sai pela mesma regra de luz do chão
+const LADO_NEVE = {}, LADO_W = 272, ladoW = dir => dir < 0 && MP.ladoEsqW || LADO_W;
 function ladoArte(im, dir = -1) { const k = dir < 0 ? 'lado_esq' : 'lado_dir', A = IM[k]; if (!A || !A.complete || !A.naturalWidth) return null; if (im === IM.mapa) return A; if (im !== CHAO_F) return null;
   if (!LADO_NEVE[k]) { const c = document.createElement('canvas'); c.width = A.naturalWidth; c.height = A.naturalHeight; const g = c.getContext('2d'); g.drawImage(A, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
     for (let i = 0; i < a.length; i += 4) { const L = .3*a[i] + .59*a[i + 1] + .11*a[i + 2], t = Math.max(0, Math.min(1, (L - 85)/60)); a[i] = 236; a[i + 1] = 243; a[i + 2] = 252; a[i + 3] = 255*t*t*(3 - 2*t); } g.putImageData(d, 0, 0); LADO_NEVE[k] = c; }
   return LADO_NEVE[k]; }
-function ladosCor(im = IM.mapa, escuro = true) { const ch = LADOS_C.get(im); if (ch && ch.escuro === escuro && ch.arte === !!ladoArte(im) + 2*!!ladoArte(im, 1)) return ch;   /* refaz quando a arte da esquerda chega */ const LW0 = 260;
-  const um = dir => { const FE = dir < 0 ? LADO_FE.L : LADO_FE.R, LW = dir < 0 && ladoArte(im) ? (MP.ladoEsqW || LW0) : LW0;   /* com arte pintada, a faixa tem a largura dela */ const p = document.createElement('canvas'); p.width = 1; p.height = 5; const g = p.getContext('2d'); g.imageSmoothingQuality = 'high';
+// a ponta pintada, nítida e sem nada por cima do mapa. base: a arte em si, pintada antes do mapa, com a última coluna esticada 2 unidades por baixo dele (sem isso a emenda mostra um fio do fundo escuro);
+// a neve vem depois do mapa e é cortada na emenda. Além da arte (zoom para longe, tela muito larga), a ponta de fora some no escuro
+function ladoPintado(A, dir, fora, base) { const AW = ladoW(dir), n = Math.min(fora, AW), k = A.width/AW; ctx.save(); if (!base) { ctx.beginPath(); ctx.rect(...(dir < 0 ? rPx(-n, 0, 0, H) : rPx(W, 0, W + n, H))); ctx.clip(); }
+  if (dir < 0) { ctx.drawImage(A, (AW - n)*k, 0, n*k, A.height, -n, 0, n, H); if (base) ctx.drawImage(A, A.width - 1, 0, 1, A.height, -.5, 0, 2.5, H); }
+  else { ctx.drawImage(A, 0, 0, n*k, A.height, W, 0, n, H); if (base) ctx.drawImage(A, 0, 0, 1, A.height, W - 2, 0, 2.5, H); }
+  if (base && fora > AW*.45) { const x0 = dir < 0 ? -AW*.45 : W + AW*.45, x1 = dir < 0 ? -AW : W + AW, g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(14,18,12,0)'); g.addColorStop(.85, 'rgba(14,18,12,.28)'); g.addColorStop(1, fora > AW ? '#1c2418' : 'rgba(14,18,12,.28)'); ctx.fillStyle = g; ctx.fillRect(Math.min(x0, x1), 0, AW*.55, H); }   // só a ponta de fora escurece um pouco
+  ctx.restore(); }
+// lado sem arte pintada (ainda não chegou, ou o mapa não tem): a beirada do mapa espelhada e bem desfocada, com um esfumado por cima do mapa
+function ladosCor(im = IM.mapa, escuro = true) { const ch = LADOS_C.get(im); if (ch && ch.escuro === escuro) return ch; const LW = 260;
+  const um = dir => { const FE = dir < 0 ? LADO_FE.L : LADO_FE.R, p = document.createElement('canvas'); p.width = 1; p.height = 5; const g = p.getContext('2d'); g.imageSmoothingQuality = 'high';
       g.drawImage(im, dir < 0 ? 0 : im.width - Math.round(im.width*.04), 0, Math.round(im.width*.04), im.height, 0, 0, 1, 5);   // tom médio da beirada em 5 trechos de altura
       const q = document.createElement('canvas'); q.width = LW + FE; q.height = 356; const h = q.getContext('2d'); h.imageSmoothingQuality = 'high'; h.filter = 'blur(18px)'; h.drawImage(p, 0, -40, q.width, q.height + 80);
       // por cima, a própria beirada do mapa espelhada e bem desfocada: lê como floresta fora de foco, não como faixa lisa (revisor, 24/12)
       const kx = im.width/W, fx = Math.round(Math.min(W/2, LW)*kx); h.filter = 'blur(9px)'; h.globalAlpha = .85; h.save();
-      const arte = ladoArte(im, dir);
-      if (arte && dir > 0) { h.filter = 'none'; h.globalAlpha = 1; const ka = arte.width/272; h.drawImage(im, im.width - FE*kx, 0, FE*kx, im.height, 0, 0, FE, q.height); h.drawImage(arte, 0, 0, LW*ka, arte.height, FE, 0, LW, q.height); h.restore(); }
-      else if (arte) { h.filter = 'none'; h.globalAlpha = 1; const AW = MP.ladoEsqW || 272, ka = arte.width/AW; h.drawImage(arte, (AW - LW)*ka, 0, LW*ka, arte.height, 0, 0, LW, q.height); h.drawImage(im, 0, 0, FE*kx, im.height, LW, 0, FE, q.height); h.restore(); }   // arte nítida: emenda sem esfumado visível
-      else if (dir < 0) { h.translate(LW, 0); h.scale(-1, 1); h.drawImage(im, 0, 0, fx, im.height, 0, 0, fx/kx, q.height); h.restore(); h.drawImage(im, 0, 0, FE*kx, im.height, LW, 0, FE, q.height); }   // fora: x do mapa t em LW - t; por cima do mapa: o próprio mapa
+      if (dir < 0) { h.translate(LW, 0); h.scale(-1, 1); h.drawImage(im, 0, 0, fx, im.height, 0, 0, fx/kx, q.height); h.restore(); h.drawImage(im, 0, 0, FE*kx, im.height, LW, 0, FE, q.height); }   // fora: x do mapa t em LW - t; por cima do mapa: o próprio mapa
       else { h.translate(FE, 0); h.scale(-1, 1); h.drawImage(im, im.width - fx, 0, fx, im.height, -fx/kx, 0, fx/kx, q.height); h.restore(); h.drawImage(im, im.width - FE*kx, 0, FE*kx, im.height, 0, 0, FE, q.height); }
       h.globalAlpha = 1; h.filter = 'none';
-      if (escuro && arte) { const gr = dir < 0 ? h.createLinearGradient(LW*.55, 0, 0, 0) : h.createLinearGradient(FE + LW*.45, 0, q.width, 0); gr.addColorStop(0, 'rgba(14,18,12,0)'); gr.addColorStop(1, 'rgba(14,18,12,.28)'); h.fillStyle = gr; h.fillRect(0, 0, q.width, q.height); }   // só a ponta de fora escurece um pouco
-      else if (escuro) { h.fillStyle = 'rgba(20,26,16,.42)'; h.fillRect(0, 0, q.width, q.height);   // mais escuro que o mapa: o olho fica no jogo
+      if (escuro) { h.fillStyle = 'rgba(20,26,16,.42)'; h.fillRect(0, 0, q.width, q.height);   // mais escuro que o mapa: o olho fica no jogo
         const gr = h.createLinearGradient(dir < 0 ? LW : FE, 0, dir < 0 ? 0 : q.width, 0); gr.addColorStop(0, 'rgba(14,18,12,0)'); gr.addColorStop(1, 'rgba(14,18,12,.45)'); h.fillStyle = gr; h.fillRect(0, 0, q.width, q.height); }
       h.globalCompositeOperation = 'destination-in'; h.fillStyle = rampa(h, dir < 0 ? LW + FE : 0, dir < 0 ? LW : FE);   // a parte que entra no mapa some aos poucos
       h.fillRect(0, 0, q.width, q.height); return q; };   // máscara na largura toda: o destination-in apaga tudo o que fica fora do que se pinta
-  const L = um(-1), R = um(1), D = { escuro, L, R, LWL: L.width - LADO_FE.L, LWR: R.width - LADO_FE.R, arte: !!ladoArte(im) + 2*!!ladoArte(im, 1) }; LADOS_C.set(im, D); return D; }
-function espelhoLados(im, escuro) { if (!(VR[0] < -.5) && !(VR[2] > W + .5)) return; const D = ladosCor(im, escuro), L = Math.min(-VR[0], D.LWL), R = Math.min(VR[2] - W, D.LWR), FL = LADO_FE.L, FR = LADO_FE.R, sl = D.L.width/(D.LWL + FL), sr = D.R.width/(D.LWR + FR);
-  if (L > .5) ctx.drawImage(D.L, (D.LWL - L)*sl, 0, (L + FL)*sl, D.L.height, -L, 0, L + FL, H);
-  if (R > .5) ctx.drawImage(D.R, 0, 0, (R + FR)*sr, D.R.height, W - FR, 0, R + FR, H); }
+  const D = { escuro, LW, um, get L() { return this._L || (this._L = um(-1)); }, get R() { return this._R || (this._R = um(1)); } }; LADOS_C.set(im, D); return D; }   /* cada lado só é feito se for usado */
+// quais: 1 só as pontas pintadas (antes do mapa), 2 só os lados borrados (depois dele), 3 os dois (neve)
+function espelhoLados(im, escuro, quais = 3) { if (!(VR[0] < -.5) && !(VR[2] > W + .5)) return; const base = im === IM.mapa;
+  for (const dir of [-1, 1]) { const fora = dir < 0 ? -VR[0] : VR[2] - W; if (!(fora > .5)) continue; const A = ladoArte(im, dir);
+    if (A) { if (quais & 1) ladoPintado(A, dir, fora, base); continue; } if (!(quais & 2)) continue;
+    const D = ladosCor(im, escuro), n = Math.min(fora, D.LW), FE = dir < 0 ? LADO_FE.L : LADO_FE.R, q = dir < 0 ? D.L : D.R, s = q.width/(D.LW + FE);
+    if (dir < 0) ctx.drawImage(q, (D.LW - n)*s, 0, (n + FE)*s, q.height, -n, 0, n + FE, H); else ctx.drawImage(q, 0, 0, (n + FE)*s, q.height, W - FE, 0, n + FE, H); } }
 
 function draw() { DESENHANDO = true; try { desenha(); Desafio.desenhaRecado(); Compartilhar.desenha(); } finally { DESENHANDO = false; } }
 function desenha() { UIB = []; AUD = []; SUPS = []; EIXO = null; C = UI.screen === 'loja' ? CLOJA : null;
@@ -3492,8 +3543,9 @@ function fundoMapa() {
     if (VR[2] > x1 - 20) { fade(x1 - 20, 0, x1 + 40, 0); ctx.fillRect(x1 - 20, VR[1], VR[2] - x1 + 20, vh); }
     if (VR[1] < E.y + 20) { fade(0, E.y + 20, 0, E.y - 40); ctx.fillRect(VR[0], VR[1], vw, E.y + 20 - VR[1]); }
     if (VR[3] > y1 - 20) { fade(0, y1 - 20, 0, y1 + 40); ctx.fillRect(VR[0], y1 - 20, vw, VR[3] - y1 + 20); }
+    espelhoLados(IM.mapa, true, 1);   // pontas pintadas: por baixo da beirada do mapa
     ctx.drawImage(IM.mapa_ext ? mioloSuave(VR[1] < 0, VR[3] > H) : IM.mapa, 0, 0, W, H);
-    espelhoLados(IM.mapa, true);   // celular bem largo (iPhone): os lados continuam a cor da arte, desfocada, em vez de faixa escura   // miolo nítido; sobre a sobra, a borda some aos poucos (sem emenda reta)
+    espelhoLados(IM.mapa, true, 2);   // celular bem largo (iPhone): os lados continuam a cor da arte, desfocada, em vez de faixa escura   // miolo nítido; sobre a sobra, a borda some aos poucos (sem emenda reta)
   } else ctx.drawImage(IM.mapa, 0, 0, W, H); }
 // o fundo não muda durante a partida, e redimensionar a arte do mapa a cada quadro era o que mais pesava na pintura: fica guardado pronto, do tamanho da tela.
 // Serve só para o mesmo enquadramento e as mesmas imagens. Com a tela tremendo ou o zoom andando, desenha direto; enquadramento novo só é guardado depois de 4 quadros parado
@@ -3524,7 +3576,7 @@ function drawMundo(sh, camVR) {
   drawCupulaPortao(); drawChaoHab(); if (Bichos.F) Bichos.F.chao(ctx, WT, S.trolls); Bichos.chao(ctx, WT, S); TorreFx.chao(ctx);
   sombraDeQuemVoa(); drawTrail(true); clarosTorres();   // antes de tudo que tem profundidade: o clarão de uma torre pronta nunca cobre a vizinha
   // quem está mais embaixo na tela fica na frente: monstros, torres, pedras e plantas numa fila só, pelo y do pé
-  ordN = 0; for (const i of S.fechada) naOrdem(SPOTS[i][1] + 10, 0, i); for (const t of S.trolls) if (!KIND[t.kind].voa) naOrdem(onde(t)[1] + (t.nasce && t.nasce.ar ? 80 : 0), 1, t);   /* filhote saltando das costas da mãe: por cima dela */
+  ordN = 0; for (const i of S.fechada) naOrdem(SPOTS[i][1] + 10, 0, i); for (const t of S.trolls) if (!KIND[t.kind].voa) naOrdem(onde(t)[1] + (t.nasce && t.nasce.ar ? 80 : 0), 1, t); if (S.vindo) for (const t of S.vindo.values()) if (t.fora) naOrdem(t.fora[1], 1, t);   /* filhote saltando das costas da mãe: por cima dela */
   for (const t of S.towers) if (t) naOrdem(SPOTS[t.spot][1] + 10, 2, t); for (const p of Ambiente.plantas) naOrdem(p.py - 6, 3, p); if (MP.sertao) Sertao.matoNaOrdem(naOrdem);
   for (const f of S.fx) if (f.kind === 'mulaX') { naOrdem(f.y - 1, 5, f); const h = f.r/ALCANCE_Y*Math.min(1, f.t*3.5); for (let i = 0; i < 3; i++) naOrdem(f.y + h*(.17 + .34*i), 7 + i, f); } else if (f.kind === 'foco') naOrdem(f.y, 6, f);   // o anel de fogo da Mula: a metade de trás passa por trás dela e a da frente, em 3 faixas, pela frente; cada foco no seu lugar
   for (const f of S.fx) if (f.pe != null && f.t >= 0 && !sobMula(f)) naOrdem(peDe(f), 20, f);
@@ -3702,7 +3754,7 @@ const FOLHAS_T = new Set(folhasDe(TIPOS)), FUNDOS_MAPA = new Set(Object.keys(ASS
 const fundoAgora = () => MP.sertao ? 's_mapa1' : MP.pantano ? Acampamento.mapa() : 'mapa', adiavel = k => FOLHAS_T.has(k) ? !folhasDe(tiposOk()).includes(k) : FUNDOS_MAPA.has(k) || k === 'mapa' ? k !== fundoAgora() : /^(pac|runa_)/.test(k) || semPoder(k), RUNAS = Object.keys(ASSETS).filter(k => k.startsWith('runa_'));   // RUNAS: ícones dos caminhos do nível 4, que ninguém vê ao entrar
 // efeitos dos poderes (o raio do Corisco e as peças pintadas): só seguram a 1ª onda de quem leva o poder. Para os outros descem logo depois dela (logoDepois); poder que chega no meio do caminho (desafio que libera todos) é pedido na onda (adianta). Todo desenho deles aceita a peça que ainda não veio
 const FX_PODER = /^(cor_|h_(?!lasca|brilho|faisca|cupula))/, semPoder = k => FX_PODER.test(k) && (k.startsWith('cor_') ? !HAB_LIBERADAS.includes('raio') : !HAB_LIBERADAS.length), fxPoder = () => Object.keys(ASSETS).filter(k => FX_PODER.test(k) && !IM[k]);
-const daCarga = () => Object.keys(ASSETS).filter(k => !IM[k] && !SAGUAO.has(k) && !TARDE.has(k) && k !== 'mapa_ext');   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */
+const daCarga = () => Object.keys(ASSETS).filter(k => !IM[k] && !SAGUAO.has(k) && !TARDE.has(k) && k !== 'mapa_ext' && !LADOS[k]);   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */
 const VEM_SACI = Bichos.vemEm(MAPA).includes('saci');   // os desenhos de inimigos.js só servem ao Saci; troll.js e a arte antiga do pântano não são mais baixados
 const trazSaci = () => umaVez('saci', () => Inimigos.loadResto('assets/inimigos/', ['saci'])), trazChefe = k => umaVez('chefe_' + k, () => Chefoes.load('assets/chefoes/', [k])), trazArco = () => umaVez('arco', () => ArcoTorre.liga('assets/torres/arco/'));
 const daTorre = tipos => [...[...folhasDe(tipos), ...corpos(tipos)].map(k => () => trazArte(k)), ...tipos.includes('mira') ? [trazArco] : []], trazTorres = tipos => Promise.all(daTorre(tipos).map(f => f()));
@@ -3737,7 +3789,7 @@ const trazTudo = () => LEVE ? window.__leve.traz([...Bichos.vemEm(MAPA), ...MP.p
 // enquanto o corpo de um nível não chega, a torre usa o do nível 1; a proteção usa a peça comum
 function reservas() { for (const k of TARDE) if (!IM[k]) IM[k] = k.startsWith('p_') ? IM[k.slice(2)] : IM[Object.values(TT).find(T => T.img.includes(k) || T.topo?.includes(k)).img[0]]; }
 const logoDepois = () => fundo([...fxPoder().map(k => () => trazArte(k)), () => umaVez('nuvem', () => Chefoes.nuvem()), ...MP.sertao ? [() => trazArte('s_mapa2')] : [], ...[...TARDE].filter(k => k.startsWith('p_')).map(k => () => trazArte(k)), ...daTorre(tiposOk()), ...RUNAS.map(k => () => trazArte(k)), ...MP.sertao ? [() => trazArte('s_mapa3')] : []]);
-const INSTALADO = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || !!navigator.standalone, EXTRAS_DO_MAPA = () => Object.keys(ASSETS).filter(k => /^(mapa_ext|ac_ext\d)$/.test(k));   // EXTRAS: a sobra de cenário das telas altas (pacotes.mjs)
+const INSTALADO = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || !!navigator.standalone, EXTRAS_DO_MAPA = () => Object.keys(ASSETS).filter(k => /^(mapa_ext|ac_ext\d)$/.test(k) || LADOS[k]);   // EXTRAS: a sobra de cenário das telas altas (pacotes.mjs)
 // guarda o resto do mapa no aparelho (guarda.js). Se não der e o jogo está na tela de início, baixa tudo como antes: ele promete funcionar sem internet
 const marcaPronto = () => { if (window.__GUARDADO) SAVE.set('prontos', [...new Set([MAPA, ...SAVE.get('prontos', [])])]); };   // mapas inteiros no aparelho: sem internet, só eles abrem (mapaDaVez)
 const guardaTudo = () => Guarda.comeca(MAPA, INSTALADO).catch(() => 'sem').then(r => { window.__GUARDADO = r === 'ok'; if (r === 'sem' && INSTALADO) trazTudo(); });
