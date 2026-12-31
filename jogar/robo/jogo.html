@@ -2123,7 +2123,7 @@ function habLista() { const car = HAB_ORDEM.filter(k => HAB_LIBERADAS.includes(k
 const habX = () => MP.habX ?? SPOTS[MP.habSpot][0];   // centro da fileira dos poderes: o meio do alto do mapa (no Campo não há mais base lá)
 const habBtns = () => Cam.noHud(habBtns0);
 function habBtns0() { const hs = HUD.s, y = BTN.pause.y, L = habLista(); let r = 33*hs;
-  if (!BAR.on) r = Math.max(30*hs, Math.min(r, (habX() - 70 - 12*hs - HUD.x - PAINEL.w*hs)/4 - .5));   /* deitada: o 4º botão à esquerda não pode encostar no painel (cresce até 33 só onde cabe) */
+  if (!BAR.on) r = Math.max(Math.min(30*hs, 16/(SC/DPR) + .5), Math.min(r, (habX() - 70 - 12*hs - HUD.x - PAINEL.w*hs)/4 - .5));   /* deitada: o 4º botão à esquerda não pode encostar no painel (cresce até 33 só onde cabe). Em tela pequena com ouro de 4 algarismos ("3,4K") o piso de 30 cobria o número do ouro: o piso desce até o menor toque aceito, 40 px na tela (31/12) */
   const step = 2*r + 12*hs; let xs;
   if (BAR.on) { const xN = BTN.pause.x + BTN.pause.r - r, n = L.length; xs = L.map((_, i) => xN - (n - 1 - i)*step); return L.map((id, i) => ({ id, x:xs[i], y:BTN.pause.y + 78*hs, r })); }
   else { const sx = habX(), a = sx - 70 - r, b = sx + 70 + r; xs = habLivre([a - step, a, b, b + step].slice(0, L.length), y, r, step); }   /* procura lugar só para os botões que aparecem */
