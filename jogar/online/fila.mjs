@@ -1,6 +1,6 @@
 // Jogar com quem estiver procurando: um toque, sem código. A fila é do servidor (worker/porta.mjs); a ligação fica aberta e ele só fala quando alguém chega.
-import { VERSAO } from './regras/comum.mjs?v=149fe347'; import { JOGO } from './endereco.js?v=149fe347'; import { Rede } from './rede.mjs?v=149fe347'; import { conta } from './eventos.mjs?v=149fe347'; import { RedeRobo, ROBO_ELE } from './robo.mjs?v=149fe347';
-import { QUEM, ENTRA, ERROS, esperaBase, servidor, limpo, recomeca } from './tela.mjs?v=149fe347';
+import { VERSAO } from './regras/comum.mjs?v=9b888a3c'; import { JOGO } from './endereco.js?v=9b888a3c'; import { Rede } from './rede.mjs?v=9b888a3c'; import { conta } from './eventos.mjs?v=9b888a3c'; import { RedeRobo, ROBO_ELE } from './robo.mjs?v=9b888a3c';
+import { QUEM, ENTRA, ERROS, esperaBase, servidor, limpo, recomeca } from './tela.mjs?v=9b888a3c';
 const SOZINHO = 15, DESISTE = 300, CHAMADO = 15, PULSO = 5000, CALADO = 13000;   // s até oferecer o Robô e o amigo; s até parar de procurar; s que o convite fica na tela; ms entre sinais de vida; ms sem resposta até religar
 const relogio = s => `${Math.floor(s/60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 

@@ -94,7 +94,7 @@ const novatos = () => Object.keys(NOVATOS).filter(k => livre(k) && NOVATOS[k].MA
 const TRANCO = { dura:.32, tomba:.3, amassa:.09, chefe:.85, folga:1.2, minimo:.3 };   // os pés não saem do lugar: o corpo tomba de lado ou amassa de frente e de costas. Tiro atrás de tiro (menos de "folga" s entre os clarões) tomba menos, até "minimo": não vira tremedeira
 const RESPIRA = { quanto:0, ritmo:3.4 };   // parado na porta: quanto da altura o corpo sobe e desce (0 = desligado) e o ritmo
 // andar de frente e de costas (31/12): o tronco balança de um lado para o outro no ritmo do passo, com os pés no chão, para não parecer que desliza. Por bicho: [quanto tomba, comprimento do passo no mapa]. De lado não mexe
-const BALANCO = {};
+const BALANCO = {};   // vazio: a 1ª tentativa (capelobo, caipora, corpo-seco pelo comprimento do passo) foi reprovada, o balanço não casava com as pernas. Para valer, a fase tem que vir do passo de cada boneco
 const TRANCO_M = typeof DOMMatrix === 'undefined' ? null : new DOMMatrix(), TRANCO_EM_PE = new Set(['walk', 'atk', 'cast']);   // uma matriz só, reusada: nada é criado por monstro por quadro
 let trancoLigado = false;   // outros embrulham o corpoMonstro depois (foguetorio.js): a trava fica aqui, não na função
 function ligaTranco() { if (!TRANCO_M || typeof corpoMonstro !== 'function' || trancoLigado) return; trancoLigado = true; const corpo0 = corpoMonstro;
@@ -335,7 +335,8 @@ function sapo(ctx, o, dura) { const tr = o.ref; if (!tr) return Sapo.anda(ctx, 0
 // quanto subir a barra de vida para não cobrir a cara do sapo no alto do pulo: folga fixa para o pulinho e, no pulo longo, junto com ele
 const sobe = tr => tr.kind !== 'sapo' || !tem('sapo') ? 0 : sapoNovo(tr) ? Sapo.sobe(tr.pulo > 0 ? 1 - tr.pulo/J.jogo.PULO.dura : null) : tr.pulo > 0 ? Math.max(15, 46*Math.sin(Math.PI*tr.pulo/J.jogo.PULO.dura)) : 15;
 const dura = tr => nova(tr.kind) ? Aranha.dura(tr.kind) : sapoNovo(tr) ? Sapo.morteDura() : animado(tr) ? Calango.morteDura() : null;
-const paraAntes = (kind, tier) => cal && kind === 'calango' ? CAL.recuo : sap && kind === 'sapo' && tier === 1 ? Sapo.recuo - SAPO.larg*.5 + SAPO.barra : 0;
+const CAPELOBO_ANTES = 22;   // o capelobo é largo: na parada mais adiantada do sorteio ficava em cima do portão e escondia o próprio golpe
+const paraAntes = (kind, tier) => cal && kind === 'calango' ? CAL.recuo : sap && kind === 'sapo' && tier === 1 ? Sapo.recuo - SAPO.larg*.5 + SAPO.barra : kind === 'capelobo' ? CAPELOBO_ANTES : 0;
 const mordida = tr => nova(tr.kind) && tr.kind === 'aranha' ? Aranha.BOTE.bate : sapoNovo(tr) ? Sapo.GOLPE.bate : animado(tr) ? CAL.mordida : null;
 // poeira da arrancada: três tufos da arte do jogo, na cor da areia, rentes ao chão, atrás das patas (são desenhados antes dos bichos). Abrem e somem sem subir
 const PO = [], AREIA = {}, POEIRA = { dura:.5, tufos:[[-13, 1, 24, 0], [11, -3, 21, .04], [0, 5, 27, .08]] };
@@ -380,7 +381,7 @@ function draw(ctx, WT, o) { const k = o.kind; if (o.ref) { o.dor = apanhou(o.ref
   else if (o.atk == null) { const a = o.lt*Math.PI*jt.f*(1/Math.sqrt(e)), v = o.corre ? 1.7 : 1, s = Math.abs(Math.sin(a)); y = -jt.pula*v*s; rot = (jt.gira*v*Math.sin(a*2 + .6) + (o.corre ? .1 : 0))*m; sy = .97 + .06*s; sx = 2 - sy; }   // gingado
   if (o.atk != null) { x = (inv > 0 ? 24 : 14)*inv*m; rot += inv*(voo ? .3 : .2)*m; if (voo) { x += 14*m*Math.max(0, inv); voo *= 1 - .8*Math.max(0, inv); } else if (k === 'sapo' || k === 'bode') y -= 10*Math.sin(Math.PI*cl((o.atk - .3)/.3)); }   // investe na porta; a ave mergulha até ela, o sapo e o bode saltam
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); if (k === 'calango') ctx.scale(CAL.esc, CAL.esc); ctx.globalAlpha = o.alpha ?? 1;
-  if (o.die == null || o.die < .3) { Sombra.chao(ctx, w*(jt.voo ? .3 : .42), (voo - y)*(jt.voo ? .3 : 1) + (o.salto || 0), 1, .4); if (o.soSombra) { ctx.restore(); return; } ctx.translate(x, y - voo); ctx.rotate(rot); ctx.scale(mir*sx, sy); ctx.drawImage(IMG[l], ax, ay, aw, ah, -w/2, -h, w, h);
+  if (o.die == null || o.die < .3) { Sombra.chao(ctx, w*(jt.voo ? .3 : .42), (voo - y)*(jt.voo ? .3 : 1) + (o.salto || 0), 1, .4); if (o.soSombra) { ctx.restore(); return; } if (!IMG[l]) { ctx.restore(); return; }   /* a folha do mapa ainda não chegou (carga por partes): fica só a sombra, sem erro */ ctx.translate(x, y - voo); ctx.rotate(rot); ctx.scale(mir*sx, sy); ctx.drawImage(IMG[l], ax, ay, aw, ah, -w/2, -h, w, h);
     }
   if (o.soSombra) { ctx.restore(); return; }
   if (o.die > .17) { ctx.setTransform(WT); ctx.globalAlpha = o.alpha ?? 1; ctx.translate(o.x, o.y); if (k === 'calango') ctx.scale(CAL.esc, CAL.esc); Poeira.nuvem(ctx, 0, 2 + w*.14, (o.die - .17)/.55, { larg:Math.max(w, h)*(jt.voo ? 1.9 : 1.65), alto:Math.max(h*1.08, w*.65), n:6, forca:1, cobre:true }); }   // poeira.js: o corpo sai de uma vez com ela já fechada na frente
