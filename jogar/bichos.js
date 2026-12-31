@@ -89,7 +89,26 @@ const estreiaDe = i => (daqui0().vem.find(x => x.onda === i) || {}).k || null;  
 const chama = j => { const V = daqui0().vem.filter(x => x.max !== 1); return V[j % V.length].k; };   // quem o Curupira chama: os deste mapa
 // monstros com arquivo próprio (window.NOVATOS): ficha, desenho e poder ficam lá
 const novatos = () => Object.keys(NOVATOS).filter(k => livre(k) && NOVATOS[k].MAPA === J.MAPA);
-function registra(jogo) { J = jogo; const { KIND, TIER, GATE, NOMES, PLURAL, ELEM, INTRO, MAPA } = J; for (const k of novatos()) NOVATOS[k].registra(J);
+// tranco do golpe (31/12): junto com o clarão, o corpo tomba para trás com os pés no chão (de frente e de costas, amassa) e volta passando um pouco do ponto. Embrulha o corpoMonstro, então o clarão acompanha. Fica de fora: quem voa, congelado, no ar, tremendo de raio, envenenado e a morte
+// dura: segundos de relógio (como o clarão); tomba: inclinação no auge; amassa: quanto encolhe de frente e de costas; chefão pesa mais e mexe menos
+const TRANCO = { dura:.32, tomba:.3, amassa:.09, chefe:.85, folga:1.2, minimo:.3 };   // os pés não saem do lugar: o corpo tomba de lado ou amassa de frente e de costas. Tiro atrás de tiro (menos de "folga" s entre os clarões) tomba menos, até "minimo": não vira tremedeira
+const RESPIRA = { quanto:0, ritmo:3.4 };   // parado na porta: quanto da altura o corpo sobe e desce (0 = desligado) e o ritmo
+const TRANCO_M = typeof DOMMatrix === 'undefined' ? null : new DOMMatrix(), TRANCO_EM_PE = new Set(['walk', 'atk', 'cast']);   // uma matriz só, reusada: nada é criado por monstro por quadro
+let trancoLigado = false;   // outros embrulham o corpoMonstro depois (foguetorio.js): a trava fica aqui, não na função
+function ligaTranco() { if (!TRANCO_M || typeof corpoMonstro !== 'function' || trancoLigado) return; trancoLigado = true; const corpo0 = corpoMonstro;
+  corpoMonstro = (tr, g) => { const K = J.KIND[tr.kind];
+    if (soSombra || !TRANCO_EM_PE.has(tr.state) || tr.gelo > 0 || tr.fora || S.mode === 'lost' || K.voa) return corpo0(tr, g);
+    const u = tr.claroT == null ? 1 : (S.time - tr.claroT)/(TRANCO.dura*S.speed), bate = u > 0 && u < 1 && !(tr.fogP && S.time - tr.fogP.t0 < tr.fogP.dur) && !(tr.treme > S.time) && !(tr.venT > 0);   // envenenado leva dano a cada meio segundo: sem tranco, senão fica dando soluço
+    const folego = RESPIRA.quanto && tr.state === 'atk' ? RESPIRA.quanto*Math.sin(S.time/(S.speed || 1)*RESPIRA.ritmo + tr.d) : 0;   // na porta o corpo respira: sobe e desce um nada, com os pés no chão
+    if (!bate && !folego) return corpo0(tr, g);
+    let e = 0, ux = 0, f = 0;
+    if (bate) { if (tr.trancoT !== tr.claroT) { tr.trancoK = tr.trancoT == null ? 1 : Math.max(TRANCO.minimo, Math.min(1, (tr.claroT - tr.trancoT)/(TRANCO.folga*S.speed))); tr.trancoT = tr.claroT; }
+      e = 2.6*Math.exp(-4*u)*Math.sin(u*Math.PI*1.6)*tr.trancoK*(K.chefe ? TRANCO.chefe : 1); const a = at(Math.max(0, tr.d - 3)), b = at(tr.d + 3), n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; ux = (b[0] - a[0])/n; f = Math.abs(b[1] - a[1])/n*e; }
+    const p = tr.state === 'atk' ? onde(tr) : posDes(tr), x = p[0], y = p[1], W = WT, a0 = W.a, b0 = W.b, c0 = W.c, d0 = W.d, e0 = W.e, f0 = W.f, M = TRANCO_M;
+    M.a = 1 + .5*TRANCO.amassa*f - .5*folego; M.c = ux*TRANCO.tomba*e*Math.min(1, 80/hgt(tr)); M.d = 1 - TRANCO.amassa*f + folego;
+    W.translateSelf(x, y).multiplySelf(M).translateSelf(-x, -y);
+    try { corpo0(tr, g); } finally { W.a = a0; W.b = b0; W.c = c0; W.d = d0; W.e = e0; W.f = f0; } }; }
+function registra(jogo) { J = jogo; const { KIND, TIER, GATE, NOMES, PLURAL, ELEM, INTRO, MAPA } = J; for (const k of novatos()) NOVATOS[k].registra(J); ligaTranco();
   for (const k in DE) { if (!livre(k) || !daqui(DE[k])) continue; const F = FICHA[k], R = REC[k], voo = JEITO[k].voo || 0, h = R[0][5] + voo;
     if (F) { KIND[k] = { hp:F.hp, speed:F.speed, h, gold:F.gold, voa:F.voa }; TIER[k] = { hp:[1, 1.5, 2.2], speed:[1, .9, .8] }; GATE.golpe[k] = F.golpe; NOMES[k] = F.nome; PLURAL[k] = F.pl; ELEM[k] = F.el; INTRO[k] = F.intro; }
     else { KIND[k].h = h; if (k === 'sapo') Object.assign(TIER[k], { hp:[1, 1.5, 2.2], speed:[1, .95, .9] }); }

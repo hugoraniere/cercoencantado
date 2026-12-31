@@ -1,5 +1,5 @@
 // O lado do aparelho: fala com o servidor e anda a partida só com os turnos que chegaram. Os dois aparelhos fazem as mesmas contas na mesma ordem.
-import { PASSOS, TURNO, VERSAO } from './regras/comum.mjs?v=530addf5'; import { JOGO } from './endereco.js?v=530addf5';
+import { PASSOS, TURNO, VERSAO } from './regras/comum.mjs?v=a1c0a118'; import { JOGO } from './endereco.js?v=a1c0a118';
 const PROVA = 10, CALADO = 2000, CALADO_FILA = 5000, CALADO_SALA = 12000;   // turnos entre provas; ms sem ouvir nada até religar, na partida e na procura
 const FOLGA_MAX = 8, CORRE = 15, dorme = ms => new Promise(r => setTimeout(r, ms));   // turnos: maior folga; atraso em que o jogo corre para alcançar
 // o lugar na sala, enquanto esta aba viver: o celular pode descartar a página quando a pessoa vai mandar o link
