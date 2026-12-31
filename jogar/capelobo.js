@@ -6,6 +6,8 @@ const cl = (k, a = 0, b = 1) => Math.max(a, Math.min(b, k)), mix = (a, b, k) => 
 const onda = (t, ...p) => { if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (t <= p[i][0]) return mix(p[i - 1][1], p[i][1], sm((t - p[i - 1][0])/(p[i][0] - p[i - 1][0]))); return p[p.length - 1][1]; };   // curva por pontos (t, valor)
 const VIRA = .3, CAVA = 2.3, SOME = 1.95, SAI = 2.3, EXPOE = [.35, 1.9], FURA = 12;   // segundos: virar para cavar, cavar, quando já sumiu, sair; barriga à mostra; quanto à frente fica o buraco
 const FUNDO = [200, 280], RAPIDO = 1.8, CHANCE = .5, DOBRO = 2;                          // quanto anda por baixo, quantas vezes mais rápido, chance de cavar (o primeiro da partida sempre cava), dano na barriga
+// andar de frente e de costas (31/12): o corpo pesa para a perna que está no chão, na mesma conta que escolhe o quadro do passo (de lado não mexe). Nos quadros, a perna direita dele apoia na 1ª metade da volta e a esquerda na 2ª
+const GINGA = { tomba:.05, sobe:.025 };   // tomba: inclinação no meio do apoio, com os pés no lugar; sobe: quanto o corpo estica quando passa por cima da perna
 const VOLTA_PASSO = 23, RASTRO = 1.35, SECA = .95;                                           // quanto anda numa volta do passo; quanto o rastro dura inteiro e em quanto tempo some
 let J = null, D = null, IM = {}, FX = {}, solo = null, pronto = false, tela = null, RET = null;
 async function load(dir, jogo) { J = jogo; const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(src); i.src = src; }), fx = dir.replace('capelobo/', 'fx/');
@@ -94,7 +96,8 @@ function corpo(g, o, tr) { const { x, y } = o; if (!tr) { sombra(g, x, y, 17); c
   if (bate && !z.segura) return ato(g, 'golpe', o.atk*J.golpe.capelobo[1] - (J.golpe.capelobo[1]/2 - .6), 24, x, y, 1);   // a garra chega na porta na hora do dano, em .6
   if (!para) return quadro(g, 'meio', n, x, y - .12*(1 - C(4*Math.PI*o.lt*J.PASSO/VOLTA_PASSO)), mir);   // o corpo segue o sobe e desce da caminhada, sem recomeçar o passo a cada desenho
   if (s === 'cava' || bate) return quadro(g, 'anda', 'p' + n, x, y, mir);
-  const f = ((o.lt*J.PASSO/VOLTA_PASSO + (mir < 0 ? .5 : 0)) % 1 + 1) % 1; quadro(g, 'anda', `a${n}_${Math.floor(f*D.fases)}`, x, y, mir); }
+  const f = ((o.lt*J.PASSO/VOLTA_PASSO + (mir < 0 ? .5 : 0)) % 1 + 1) % 1, pesa = GINGA.tomba*S(n*G)*S(TAU*f);
+  quadro(g, 'anda', `a${n}_${Math.floor(f*D.fases)}`, x, y, mir, 0, pesa ? [1, 1 + GINGA.sobe*Math.abs(S(n*G))*(.5 - .5*C(2*TAU*f)), 0, -pesa] : null); }
 // o golpe final acende como o dos outros (o clarão do jogo, CLARAO no index.html: multiplica a cor, o contorno fica escuro e o corpo não fica transparente), no tempo de relógio, como o dragão
 const clarao = tr => { const u = tr.t/(CLARAO.dura*(tr.vel || 1)); return u < 1 ? Math.min(1, 2 - 2*u) : 0; };
 function morre(g, tr, x, y) { const t = tr.t, m = tr.mir2 || (tr.mir2 = lado(tr)), k = onda(t, [.26, 0], [.54, 1]), b = tr.buraco, q = b ? 1 - sm(t/.4) : 0; if (q > .03) fx(g, 'buraco', b[0], b[1] - 1, 76*b[2]*q, 1, .92); sombra(g, x - 27*k*m, y, 17 + 13*k, 0, 1 - onda(t, [.95, 0], [1.1, 1])); if (t > .5 && t < .9) { const v = (t - .5)/.4; fx(g, 'poeira', x - 30*m, y, 50 + 30*v, 1 - v, .7); }

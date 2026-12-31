@@ -108,7 +108,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script>window.medir = () => {};</script>
 <script src="rede.js?v=4"></script>
 <script src="girar.js?v=1"></script>
-<script src="online.js?v=13"></script>
+<script src="online.js?v=14"></script>
 <script>/* veio pelo link de uma sala: abre a partida já e o jogo não é montado atrás dela (o resto desta página vira texto escondido). Ao sair, a página recarrega e o jogo vem inteiro. Os .js que o navegador já tinha pedido adiantado servem para as vilas */
 if (Online.direto && !window.__FALTOU /* faltou um .js: a página vai recarregar, e o código da sala tem de seguir no endereço */) { document.write('<plaintext hidden>'); Online.comeca(); }</script>
 <script src="carga.js?v=10"></script>
@@ -128,11 +128,11 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="chefoes.js?v=71"></script>
 <script src="fogo.js?v=6"></script>
 <script src="ambiente.js?v=11"></script>
-<script src="som.js?v=7"></script>
+<script src="som.js?v=8"></script>
 <script src="progresso.js?v=28"></script>
 <script src="pantano.js?v=17"></script>
 <script src="caipora.js?v=18"></script>
-<script src="bichos.js?v=64"></script>
+<script src="bichos.js?v=67"></script>
 <script src="mapas.js?v=33"></script>
 <script src="loja.js?v=12"></script>
 <script src="modos.js?v=22"></script>
@@ -634,7 +634,10 @@ const recorde = () => SAVE.get(KM('melhor'), {}).onda || 0;
 const SEM_PARTIDA = new Set(['title', 'menu', 'ajustes', 'scores', 'rival', 'modos']);   // telas que abrem antes de a partida terminar de carregar (carga.js); as outras esperam com o progresso
 // a partida só precisa das folhas das torres que a pessoa leva; as outras telas (loja, catálogo...) esperam só o que cada uma mostra (GRUPOS)
 const lutaOk = () => window.__LUTA !== false, folhaDoTipo = k => folhasDe([k]).every(f => IM[f]);   // antes de __LUTA dá para construir: cada torre espera só a folha dela, no toque
-const folhasOk = () => { const T = lutaOk() ? Desafio.torres() ?? tiposOk() : []; return TorreArte.folhas(T).every(k => IM[k]) && (!ArqueiraNova.ON || !T.includes('mira') || !!IM.aq_folha); };
+// tiros e respingos que só uma torre faz descem junto com a folha dela: quem não leva a torre não espera por eles antes da 1ª onda
+const FX_DA_TORRE = { alqui:['proj_alqui', 'imp_alqui', 'rastro_frasco'], druida:['proj_druida', 'imp_druida'] };
+const folhasDe = tipos => [...TorreArte.folhas(tipos), ...ArqueiraNova.ON && tipos.includes('mira') ? ['aq_folha'] : [], ...tipos.flatMap(t => FX_DA_TORRE[t] || [])];
+const folhasOk = () => folhasDe(lutaOk() ? Desafio.torres() ?? tiposOk() : []).every(k => IM[k]);
 const mapaOk = () => !MP.pantano || Acampamento.temMapa();   // o fundo do nível atual do acampamento
 const telaPronta = s => window.__RESTO || s === 'title' || SEM_PARTIDA.has(s) && !!window.__SAGUAO || !SEM_PARTIDA.has(s) && !!window.__PARTIDA && (s === 'game' ? folhasOk() && mapaOk() : lutaOk() && gruposDa(s).every(g => GRUPO_VEIO.has(g)));
 const DESISTE_TELA = 12000;   // ms: sem internet, a loja ou o catálogo aberto pela pausa não pode prender a partida
@@ -1316,18 +1319,30 @@ function drawTower(t) {
   if (d > .45 && d < .9) { const k = d - .45; ctx.save(); ctx.setTransform(WT); ctx.globalAlpha = 1 - k/.45; ctx.lineCap = 'round';   // faíscas: riscos na direção do voo
     for (let i = 0; i < 8; i++) { const a = -Math.PI*(i + .5)/8, v = 90 + i*53 % 60, r = 46 + i*29 % 22 + v*k, px = x + Math.cos(a)*r, py = base - 10 + Math.sin(a)*r*.6 + 150*k*k, c = 9 + i*7 % 8;
       ctx.strokeStyle = i % 3 ? '#ffb020' : '#fff06a'; ctx.lineWidth = (2.5 + i % 3*.7)*(1 - k); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a)*c, py + Math.sin(a)*c*.6); ctx.stroke(); } ctx.restore(); } }
+// defensor na obra (31/12): em vez de sumir e voltar de estalo, desce atrás da mureta antes de a obra cobrir a torre e sobe quando ela fica pronta. Só desenho: tempo de obra e regra não mudam
+const DEF_OBRA = { dura:.25, fundo:50, pe:5, some:.7 };   // dura: segundos de relógio (também no 2x e no 3x) para descer e para subir; fundo: quanto desce, no mapa (com 96 ele sumia na metade do tempo); pe: até onde aparece, abaixo do pé; some: tamanho com que ele entra e sai no palanque aberto (torre do fogo), onde não há mureta para se esconder
+function defEscondido(t) { const d = DEF_OBRA.dura*S.speed;   // 0: no lugar; 1: todo escondido
+  if (t.obra > 0) { t.semDef = false; return t.sobe ? cl(1 - (TorreObra.meio(t) - obraK(t))*t.obraMax/d) : 0; }
+  if (!t.semDef) return 0; const k = 1 - (.9 - (t.lvlT || 0))/d; if (k <= 0) t.semDef = false; return cl(k); }
 function drawTorreCorpo(t) {
   if (TT[t.type].arma) return drawArma(t);
   const LK = LOOK[t.type];
   if (t.ruina && !(t.obra > 0)) return t.cai != null ? TorreObra.desaba(ctx, t, t.cai, Fogo.CAI) : TorreObra.ruina(ctx, t);
   if ((t.hp ?? TORRE_HP) < TORRE_HP) TorreObra.prepara(t);   // machucada: já baixa a imagem dos escombros dela
-  if (t.obra > 0 && !TorreObra.emPe(t)) { if (t.ruina && obraK(t) < TorreObra.meio(t)) TorreObra.ruina(ctx, t); drawObra(t); return; }   // obra: só o estágio desenhado, ainda sem o defensor
+  if (t.obra > 0 && !TorreObra.emPe(t)) { t.semDef = true; if (t.ruina && obraK(t) < TorreObra.meio(t)) TorreObra.ruina(ctx, t); drawObra(t); return; }   // obra: só o estágio desenhado, ainda sem o defensor
   // torre, defensor no centro do piso com a sombra e a borda da frente por cima dele
-  ctx.save(); ctx.setTransform(WT); const im = towerImg(t); (ArqueiraNova.usa(t) ? ArqueiraNova : Fogueireiro.usa(t) ? Fogueireiro : TorreFrio.usa(t) ? TorreFrio : TorreArte).bonecos(ctx, t); TorreArte.frente(ctx, t, im); if (t.type === 'fogo') TorreArte.chamas(ctx, t); VidaTorre.desenha(ctx, t); ctx.restore();
+  ctx.save(); ctx.setTransform(WT); const im = towerImg(t), esc = defEscondido(t), quem = ArqueiraNova.usa(t) ? ArqueiraNova : Fogueireiro.usa(t) ? Fogueireiro : TorreFrio.usa(t) ? TorreFrio : TorreArte;
+  // escondido: atrás da mureta ele desce e é cortado na linha do pé; no palanque aberto do fogo e do gelo (grade baixa, piso à vista) não há onde descer, então encolhe um pouco e some no lugar.
+  const comDef = f => { if (esc <= 0) return f(); const L = TorreArte.lugares(t), pe = Math.max(...L.map(p => p[1])) + DEF_OBRA.pe; ctx.save();
+    if (t.type === 'fogo' || t.type === 'gelo') { const k = 1 - esc, z = DEF_OBRA.some + (1 - DEF_OBRA.some)*k, px = L.reduce((a, p) => a + p[0], 0)/L.length; ctx.globalAlpha *= k*k*(3 - 2*k); ctx.translate(px, pe); ctx.scale(z, z); ctx.translate(-px, -pe); }
+    else { ctx.beginPath(); ctx.rect(-9999, -9999, 20000, 9999 + pe); ctx.clip(); ctx.translate(0, DEF_OBRA.fundo*esc); }
+    f(); ctx.restore(); };
+  comDef(() => quem.bonecos(ctx, t));
+  TorreArte.frente(ctx, t, im); if (t.type === 'fogo') TorreArte.chamas(ctx, t); VidaTorre.desenha(ctx, t); ctx.restore();
   // a Flecha grande só passa por aqui enquanto o arco-torre.js não ligou: vale a arqueira na torre baixa, com o arco dela
   // brilho do cristal (a besta não brilha)
   if (!LK.glow) { lvlFlash(t); if (t.obra > 0) drawObra(t); return; }
-  const [x, y] = tipOf(t), g = .25 + t.glow*.6 + .06*Math.sin(S.time*5 + t.spot);
+  const [x, y] = tipOf(t), g = (.25 + t.glow*.6 + .06*Math.sin(S.time*5 + t.spot))*Math.max(0, 1 - 4*esc);   // o brilho só com o defensor já quase todo de fora
   ctx.save(); ctx.setTransform(WT); ctx.globalCompositeOperation = 'lighter';
   const r = 7 + 10*t.glow, gr = ctx.createRadialGradient(x, y, 0, x, y, r); const C = LK.glow;
   gr.addColorStop(0, `rgba(${C[0]},${.9*g})`); gr.addColorStop(.4, `rgba(${C[1]},${.5*g})`); gr.addColorStop(1, `rgba(${C[2]},0)`);
@@ -3683,9 +3698,10 @@ if (MP.pantano) Acampamento.liga();   // o acampamento troca portão, defensores
 const SAGUAO = new Set(['titulo', 'abertura', 'fundo_patio', 'essencia', 'diamante', ...Object.keys(ASSETS).filter(k => /^(ui|mini)_/.test(k)), ...SAVE.get('tour', {}).saguao ? [] : ['guia']]);
 // torres dos tipos dados: a folha dos moradores e o corpo de cada nível
 const CAMINHOS = { mira:['mira', 'lanca', 'bando'] }, corpos = tipos => [...new Set(tipos.flatMap(t => CAMINHOS[t] || [t]).flatMap(t => [...TT[t]?.img || [], ...TT[t]?.topo || []]))].filter(k => TARDE.has(k) && ASSETS[k]);
-const folhasDe = tipos => [...TorreArte.folhas(tipos), ...ArqueiraNova.ON && tipos.includes('mira') ? ['aq_folha'] : []];
 const FOLHAS_T = new Set(folhasDe(TIPOS)), FUNDOS_MAPA = new Set(Object.keys(ASSETS).filter(k => /^(ac_mapa|ac_ext|s_mapa)\d/.test(k)));   // FUNDOS_MAPA: um por estágio do mapa (acampamento.js, sertao.js)
-const fundoAgora = () => MP.sertao ? 's_mapa1' : MP.pantano ? Acampamento.mapa() : 'mapa', adiavel = k => FOLHAS_T.has(k) ? !folhasDe(tiposOk()).includes(k) : FUNDOS_MAPA.has(k) || k === 'mapa' ? k !== fundoAgora() : /^(pac|runa_)/.test(k), RUNAS = Object.keys(ASSETS).filter(k => k.startsWith('runa_'));   // RUNAS: ícones dos caminhos do nível 4, que ninguém vê ao entrar
+const fundoAgora = () => MP.sertao ? 's_mapa1' : MP.pantano ? Acampamento.mapa() : 'mapa', adiavel = k => FOLHAS_T.has(k) ? !folhasDe(tiposOk()).includes(k) : FUNDOS_MAPA.has(k) || k === 'mapa' ? k !== fundoAgora() : /^(pac|runa_)/.test(k) || semPoder(k), RUNAS = Object.keys(ASSETS).filter(k => k.startsWith('runa_'));   // RUNAS: ícones dos caminhos do nível 4, que ninguém vê ao entrar
+// efeitos dos poderes (o raio do Corisco e as peças pintadas): só seguram a 1ª onda de quem leva o poder. Para os outros descem logo depois dela (logoDepois); poder que chega no meio do caminho (desafio que libera todos) é pedido na onda (adianta). Todo desenho deles aceita a peça que ainda não veio
+const FX_PODER = /^(cor_|h_(?!lasca|brilho|faisca|cupula))/, semPoder = k => FX_PODER.test(k) && (k.startsWith('cor_') ? !HAB_LIBERADAS.includes('raio') : !HAB_LIBERADAS.length), fxPoder = () => Object.keys(ASSETS).filter(k => FX_PODER.test(k) && !IM[k]);
 const daCarga = () => Object.keys(ASSETS).filter(k => !IM[k] && !SAGUAO.has(k) && !TARDE.has(k) && k !== 'mapa_ext');   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */
 const VEM_SACI = Bichos.vemEm(MAPA).includes('saci');   // os desenhos de inimigos.js só servem ao Saci; troll.js e a arte antiga do pântano não são mais baixados
 const trazSaci = () => umaVez('saci', () => Inimigos.loadResto('assets/inimigos/', ['saci'])), trazChefe = k => umaVez('chefe_' + k, () => Chefoes.load('assets/chefoes/', [k])), trazArco = () => umaVez('arco', () => ArcoTorre.liga('assets/torres/arco/'));
@@ -3698,7 +3714,7 @@ const ondaPronta = i => ondaGuardada(i).every(x => temArte(x.kind, x.tier)), PRA
 async function fundo(L) { L = [...L]; const fila = async () => { while (L.length) { while (devendo()) await new Promise(ok => setTimeout(ok, 150)); await Promise.race([L.shift()?.(), new Promise(ok => setTimeout(ok, PRAZO_FILA))]); } };   /* pedido pendurado não prende a fila: ele segue tentando sozinho */ await Promise.all([fila(), fila(), fila()]); }
 // na partida, a cada onda nova: já pede quem vem nela e nas duas seguintes. Também cobre a torre emprestada por um desafio e o portão comprado no meio do caminho
 let ADIANTE = null; function adianta() { if (SEM_PRESSA || !lutaOk() || UI.screen !== 'game' || S.end) return; const c = S.wave + (S.desafio || '');
-  if (!ADIANTE || ADIANTE.S !== S || ADIANTE.c !== c) { ADIANTE = { S, c, n:2, t:performance.now() }; trazOnda(S.wave); trazOnda(S.wave + 1); fundo(daTorre(tiposOk())); }
+  if (!ADIANTE || ADIANTE.S !== S || ADIANTE.c !== c) { ADIANTE = { S, c, n:2, t:performance.now() }; trazOnda(S.wave); trazOnda(S.wave + 1); fxPoder().filter(k => !semPoder(k)).forEach(trazArte); fundo(daTorre(tiposOk())); }
   else if (ADIANTE.n === 2 && ondaPronta(S.wave) && ondaPronta(S.wave + 1)) { ADIANTE.n = 3; trazOnda(S.wave + 2); } }   // com as duas prontas, já adianta a terceira
 // o que cada tela mostra além do que a partida já trouxe
 const GRUPOS = { torres:() => Promise.all([trazTorres(TIPOS), ...RUNAS.map(trazArte)]), loja:() => Promise.all(Object.keys(ASSETS).filter(k => /^pac/.test(k)).map(trazArte)), caixas:() => umaVez('caixas', () => Caixas.load()), modos:() => Promise.all([carregarModos(true), Carga.pede(carregarDesafio)]),
@@ -3720,7 +3736,7 @@ const LEVE = !!window.__LEVE, daVila = () => { const chao = fundoAgora(), T = MP
 const trazTudo = () => LEVE ? window.__leve.traz([...Bichos.vemEm(MAPA), ...MP.pantano ? TIPOS : []]).then(() => Carga.libera('__RESTO')) : lutaVem.then(() => Promise.all([...Object.keys(GRUPOS).map(trazGrupo), ...Bichos.resto(), VEM_SACI && trazSaci(), ...CHEFES.map(trazChefe), ...daCarga().concat([...TARDE]).map(trazArte)])).then(() => Carga.libera('__RESTO'));
 // enquanto o corpo de um nível não chega, a torre usa o do nível 1; a proteção usa a peça comum
 function reservas() { for (const k of TARDE) if (!IM[k]) IM[k] = k.startsWith('p_') ? IM[k.slice(2)] : IM[Object.values(TT).find(T => T.img.includes(k) || T.topo?.includes(k)).img[0]]; }
-const logoDepois = () => fundo([() => umaVez('nuvem', () => Chefoes.nuvem()), ...MP.sertao ? [() => trazArte('s_mapa2')] : [], ...[...TARDE].filter(k => k.startsWith('p_')).map(k => () => trazArte(k)), ...daTorre(tiposOk()), ...RUNAS.map(k => () => trazArte(k)), ...MP.sertao ? [() => trazArte('s_mapa3')] : []]);
+const logoDepois = () => fundo([...fxPoder().map(k => () => trazArte(k)), () => umaVez('nuvem', () => Chefoes.nuvem()), ...MP.sertao ? [() => trazArte('s_mapa2')] : [], ...[...TARDE].filter(k => k.startsWith('p_')).map(k => () => trazArte(k)), ...daTorre(tiposOk()), ...RUNAS.map(k => () => trazArte(k)), ...MP.sertao ? [() => trazArte('s_mapa3')] : []]);
 const INSTALADO = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || !!navigator.standalone, EXTRAS_DO_MAPA = () => Object.keys(ASSETS).filter(k => /^(mapa_ext|ac_ext\d)$/.test(k));   // EXTRAS: a sobra de cenário das telas altas (pacotes.mjs)
 // guarda o resto do mapa no aparelho (guarda.js). Se não der e o jogo está na tela de início, baixa tudo como antes: ele promete funcionar sem internet
 const marcaPronto = () => { if (window.__GUARDADO) SAVE.set('prontos', [...new Set([MAPA, ...SAVE.get('prontos', [])])]); };   // mapas inteiros no aparelho: sem internet, só eles abrem (mapaDaVez)

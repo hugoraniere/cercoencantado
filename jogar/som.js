@@ -308,6 +308,7 @@ const SFX = (() => {
     const passo = () => { const t0 = performance.now(); while (i < nomes.length && performance.now() - t0 < 8) { const n = nomes[i++]; Z.semente(n.length*131 + i); buf[n] = paraBuffer(Z.normaliza(REC[n]())); } if (i < nomes.length) setTimeout(passo, 16); };
     passo(); }
   const MENU = new Set(['toque', 'sem_ouro', 'confirma', 'brilho', 'aba', 'livro_abre', 'livro_fecha', 'liga', 'desliga', 'moedas']);   // gravações que tocam fora da partida
+  const OBRA = new Set(['construir', 'martelo', 'vender', 'madeira_pesada', 'onda', 'portao', 'pancada']);   // gravações que já tocam ao entrar e construir, antes da 1ª onda
   const URGENTE = ['abertura', 'abrir', 'fechar', 'pagina'];   // feitos na hora do primeiro toque: a abertura soa já nele
   const paraBuffer = (x, SR = 32000) => { const b = ac.createBuffer(1, x.length, SR); b.getChannelData(0).set(x); return b; };
   // iPhone: o som só é liberado quando o dedo SOLTA (touchend/pointerup/click); um silêncio curtinho destrava
@@ -321,9 +322,11 @@ const SFX = (() => {
     try { const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0); } catch (e) {}
     if (ac.state !== 'running') ac.resume().catch(() => {});
     const pega = L => { for (const [n, f] of L) fetch('assets/sons/' + f + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(d => { buf[n] = d; }).catch(() => {}); };
-    // os da partida (0,25 MB) esperam as imagens dela: ninguém os ouve antes, e disputavam a mesma internet
-    const tudo = ARQ.map(n => [n, n]).concat(Object.entries(FONTE)), menu = ([n]) => MENU.has(n); pega(tudo.filter(menu));
-    const daPartida = () => G.__PARTIDA === false ? setTimeout(daPartida, 200) : pega(tudo.filter(x => !menu(x))); daPartida();
+    // os da partida esperam as imagens dela: ninguém os ouve antes, e disputavam a mesma internet. Com a partida aberta vêm só os da obra (0,04 MB);
+    // os da luta (tiros, monstros, chefões, fim: 0,2 MB) esperam a arte da 1ª onda (__LUTA), que é quem segura o jogador
+    const tudo = ARQ.map(n => [n, n]).concat(Object.entries(FONTE)), menu = ([n]) => MENU.has(n), obra = ([n]) => OBRA.has(n); pega(tudo.filter(menu));
+    const quando = (marco, L) => { const v = () => G[marco] === false ? setTimeout(v, 200) : pega(L); v(); };
+    quando('__PARTIDA', tudo.filter(x => !menu(x) && obra(x))); quando('__LUTA', tudo.filter(x => !menu(x) && !obra(x)));
     for (const n of URGENTE) { Z.semente(n.length*131); buf[n] = paraBuffer(Z.normaliza(REC[n]())); }
     setTimeout(gerarEfeitos, 30); MUS.acorda();
   }
