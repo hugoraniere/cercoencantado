@@ -1,18 +1,36 @@
 // Perguntas prontas sobre o uso do site e do jogo, só SQL de leitura. Usadas por ferramentas/dados.mjs e pela página /dashboard.
 
 // V = uma linha por visita (s), já com os filtros. ts e tj somam os segundos à vista no site e no jogo.
-export function consultas({ dias = 7, de = '', teste = false, semHugo = false, soHugo = false } = {}) {
-  const desde = `date('now','-3 hours','-${Math.max(0, Math.floor(+dias) - 1 || 0)} days')`, d = String(de).toLowerCase().replace(/[^a-z0-9._-]/g, '');
+// A partir de que dia cada medida vale: antes de 31/12/2026 o resumo de quem largava a partida se perdia, e a marca de quem volta não existia.
+// marcaInteira: o primeiro dia inteiro com a marca (a conta "voltou no dia seguinte" só usa chegadas a partir dele, para as duas pontas valerem).
+export const DESDE = { resumo:'2026-12-31', marca:'2026-12-31', marcaInteira:'2027-01-01' };
+// anterior: o período de mesmo tamanho logo antes (para comparar). semRobo: tira computador de fora do Brasil que não rolou, não clicou nem abriu o jogo
+export function consultas({ dias = 7, de = '', teste = false, semHugo = false, soHugo = false, semRobo = false, anterior = false, desde:D = DESDE } = {}) {   // desde: só os testes trocam (banco falso com datas antigas)
+  const N = Math.max(1, Math.floor(+dias) || 1), atras = k => `date('now','-3 hours','${k >= 0 ? '-' + k : '+' + -k} days')`;
+  const desde = atras(anterior ? 2*N - 1 : N - 1), ate = atras(anterior ? N - 1 : -1), d = String(de).toLowerCase().replace(/[^a-z0-9._-]/g, '');   // ate: o primeiro dia depois do período
   const JOGOU = "(n='partida' OR n='online' AND a LIKE 'comecou %')";   // começou partida no modo normal ou online
   // tempo típico = mediana (a média é puxada por poucas visitas muito longas). grupo: a coluna de v que separa os grupos
   const MED = (col, grupo) => `(SELECT round(avg(${col})) FROM (SELECT ${col}, row_number() OVER (ORDER BY ${col}) i, count(*) OVER () c FROM v w WHERE ${col}>0${grupo ? ` AND w.${grupo} IS v.${grupo}` : ''}) WHERE i IN ((c+1)/2,(c+2)/2))`;
   // online entre duas pessoas: cada lado manda os seus eventos, então a partida é metade dos lados (arredondada para cima, porque um lado pode ficar de fora do filtro)
   const DUAS = "modo<>'offline' AND contra IN ('pessoa','amigo')";
-  const B = `dia >= ${desde} AND teste = ${teste ? 1 : 0}`;
+  const T = `teste = ${teste ? 1 : 0}`, B = `dia >= ${desde}${anterior ? ` AND dia < ${ate}` : ''} AND ${T}`;
+  const SE = (n, x) => `CASE WHEN n='${n}' THEN ${x} END`, RJ = k => SE('resumo', `json_extract(a,'$.${k}')`);   // json_extract só em linha de resumo: no resto "a" não é JSON e daria erro
+  const GESTO = "max(n IN ('rolagem','clique','video'))";
   // --de: quem chegou agora por esse link e quem voltou depois de ter vindo por ele na primeira vez (evento primeira)
   // eu / os outros: o que dá para saber é quem entrou pelo link ?de=hugo
-  const eu = semHugo || soHugo ? ` AND s ${soHugo ? '' : 'NOT '}IN (SELECT s FROM e WHERE ${B} AND (de = 'hugo' OR n='primeira' AND a = 'hugo'))` : '';
-  const F = B + eu + (d ? ` AND s IN (SELECT s FROM e WHERE ${B} AND (de = '${d}' OR n='primeira' AND a = '${d}'))` : '');
+  // parece robô: computador, fora do Brasil, que não rolou, não clicou e não abriu o jogo. É palpite: por isso o painel diz quantas tirou
+  const filtro = b => b + (semHugo || soHugo ? ` AND s ${soHugo ? '' : 'NOT '}IN (SELECT s FROM e WHERE ${b} AND (de = 'hugo' OR n='primeira' AND a = 'hugo'))` : '')
+    + (semRobo ? ` AND s NOT IN (SELECT s FROM e WHERE ${b} GROUP BY s HAVING max(ap)='computador' AND max(pais)<>'BR' AND max(onde='jogo')=0 AND ${GESTO}=0)` : '')
+    + (d ? ` AND s IN (SELECT s FROM e WHERE ${b} AND (de = '${d}' OR n='primeira' AND a = '${d}'))` : '');
+  const F = filtro(B);
+  // G = uma linha por visita, leve, para os blocos da página principal. marca: o que o aparelho disse de si ("novo-dia ja-jogou p2a5")
+  const G = `WITH v AS MATERIALIZED (SELECT s, min(dia) dia, max(de) de, max(onde='jogo') jogo, max(${JOGOU}) jogou, max(n='erro') erro, max(n='lento' OR n='online' AND a LIKE 'lento %') lento, max(n='online' AND a LIKE 'queda %') queda,
+    max(${SE('marca', 'a')}) marca FROM e WHERE ${F} GROUP BY s)`;
+  // R = uma linha por partida com resumo: a ÚLTIMA de cada (visita, id). O resumo sai a cada onda e quando a tela some; contar linha crua contaria a mesma partida várias vezes
+  const R = `WITH r AS (SELECT id, s, v seg, a, json_extract(a,'$.m') m, json_extract(a,'$.c') c, ifnull(json_extract(a,'$.t'),'normal') t, json_extract(a,'$.r') r, json_extract(a,'$.o') o FROM e WHERE id IN (SELECT max(id) FROM e WHERE ${F} AND n='resumo' GROUP BY s, json_extract(a,'$.id')))`;
+  const SOZINHO = "m='off' AND c='solo' AND t='normal'";
+  // quem volta: a janela começa um dia antes (quem chegou ontem pode voltar hoje) e nunca antes de a marca existir
+  const FV = filtro(`dia >= max(date(${desde},'-1 day'),'${D.marca}')${anterior ? ` AND dia < ${ate}` : ''} AND ${T}`), NOVO = "marca LIKE 'novo-dia %'";
   const V = `WITH v AS MATERIALIZED (SELECT s, min(dia) dia, min(hora) hora, max(de) de, max(ap) ap, max(nav) nav, max(uf) uf, max(volta) volta,
     max(pais) pais, ifnull(max(CASE WHEN n='primeira' THEN a END), max(de)) prim, max(n='torre') torre, max(onde='site') site, max(onde='jogo') jogo, max(${JOGOU}) jogou, max(n='fim' OR n='online' AND a LIKE 'fim %') terminou, max(CASE WHEN n='onda' THEN v END) onda,
     max(CASE WHEN n='rolagem' THEN v END) rolagem, max(n='clique' AND a LIKE 'jogar%') clicou,
@@ -26,13 +44,36 @@ export function consultas({ dias = 7, de = '', teste = false, semHugo = false, s
   const agora = `WITH u AS (SELECT s, onde, max(t) t FROM e WHERE id > (SELECT max(id) - 3000 FROM e) AND teste = ${teste ? 1 : 0} AND t >= (CAST(strftime('%s','now') AS INTEGER) - 300) * 1000${soHugo ? " AND de = 'hugo'" : semHugo ? " AND de <> 'hugo'" : ''} GROUP BY s)
     SELECT count(*) ativos, ifnull(sum(onde='site'),0) no_site, ifnull(sum(onde='jogo'),0) no_jogo FROM u`;
   return {
+    // ---- a página principal: uma pergunta por bloco ----
+    geral: ['Veio gente? Visitas, quantas abriram o jogo e jogaram, quantos aparelhos por dia (soma dos dias; só desde 31/12) e quantas tiveram erro, travada ou queda', `${G} SELECT count(*) visitas, ifnull(sum(jogo),0) abriu_jogo, ifnull(sum(jogou),0) jogaram, ifnull(sum(${NOVO}),0) aparelhos_dia, ifnull(sum(marca IS NOT NULL),0) com_marca, ifnull(sum(erro),0) com_erro, ifnull(sum(lento),0) com_lento, ifnull(sum(queda),0) com_queda FROM v`],
+    pordia: ['Dia a dia: visitas, quantas jogaram e aparelhos (primeira visita do dia; só desde 31/12)', `${G} SELECT dia, count(*) visitas, sum(jogou) jogaram, sum(${NOVO}) aparelhos FROM v GROUP BY dia ORDER BY dia`],
+    origens: ['De onde veio: visitas e quantas jogaram, por origem', `${G} SELECT de, count(*) visitas, sum(jogou) jogaram FROM v GROUP BY de ORDER BY visitas DESC, de LIMIT 200`],
+    voltam: ['Voltam? Aparelhos por dia (não pessoas), pelo que o próprio aparelho diz. chegaram = primeira vez na vida, até a véspera do último dia; voltou1 = apareceu no dia seguinte ao da chegada',
+      `WITH v AS (SELECT s, min(dia) dia, max(volta) volta, max(${SE('marca', 'a')}) marca FROM e WHERE ${FV} GROUP BY s), n AS (SELECT *, dia >= ${desde} dentro FROM v WHERE ${NOVO})
+      SELECT ifnull(sum(dentro),0) aparelhos_dia, ifnull(sum(dentro AND volta=0),0) d_novo, ifnull(sum(dentro AND volta=1),0) d_1, ifnull(sum(dentro AND volta BETWEEN 2 AND 7),0) d_2a7, ifnull(sum(dentro AND volta>7),0) d_mais,
+      ifnull(sum(volta=0 AND dia >= '${D.marcaInteira}' AND dia < date(${ate},'-1 day')),0) chegaram, ifnull(sum(dentro AND volta=1 AND dia > '${D.marcaInteira}'),0) voltou1,
+      ifnull(sum(dentro AND volta>0),0) de_volta, ifnull(sum(dentro AND volta>0 AND marca LIKE '% ja-jogou %'),0) de_volta_ja_jogou,
+      ifnull(sum(dentro AND marca LIKE '% p0'),0) p0, ifnull(sum(dentro AND marca LIKE '% p1'),0) p1, ifnull(sum(dentro AND marca LIKE '% p2a5'),0) p2a5, ifnull(sum(dentro AND marca LIKE '% p6mais'),0) p6mais FROM n`],
+    modoprende: ['Que modo prende? Por modo: como as partidas acabaram (a última linha de cada partida vale), em quantas visitas, quantas vezes a visita jogou outra em seguida e a duração típica. d_ = online entre duas pessoas, um lado por linha',
+      `${R}, x AS (SELECT r.*, CASE WHEN m<>'off' THEN m WHEN c='amigo' THEN 'off-amigo' ELSE 'off-'||t END modo, m<>'off' AND c IN ('pessoa','amigo') duas, EXISTS(SELECT 1 FROM r z WHERE z.s=r.s AND z.id>r.id) outra FROM r),
+      y AS (SELECT *, row_number() OVER (PARTITION BY modo ORDER BY seg) i, count(*) OVER (PARTITION BY modo) q FROM x)
+      SELECT modo, count(*) lados, sum(NOT duas AND r='venceu') venceu, sum(NOT duas AND r='perdeu') perdeu, sum(NOT duas AND r='saiu') largou, sum(NOT duas AND r IN ('empate','anulada')) outro,
+      sum(duas AND r='venceu') d_venceu, sum(duas AND r='perdeu') d_perdeu, sum(duas AND r='saiu') d_largou, sum(duas AND r IN ('empate','anulada')) d_outro,
+      count(DISTINCT s) visitas, sum(outra) seguidas, round(avg(CASE WHEN i IN ((q+1)/2,(q+2)/2) THEN seg END)) seg_tipico FROM y GROUP BY modo ORDER BY lados DESC, modo`],
+    ondafim: ['Em que onda a partida acaba (modo sozinho, sem desafio nem fase): por onda, quantas perderam, largaram e venceram. Inclui partida largada desde 31/12', `${R} SELECT o onda, sum(r='perdeu') perdeu, sum(r='saiu') largou, sum(r='venceu') venceu FROM r WHERE ${SOZINHO} AND o IS NOT NULL GROUP BY o ORDER BY o`],
+    torresuso: ['Que torres usam (modo sozinho): partidas por onda final e conjunto de torres construídas; o painel soma por torre', `${R} SELECT o onda, (SELECT group_concat(j.key) FROM json_each(r.a,'$.T') j) torres, count(*) partidas FROM r WHERE ${SOZINHO} AND o IS NOT NULL GROUP BY 1,2 ORDER BY partidas DESC, 1, 2 LIMIT 3000`],
+    saude: ['Dá para confiar? Sem filtro de time nem de robô: quantas visitas parecem do time e de robô, quantas que começaram partida mandaram o resumo (só de quando o resumo de quem larga já existia), quantas têm a marca, e de quando é o último evento',
+      `WITH v AS (SELECT s, max(de='hugo' OR n='primeira' AND a='hugo') time, max(ap)='computador' AND max(onde='jogo')=0 AND ${GESTO}=0 parado, ifnull(max(pais)<>'BR',0) fora, max(n='partida') partida, max(ifnull(${RJ('m')}='off',0)) resumo, max(n='online' AND a LIKE 'comecou %') online, max(ifnull(${RJ('m')}<>'off',0)) resumo_on, max(n='marca') marca, min(dia) >= '${D.resumo}' vale FROM e WHERE ${B} GROUP BY s)
+      SELECT count(*) visitas, ifnull(sum(time),0) do_time, ifnull(sum(parado),0) sem_gesto, ifnull(sum(parado AND fora),0) robos, ifnull(sum(vale AND partida),0) com_partida, ifnull(sum(vale AND partida AND resumo),0) com_resumo, ifnull(sum(vale AND online),0) com_online, ifnull(sum(vale AND online AND resumo_on),0) online_resumo, ifnull(sum(marca),0) com_marca,
+      (SELECT t FROM e WHERE ${T} ORDER BY id DESC LIMIT 1) ultimo, (SELECT dia FROM e WHERE ${T} ORDER BY id LIMIT 1) primeiro_dia, CAST(strftime('%s','now') AS INTEGER)*1000 agora, date('now','-3 hours') hoje FROM v`],
+    // ---- detalhes e perguntas avulsas ----
     agora: ['Quantas visitas mandaram algo nos últimos 5 minutos', agora],
     resumo: ['Quantas visitas, quantas jogaram (normal ou online) e o tempo típico (mediana, em segundos). "voltaram" são visitas de quem já tinha vindo outro dia, não pessoas', `${V} SELECT count(*) visitas, sum(site) no_site, sum(clicou) clicou_jogar, sum(jogo) abriu_jogo, sum(jogou) comecou_partida, sum(terminou) terminou_partida, ${pc('jogou', '1')} pct_jogou, ${MED('ts')} seg_site, ${MED('tj')} seg_jogo, sum(volta>0) voltaram FROM v`],
     semana: ['Relatório da semana: os 5 números, só Brasil e sem o Hugo', `${V}, b AS (SELECT * FROM v WHERE pais='BR' AND de<>'hugo' AND prim<>'hugo'),
       l AS (SELECT CASE j.key WHEN 0 THEN 1 ELSE 3+j.key END o, j.value numero, ifnull(CASE j.key WHEN 0 THEN count(b.s) WHEN 1 THEN sum(torre) ELSE sum(onda>=5) END,0) valor FROM json_each('["1 visitas","3 fizeram torre","3 chegaram na onda 5"]') j LEFT JOIN b ON 1 GROUP BY j.key
       UNION ALL SELECT 2, '2 começaram partida, vindo de '||de, sum(jogou) FROM b GROUP BY de HAVING sum(jogou)>0
       UNION ALL SELECT 6, '4 voltaram outro dia, primeira vez por '||prim, sum(volta>0) FROM b GROUP BY prim HAVING sum(volta>0)>0
-      UNION ALL SELECT 7, '5 desafios: '||e.a, count(DISTINCT e.s) FROM e JOIN b ON b.s=e.s WHERE e.n='desafio' AND e.${B} GROUP BY e.a)
+      UNION ALL SELECT 7, '5 desafios: '||e.a, count(DISTINCT e.s) FROM e JOIN b ON b.s=e.s WHERE e.n='desafio' AND ${B.replace(/\bdia\b/g, 'e.dia')} GROUP BY e.a)
       SELECT numero, valor FROM l ORDER BY o, valor DESC`],
     desafios: ['Desafio por link: quem criou, abriu, jogou e terminou, por origem', `SELECT de, count(DISTINCT CASE WHEN n='desafio' AND a='abriu' THEN s END) abriram, count(DISTINCT CASE WHEN n='partida' AND a LIKE '% com amigo%' THEN s END) jogaram, count(DISTINCT CASE WHEN n='desafio' AND a LIKE 'terminou%' THEN s END) terminaram, count(DISTINCT CASE WHEN n='desafio' AND a='terminou venceu' THEN s END) venceram,
       count(DISTINCT CASE WHEN n='desafio' AND a='criou' THEN s END) criaram FROM e WHERE ${F} GROUP BY de HAVING abriram+jogaram+terminaram+criaram>0 ORDER BY abriram DESC, criaram DESC LIMIT 40`],
@@ -59,7 +100,7 @@ export function consultas({ dias = 7, de = '', teste = false, semHugo = false, s
       t AS (SELECT json_array(sum(c1), sum(c2), sum(c3), sum(c4), sum(c5), sum(c6), sum(c7), sum(c8)) j, sum(c1) base FROM c)
       SELECT n.value passo, ifnull(json_extract(t.j,'$['||n.key||']'),0) visitas, round(100.0*json_extract(t.j,'$['||n.key||']')/nullif(t.base,0)) pct_de_quem_abriu
       FROM t, json_each('["1 abriu o jogo","2 esperou carregar","3 ficou com o celular deitado","4 passou da abertura","5 começou partida","6 construiu torre","7 chegou na onda 2 (modo normal)","8 chegou na onda 5 (modo normal)"]') n`],
-    jornadas: ['Passo a passo das últimas 20 visitas', `SELECT strftime('%d/%m %H:%M',min(t)/1000-10800,'unixepoch') quando, max(de) de, max(ap) ap, round((max(t)-min(t))/1000) segundos, group_concat(p,' > ') caminho FROM (SELECT s, t, de, ap, CASE n WHEN 'pagina' THEN onde WHEN 'carregou' THEN 'abriu em '||round(v,1)||'s' WHEN 'tela' THEN a WHEN 'partida' THEN 'partida '||a WHEN 'onda' THEN 'onda '||CAST(v AS INT) WHEN 'torre' THEN '+'||a WHEN 'poder' THEN 'poder '||a WHEN 'compra' THEN 'comprou '||a WHEN 'saida' THEN 'saiu' WHEN 'rolagem' THEN 'rolou '||CAST(v AS INT)||'%' WHEN 'torre1' THEN NULL WHEN 'tour' THEN 'tour: '||a WHEN 'posicao' THEN a WHEN 'girou' THEN 'girou: '||a WHEN 'largou' THEN 'saiu carregando ('||a||'%)' WHEN 'resumo' THEN 'fim da partida: '||ifnull(json_extract(a,'$.r'),'?') ELSE n||' '||ifnull(a,'') END p FROM e WHERE ${F} AND n<>'secao' ORDER BY t, id) GROUP BY s ORDER BY max(t) DESC LIMIT 20`],
+    jornadas: ['Passo a passo das últimas 20 visitas', `SELECT strftime('%d/%m %H:%M',min(t)/1000-10800,'unixepoch') quando, max(de) de, max(ap) ap, round((max(t)-min(t))/1000) segundos, group_concat(p,' > ') caminho FROM (SELECT s, t, de, ap, CASE n WHEN 'pagina' THEN onde WHEN 'carregou' THEN 'abriu em '||round(v,1)||'s' WHEN 'tela' THEN a WHEN 'partida' THEN 'partida '||a WHEN 'onda' THEN 'onda '||CAST(v AS INT) WHEN 'torre' THEN '+'||a WHEN 'poder' THEN 'poder '||a WHEN 'compra' THEN 'comprou '||a WHEN 'saida' THEN 'saiu' WHEN 'rolagem' THEN 'rolou '||CAST(v AS INT)||'%' WHEN 'torre1' THEN NULL WHEN 'tour' THEN 'tour: '||a WHEN 'posicao' THEN a WHEN 'girou' THEN 'girou: '||a WHEN 'largou' THEN 'saiu carregando ('||a||'%)' WHEN 'resumo' THEN CASE WHEN json_extract(a,'$.r')<>'saiu' THEN 'fim da partida: '||json_extract(a,'$.r') END WHEN 'marca' THEN CASE WHEN a LIKE 'novo-dia%' THEN '1ª visita do dia' ELSE 'já veio hoje' END||CASE WHEN a LIKE '% ja-jogou %' THEN ', já jogou antes' ELSE ', nunca jogou' END ELSE n||' '||ifnull(a,'') END p FROM e WHERE ${F} AND n<>'secao' ORDER BY t, id) GROUP BY s ORDER BY max(t) DESC LIMIT 20`],
     caminhos: ['Caminhos mais comuns entre as telas do jogo', `SELECT caminho, count(*) visitas FROM (SELECT s, group_concat(a,' > ') caminho FROM (SELECT s, a, row_number() OVER (PARTITION BY s ORDER BY t, id) i FROM e WHERE ${F} AND n='tela') WHERE i<=8 GROUP BY s) GROUP BY caminho ORDER BY visitas DESC LIMIT 20`],
     torres: ['Torres construídas', `SELECT a torre, count(*) vezes, count(DISTINCT s) visitas, round(avg(v),1) onda_media FROM e WHERE ${F} AND n='torre' GROUP BY a ORDER BY vezes DESC LIMIT 40`],
     melhorias: ['Melhorias de torre', `SELECT a melhoria, count(*) vezes, count(DISTINCT s) visitas, round(avg(v),1) onda_media FROM e WHERE ${F} AND n='melhoria' GROUP BY a ORDER BY vezes DESC LIMIT 40`],
@@ -70,7 +111,8 @@ export function consultas({ dias = 7, de = '', teste = false, semHugo = false, s
     fins: ['Onde as partidas acabam, e em quantos segundos', `SELECT a fim, count(*) partidas, round(avg(v)) segundos FROM e WHERE ${F} AND n='fim' GROUP BY a ORDER BY partidas DESC LIMIT 40`],
     saidas: ['Em que tela saíram do jogo (a última saída de cada visita)', `SELECT a tela, count(*) visitas FROM e WHERE id IN (SELECT max(id) FROM e WHERE ${F} AND n='saida' AND onde='jogo' GROUP BY s) GROUP BY a ORDER BY visitas DESC LIMIT 40`],
     volta: ['Visitas de quem voltou (visitas, não pessoas), e quantos dias depois da primeira vez (de onde veio: primeiras)', `${V} SELECT CASE WHEN volta=0 THEN '0 primeiro dia' WHEN volta=1 THEN '1 dia seguinte' WHEN volta<=7 THEN '2 a 7 dias' ELSE 'mais de 7 dias' END quando, count(*) visitas, sum(jogou) jogaram FROM v GROUP BY 1 ORDER BY 1`],
-    carga: ['Segundos até o jogo abrir', `SELECT ap, count(*) aberturas, round(avg(v),1) media, round(max(v),1) pior FROM e WHERE ${F} AND n='carregou' GROUP BY ap`],
+    carga: ['Segundos até o jogo abrir, por aparelho: o típico (metade esperou menos) e quantas aberturas passaram de 8 s', `WITH c AS (SELECT ap, v, row_number() OVER (PARTITION BY ap ORDER BY v) i, count(*) OVER (PARTITION BY ap) q FROM e WHERE ${F} AND n='carregou' AND v IS NOT NULL)
+      SELECT ap, count(*) aberturas, round(avg(CASE WHEN i IN ((q+1)/2,(q+2)/2) THEN v END),1) tipico, sum(v>8) acima_de_8s, round(max(v),1) pior FROM c GROUP BY ap ORDER BY aberturas DESC`],
     erros: ['Erros no aparelho das pessoas', `SELECT onde, a erro, count(DISTINCT s) visitas FROM e WHERE ${F} AND n='erro' GROUP BY onde, a ORDER BY visitas DESC LIMIT 40`],
     online: ['Online, do toque à revanche: quantas visitas e quantas vezes em cada passo, por modo', `SELECT modo, passo, count(DISTINCT s) visitas, count(*) vezes, round(avg(v)) segundos_media FROM (SELECT s, v, ${P(2)} modo, CASE ${P(1)} WHEN 'procurou' THEN '1 procurou' WHEN 'achou' THEN '2 achou uma pessoa' WHEN 'faltou' THEN '3 a pessoa não chegou à sala' WHEN 'desistiu' THEN '3 desistiu da espera' WHEN 'erro' THEN '3 não deu: '||${P(3)}
       WHEN 'robo' THEN '4 foi jogar com o robô' WHEN 'chamado' THEN '4 chegou alguém durante o robô' WHEN 'amigo' THEN '4 foi chamar um amigo' WHEN 'criou' THEN '5 criou sala' WHEN 'entrou' THEN '5 entrou por código' WHEN 'comecou' THEN '6 começou contra '||${P(3)} WHEN 'fim' THEN '7 acabou contra '||${P(3)} WHEN 'revanche' THEN '8 revanche: '||${P(3)} END passo FROM e WHERE ${F} AND n='online') WHERE passo IS NOT NULL GROUP BY modo, passo ORDER BY modo, passo`],

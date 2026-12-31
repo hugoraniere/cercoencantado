@@ -16,7 +16,8 @@ body{margin:0;background:#1d1b22;color:#f2eee6;font:600 15px/1.35 Signika,system
 main{max-width:1100px;margin:auto}
 h1,h2{font-family:Lilita,system-ui,sans-serif;font-weight:400;margin:0}
 h1{font-size:26px;color:#ffd23f}
-h2{font-size:18px;margin-bottom:8px}
+h2{font-size:19px;margin-bottom:6px;color:#ffd23f}
+h3{font:600 13px Signika,system-ui,sans-serif;color:#b7b1c0;margin:14px 0 4px}
 p{margin:6px 0}
 .fraco{color:#b7b1c0;font-size:13px}
 [hidden]{display:none!important}
@@ -30,15 +31,33 @@ button.ativo,button.forte{background:#ffd23f;border-color:#ffd23f;color:#1d1b22}
 label.marca{display:flex;gap:8px;align-items:center;min-height:44px}
 label.marca input{min-height:0;width:20px;height:20px;flex:none}
 .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 12px;align-items:start}
-.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.numeros div{background:#34313c;border-radius:12px;padding:10px 12px}
-.numeros b{display:block;font:400 28px Lilita,system-ui,sans-serif}
-.grandes{margin-top:12px}
-.grandes div{background:#27252e;border-radius:14px;padding:14px}
-.grandes b{font-size:clamp(30px,7vw,44px);line-height:1.1;white-space:nowrap}
 #filtros{margin-top:10px}
-.grandes .vivo{outline:2px solid #ffd23f}
-#abas{margin-top:12px}
+#abas,#mais{margin-top:12px}
+#blocos{display:grid;grid-template-columns:minmax(0,1fr);gap:0 12px;align-items:start}
+.bloco .num{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:2px 0}
+.bloco .num b{font:400 clamp(30px,8vw,42px)/1.1 Lilita,system-ui,sans-serif;overflow-wrap:anywhere}
+.bloco .num span{flex:1 1 150px;color:#d9d4e0}
+.comp{color:#b7b1c0;font-size:13px;margin:0 0 10px}
+.frase{margin-top:12px;border-top:1px solid #3a3743;padding-top:8px}
+.aviso{font-size:14px}
+.aviso.pouco,.alerta{color:#ffcf8a}
+.alerta{font-size:13px;background:#3a3020;border-radius:8px;padding:6px 10px;margin:0 0 8px}
+.linhas{margin:10px 0;font-size:13px}
+.linhas div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:3px 0}
+.linhas dt{color:#b7b1c0}
+.linhas dd{margin:0 0 0 auto;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.barras.sempre{grid-template-columns:1fr auto}
+.barras.sempre .nome{grid-column:1/-1;max-width:none;margin-bottom:-3px}
+table.curta{margin-top:6px}
+table.curta td{overflow-wrap:anywhere}
+tr.atencao td{color:#ffcf8a}
+@media (min-width:900px){
+#blocos{grid-template-columns:repeat(6,minmax(0,1fr))}
+.bloco{grid-column:span 2}
+.b-gente{grid-column:span 4}
+.b-funil,.b-confiar{grid-column:1/-1}
+.b-torres,.b-quebrou{grid-column:span 3}
+}
 #quem{gap:0;flex-wrap:nowrap}
 #quem button{border-radius:0;white-space:nowrap}
 #quem button:first-child{border-radius:10px 0 0 10px}
@@ -49,13 +68,17 @@ summary{cursor:pointer;color:#b7b1c0;font-size:13px;padding:10px 0 2px}
 .barras{display:grid;grid-template-columns:minmax(80px,max-content) 1fr auto;gap:6px 10px;align-items:center;font-size:13px}
 .barras .nome{max-width:min(42vw,240px);overflow-wrap:anywhere}
 .barras .forte{color:#ffd23f}
+.barras .sub{grid-column:1/-1;font-size:12px;margin:-4px 0 4px}
 .trilho{display:flex;gap:2px;height:18px}
 .trilho i{display:block;height:100%;border-radius:3px;min-width:2px;font:600 12px/18px Signika,system-ui,sans-serif;text-align:center;color:#14121a;overflow:hidden;white-space:nowrap;padding:0 3px;flex:0 1 auto}
 .colunas{display:flex;align-items:flex-end;gap:3px;height:190px;padding-top:18px}
 .col{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
 .par{display:flex;align-items:flex-end;justify-content:center;gap:2px;width:100%;height:calc(100% - 18px)}
 .par i{display:block;width:45%;max-width:34px;border-radius:3px 3px 0 0;position:relative}
-.par i b{font-style:normal;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;font-weight:600}
+.par.pilha .torre{display:flex;flex-direction:column-reverse;width:70%;max-width:34px;position:relative}
+.par.pilha .torre i{width:100%;max-width:none;border-radius:0;min-height:1px}
+.par.pilha .torre i:last-of-type{border-radius:3px 3px 0 0}
+.par i b,.par .torre b{font-style:normal;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;font-weight:600}
 .col span{height:18px;font-size:11px;color:#b7b1c0;white-space:nowrap;overflow:visible}
 .legenda{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#b7b1c0;margin-bottom:8px}
 .legenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
@@ -85,7 +108,7 @@ table.fichas td:first-child{color:#ffd23f}
 </head>
 <body>
 <main>
-<h1>Painel do Cerco Encantado</h1>
+<h1>Cerco Encantado · números</h1>
 
 <form id="entrar" class="caixa">
   <h2>Entrar</h2>
@@ -97,15 +120,21 @@ table.fichas td:first-child{color:#ffd23f}
 
 <div id="painel" hidden>
   <div id="filtros" class="linha">
-    <div id="quem" class="linha" role="group" aria-label="De quem são os números"><button type="button" data-q="outros" class="ativo">Os outros</button><button type="button" data-q="eu">Só eu</button><button type="button" data-q="todos">Todo mundo</button></div>
+    <div id="quem" class="linha" role="group" aria-label="De quem são os números"><button type="button" data-q="outros" class="ativo">Sem o time</button><button type="button" data-q="eu">Só o time</button><button type="button" data-q="todos">Tudo</button></div>
     <select id="dias" aria-label="Período"><option value="1">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="365">Últimos 12 meses</option></select>
     <button type="button" id="atualizar">Atualizar</button>
+    <span id="agora" class="fraco"></span>
   </div>
-  <div id="topo" class="numeros grandes"></div>
-  <p class="fraco" id="quem-nota"></p>
-  <nav id="abas" class="linha"></nav>
-  <div id="conteudo"></div>
-  <p class="fraco">Contamos <b>visitas, não pessoas</b>: visita é uma aba aberta, e a mesma pessoa em dois dias conta duas. Quem bloqueia a contagem não aparece. Com menos de 30 visitas, olhe o número e não tire conclusão.</p>
+  <p id="aviso-dados" class="caixa aviso" hidden></p>
+  <div id="blocos"></div>
+  <div class="linha" id="mais">
+    <button type="button" id="ver-visitas">Últimas visitas</button>
+    <button type="button" id="ver-detalhes">Ver todos os detalhes</button>
+  </div>
+  <div id="detalhes" hidden>
+    <nav id="abas" class="linha"></nav>
+    <div id="conteudo"></div>
+  </div>
   <div class="caixa linha">
     <label class="marca fraco"><input type="checkbox" id="teste"> Ver só as visitas de teste</label>
     <button type="button" id="sair">Sair</button>
