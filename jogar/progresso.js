@@ -130,15 +130,17 @@ function criarProgresso(J) { const { SAVE, ESTACAO, TEMPO_ON, HAB_LIBERADAS, cri
   const precisa = n => 10 + 5*(n - 1);                           // XP do nível n para o n+1
   const premioNivel = n => { const dm = n % 5 === 0 ? 5 : 0; return n % 3 === 0 ? { tipo:'presente', dm } : { tipo:'essencia', v:Math.min(60, 20 + 5*n), dm }; };
   const xpPartida = (ondas, estrelas) => 2*ondas + 5*estrelas;
-  function trilha() { const t = SAVE.get('trilha', { xp:0, pegos:[] }); let nivel = 1, resto = t.xp;
+  // o que está guardado pode ter vindo quebrado (xp que não é número, pegos em null): a tela da trilha caía (31/12)
+  const trilhaGuardada = () => { const t = SAVE.get('trilha', {}); return { ...t, xp:+t.xp || 0, pegos:Array.isArray(t.pegos) ? t.pegos : [] }; };
+  function trilha() { const t = trilhaGuardada(); let nivel = 1, resto = t.xp;
     while (resto >= precisa(nivel)) { resto -= precisa(nivel); nivel++; }
     return { nivel, xp:resto, xpMax:precisa(nivel), total:t.xp, pegos:t.pegos }; }
   const trilhaProntos = () => { const t = trilha(); let c = 0; for (let n = 2; n <= t.nivel; n++) if (!t.pegos.includes(n)) c++; return c; };
-  function pegarNivel(n) { const t = SAVE.get('trilha', { xp:0, pegos:[] }); if (n > trilha().nivel || t.pegos.includes(n)) return null;
+  function pegarNivel(n) { const t = trilhaGuardada(); if (n > trilha().nivel || t.pegos.includes(n)) return null;
     t.pegos.push(n); SAVE.set('trilha', t); const p = premioNivel(n);
     diamante(p.dm); if (p.tipo === 'essencia') essencia(p.v); else SAVE.set('presentes', SAVE.get('presentes', 0) + 1);
     return p; }
-  function ganharXp(v) { const t = SAVE.get('trilha', { xp:0, pegos:[] }), antes = trilha().nivel; t.xp += v; SAVE.set('trilha', t); return trilha().nivel - antes; }
+  function ganharXp(v) { const t = trilhaGuardada(), antes = trilha().nivel; t.xp += v; SAVE.set('trilha', t); return trilha().nivel - antes; }
 
   // ---- desafio do dia: partida curta (8 ondas) com uma regra que muda a cada dia; 3 estrelas e o dobro de cristais ----
   // estrelas: vencer as 8 ondas, portão firme (no máximo 25 de dano dos monstros) e a meta de cada desafio

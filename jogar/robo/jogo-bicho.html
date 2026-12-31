@@ -128,7 +128,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="fogo.js?v=6"></script>
 <script src="ambiente.js?v=11"></script>
 <script src="som.js?v=7"></script>
-<script src="progresso.js?v=27"></script>
+<script src="progresso.js?v=28"></script>
 <script src="pantano.js?v=17"></script>
 <script src="caipora.js?v=17"></script>
 <script src="bichos.js?v=63"></script>
@@ -158,7 +158,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="arco_pecas.js?v=1"></script>
 <script src="arco-torre.js?v=4"></script>
 <script src="logo.js?v=2"></script>
-<script src="sertao.js?v=17"></script>
+<script src="sertao.js?v=18"></script>
 <script src="acampamento.js?v=12"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
@@ -2130,7 +2130,7 @@ function habBtns0() { const hs = HUD.s, y = BTN.pause.y, L = habLista(); let r =
 // mapa com mais de uma plataforma lá no alto (pântano): se algum botão cair em cima de plataforma, procura na fileira de cima
 // o trecho livre mais perto, entre o painel do canto e os botões de pausa/velocidade/som; se não couber (tela pequena),
 // a fileira vai para o pé da tela, do canto esquerdo para a direita (longe do botão da onda). No campo fica como sempre.
-function habLivre(xs, y, r, step) { const hs = HUD.s, n = xs.length, bate = (x, y) => SPOTS.some(([px, py], i) => !ARMA_SPOT[i] && Math.abs(px - x) < 62 + r && y + r > py - 34 && y - r < py + 26);   /* 62: a pedra mais uma folga */
+function habLivre(xs, y, r, step) { const hs = HUD.s, n = xs.length, bate = (x, y) => y < H/2 && Math.abs(x - habX()) < 62 + r || SPOTS.some(([px, py], i) => !ARMA_SPOT[i] && Math.abs(px - x) < 62 + r && y + r > py - 34 && y - r < py + 26);   /* 62: a pedra mais uma folga. Na coluna da plataforma do alto (habX) nunca, nem logo acima: ali sobe a torre (no celular com entalhe os poderes paravam 1 px acima da pedra, 31/12) */
   if (!xs.some(x => bate(x, y))) return xs;
   const a = Math.max(VR[0], HUD.x + PAINEL.w*hs) + r + 4*hs, b = BTN.sound.x - BTN.sound.r - 8*hs - r - (n - 1)*step, meio = (xs[0] + xs[n - 1])/2; let melhor = null;
   for (let x0 = a; x0 <= b; x0 += 4) { const c = xs.map((_, i) => x0 + i*step); if (c.some(x => bate(x, y))) continue; const d = Math.abs(x0 + (n - 1)*step/2 - meio); if (!melhor || d < melhor.d) melhor = { c, d }; }

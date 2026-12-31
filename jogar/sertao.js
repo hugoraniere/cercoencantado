@@ -197,7 +197,7 @@ function portao() {
 }
 
 function menu(i, x, y) { const hs = HUD.s, oy = Math.max(VR[1] + 150*hs, Math.min(VR[3] - 195*hs, y)), ox = Math.max(VR[0] + 230*hs, x - 140*hs);
-  return QUEM.map((k, j) => ({ x:ox + (j % 2 ? 46 : -46)*hs, y:oy + (j < 2 ? -64 : 70)*hs, r:34*hs, build:k, img:ICONE[k], cost:custoTorre(k) })); }
+  return QUEM.map((k, j) => ({ x:ox + (j % 2 ? 46 : -78)*hs   /* colunas a 124 uma da outra: com 92 os nomes se juntavam ("Seu QuincasRosinha", 31/12) */, y:oy + (j < 2 ? -64 : 70)*hs, r:34*hs, build:k, img:ICONE[k], cost:custoTorre(k) })); }
 
 // ---- a defesa melhora na partida, com ouro: cerca (ninguém no muro) > paliçada (2 moradores e o óleo) > muralha (3 e o óleo) ----
 const DEFESA = [null, { nome:'Cerca' }, { nome:'Paliçada', cost:120, vida:30 }, { nome:'Muralha', cost:220, vida:50 }];
