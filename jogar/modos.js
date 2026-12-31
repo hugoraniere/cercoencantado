@@ -41,7 +41,7 @@ const emPartida = () => UI.played && !UI.largou && !S.end && S.mode !== 'won' &&
 const chefeArte = c => 'cerco_' + c;
 const eventoVivo = e => e.aberto && !e.acabou;
 // chave: sobrevivencia (no mapa do dia), campanha, desafio ou evento
-function modoAtual() { const e = PROG.fds(); let m = SAVE.get('modo', 'sobrevivencia'); if (m.startsWith('online_')) m = 'sobrevivencia'; if (m === 'evento' && !eventoVivo(e)) m = 'sobrevivencia';   /* o evento fechou: volta para a Sobrevivência */
+function modoAtual() { const e = PROG.fds(); let m = SAVE.get('modo', 'sobrevivencia'); if (typeof m !== 'string' || m.startsWith('online_')) m = 'sobrevivencia'; if (m === 'evento' && !eventoVivo(e)) m = 'sobrevivencia';   /* o evento fechou: volta para a Sobrevivência */
   if (m === 'campanha') { const n = PROG.faseAtual(); return { chave:m, nome:'Campanha', sub:`Fase ${n}`, arte:'campanha', fundo:'campanha' }; }
   if (m === 'desafio') { const d = PROG.desafio(); return { chave:m, nome:'Desafio', sub:d.nome, des:d.id, fundo:'muralha' }; }
   if (m === 'evento') { const c = e.tipo === 'cerco'; return { chave:m, nome:c ? 'Cerco' : 'Torneio', sub:c ? e.nomeChefe : `Vitória ${e.vit + 1} de ${PROG.TORNEIO_PREMIO.length}`, arte:c ? chefeArte(e.chefe) : 'torneio', fundo:c ? 'cerco' : 'sala' }; }

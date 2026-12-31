@@ -15,7 +15,7 @@
   addEventListener('error', e => { const s = e.target; if (s.tagName === 'SCRIPT' && s.src.startsWith(location.origin) && !/\/medir\.js/.test(s.src) && document.readyState === 'loading') window.__FALTOU = true; }, true);
   addEventListener('DOMContentLoaded', () => { if (!window.__FALTOU) return; const vez = +window.name || 0; window.name = vez + 1; setTimeout(() => location.replace(location.href), vez && 1000*2**Math.min(vez - 1, 4)); });   /* replace, e não reload: o reload pergunta de novo por todos os arquivos que já vieram */
   window.__LEVE = true; const P = {"som":false,"musica":false,"tour":{"saguao":1,"partida":1},"moedas2":true,"melhor":{"onda":14},"ondaMax":14,"partidas":12,"essencia":640,"cristais":12,"loja":{"gelo":1,"mira":1,"alqui":1,"fogo":1,"nivel3":1,"hab_raio":1},"montagemTorres":["mira","fogo","gelo","mago"]}; P.mapa = new URLSearchParams(location.search).get('mapa'); for (const k in P) localStorage.setItem('spellguard-' + k, JSON.stringify(P[k])); })();
-</script><script src="online/matematica.js?v=a1c0a118"></script>
+</script><script src="online/matematica.js?v=72f421cd"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#24301f">
@@ -127,7 +127,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="bichos.js?v=61"></script>
 <script src="mapas.js?v=33"></script>
 <script src="loja.js?v=12"></script>
-<script src="modos.js?v=21"></script>
+<script src="modos.js?v=22"></script>
 <script src="desafio.js?v=4"></script>
 <script src="tour.js?v=13"></script>
 <script src="campanha.js?v=7"></script>
@@ -494,7 +494,7 @@ function resize() { if (Online.aberta()) return;   /* o jogo dorme atrás da par
   BAR.on = -y0 >= topH - 6 && (y0 + vh) - H >= botH - 6;
   if (BAR.on) { BAR.top = y0 + topH; BAR.bot = y0 + vh - botH; BTN.wave.x = (L + R)/2; BTN.wave.y = BAR.bot + 68*hs; } }
 
-const SAVE = { get(k, d) { try { const v = localStorage.getItem('spellguard-' + k), b = Bichos.TESTE ? localStorage.getItem('spellguard-bichos-' + k) : null; return b != null ? JSON.parse(b) : v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+const SAVE = { get(k, d) { try { const v = localStorage.getItem('spellguard-' + k), b = Bichos.TESTE ? localStorage.getItem('spellguard-bichos-' + k) : null; return (b != null ? JSON.parse(b) : v == null ? d : JSON.parse(v)) ?? d; } catch (e) { return d; } },   /* valor guardado como null conta como não guardado: 'loja' ou 'melhor' em null derrubavam o jogo na abertura (31/12) */
                set(k, v) { try { localStorage.setItem('spellguard-' + (Bichos.TESTE ? 'bichos-' : '') + k, JSON.stringify(v)); } catch (e) {} } };
 
 // ---- loja: cristais ficam guardados no aparelho entre partidas e compram melhorias para sempre ----
@@ -3617,6 +3617,8 @@ addEventListener('keydown', tourTecla, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && S && S.mira) S.mira = null; });
 addEventListener('keydown', e => { if (UI.screen === 'game' && !S.end && S.mode !== 'chance' && !e.repeat && (e.key === ' ' || e.key.toLowerCase() === 'p')) S.paused = !S.paused; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && UI.screen === 'game' && !S.end && S.mode !== 'chance') S.paused = true; });
+// celular virado para em pé no meio da partida: o aviso "Gire o celular" cobre o jogo, então a partida para, como ao sair da aba (31/12: os monstros seguiam andando escondidos). Quem joga com o jogo desenhado de lado (Girar.on) não é pausado
+{ const emPe = matchMedia('(orientation:portrait) and (pointer:coarse)'); emPe.addEventListener?.('change', () => { if (emPe.matches && !Girar.on && UI.screen === 'game' && !S.end && S.mode !== 'chance') S.paused = true; }); }
 
 // ---- som dos monstros e das telas ----
 // cada monstro: voz quando aparece, golpe no portão, morte e, nos grandes, passos (ou asas) enquanto anda: [som, opções]
@@ -4049,6 +4051,6 @@ window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 <script src="foguetorio.js?v=db91b7b"></script>
 <script src="uirapuru.js?v=47a7fcb"></script>
 <script>(() => { const P = parent !== window && parent.Som; if (!P) return; SFX.play = (n, o) => { try { P.daVila(window, n, o); } catch (e) {} return false; }; for (const ev of ['touchend', 'pointerup', 'click']) addEventListener(ev, P.acorda, true); P.traz(document.querySelector('script[src*="som.js"]').src); })();</script>
-<script src="online/mundo.js?v=a1c0a118"></script>
+<script src="online/mundo.js?v=72f421cd"></script>
 </body>
 </html>

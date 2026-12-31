@@ -134,7 +134,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="bichos.js?v=61"></script>
 <script src="mapas.js?v=33"></script>
 <script src="loja.js?v=12"></script>
-<script src="modos.js?v=21"></script>
+<script src="modos.js?v=22"></script>
 <script src="desafio.js?v=4"></script>
 <script src="tour.js?v=13"></script>
 <script src="campanha.js?v=7"></script>
@@ -501,7 +501,7 @@ function resize() { if (Online.aberta()) return;   /* o jogo dorme atrás da par
   BAR.on = -y0 >= topH - 6 && (y0 + vh) - H >= botH - 6;
   if (BAR.on) { BAR.top = y0 + topH; BAR.bot = y0 + vh - botH; BTN.wave.x = (L + R)/2; BTN.wave.y = BAR.bot + 68*hs; } }
 
-const SAVE = { get(k, d) { try { const v = localStorage.getItem('spellguard-' + k), b = Bichos.TESTE ? localStorage.getItem('spellguard-bichos-' + k) : null; return b != null ? JSON.parse(b) : v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+const SAVE = { get(k, d) { try { const v = localStorage.getItem('spellguard-' + k), b = Bichos.TESTE ? localStorage.getItem('spellguard-bichos-' + k) : null; return (b != null ? JSON.parse(b) : v == null ? d : JSON.parse(v)) ?? d; } catch (e) { return d; } },   /* valor guardado como null conta como não guardado: 'loja' ou 'melhor' em null derrubavam o jogo na abertura (31/12) */
                set(k, v) { try { localStorage.setItem('spellguard-' + (Bichos.TESTE ? 'bichos-' : '') + k, JSON.stringify(v)); } catch (e) {} } };
 
 // ---- loja: cristais ficam guardados no aparelho entre partidas e compram melhorias para sempre ----
@@ -3624,6 +3624,8 @@ addEventListener('keydown', tourTecla, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && S && S.mira) S.mira = null; });
 addEventListener('keydown', e => { if (UI.screen === 'game' && !S.end && S.mode !== 'chance' && !e.repeat && (e.key === ' ' || e.key.toLowerCase() === 'p')) S.paused = !S.paused; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && UI.screen === 'game' && !S.end && S.mode !== 'chance') S.paused = true; });
+// celular virado para em pé no meio da partida: o aviso "Gire o celular" cobre o jogo, então a partida para, como ao sair da aba (31/12: os monstros seguiam andando escondidos). Quem joga com o jogo desenhado de lado (Girar.on) não é pausado
+{ const emPe = matchMedia('(orientation:portrait) and (pointer:coarse)'); emPe.addEventListener?.('change', () => { if (emPe.matches && !Girar.on && UI.screen === 'game' && !S.end && S.mode !== 'chance') S.paused = true; }); }
 
 // ---- som dos monstros e das telas ----
 // cada monstro: voz quando aparece, golpe no portão, morte e, nos grandes, passos (ou asas) enquanto anda: [som, opções]
