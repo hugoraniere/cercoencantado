@@ -35,7 +35,8 @@ label.marca input{min-height:0;width:20px;height:20px;flex:none}
 .numeros b{display:block;font:400 28px Lilita,system-ui,sans-serif}
 .grandes{margin-top:12px}
 .grandes div{background:#27252e;border-radius:14px;padding:14px}
-.grandes b{font-size:clamp(32px,7vw,46px);line-height:1.1}
+.grandes b{font-size:clamp(30px,7vw,44px);line-height:1.1;white-space:nowrap}
+#filtros{margin-top:10px}
 .grandes .vivo{outline:2px solid #ffd23f}
 #abas{margin-top:12px}
 #quem{gap:0;flex-wrap:nowrap}
@@ -46,9 +47,10 @@ summary{cursor:pointer;color:#b7b1c0;font-size:13px;padding:10px 0 2px}
 #eu-estado{flex:1 1 200px}
 .larga{grid-column:1/-1}
 .barras{display:grid;grid-template-columns:minmax(80px,max-content) 1fr auto;gap:6px 10px;align-items:center;font-size:13px}
-.barras .nome{max-width:42vw;overflow-wrap:anywhere}
+.barras .nome{max-width:min(42vw,240px);overflow-wrap:anywhere}
+.barras .forte{color:#ffd23f}
 .trilho{display:flex;gap:2px;height:18px}
-.trilho i{display:block;height:100%;border-radius:3px;min-width:2px;font:600 12px/18px Signika,system-ui,sans-serif;text-align:center;color:#14121a;overflow:hidden}
+.trilho i{display:block;height:100%;border-radius:3px;min-width:2px;font:600 12px/18px Signika,system-ui,sans-serif;text-align:center;color:#14121a;overflow:hidden;white-space:nowrap;padding:0 3px;flex:0 1 auto}
 .colunas{display:flex;align-items:flex-end;gap:3px;height:190px;padding-top:18px}
 .col{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
 .par{display:flex;align-items:flex-end;justify-content:center;gap:2px;width:100%;height:calc(100% - 18px)}
@@ -57,26 +59,33 @@ summary{cursor:pointer;color:#b7b1c0;font-size:13px;padding:10px 0 2px}
 .col span{height:18px;font-size:11px;color:#b7b1c0;white-space:nowrap;overflow:visible}
 .legenda{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#b7b1c0;margin-bottom:8px}
 .legenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
-.rola{overflow:auto;max-height:420px}
+.colunas.muitas{gap:1px}
+.rola{overflow-x:auto}
+button.mais{margin-top:10px;min-height:44px;font-size:13px}
+.visita{padding:10px 0;border-bottom:1px solid #3a3743;font-size:13px;overflow-wrap:anywhere}
+.visita b{color:#ffd23f}
+.visita p{color:#d9d4e0}
+.visita summary{padding:4px 0}
 table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
 th,td{padding:5px 8px;text-align:right;border-bottom:1px solid #3a3743;vertical-align:top}
 th{color:#b7b1c0;position:sticky;top:0;background:#27252e}
 th:first-child,td:first-child{text-align:left}
 td.texto{text-align:left;min-width:110px;overflow-wrap:anywhere}
 .erro{color:#ff9b8a}
+@media (max-width:640px){
+.barras.empilha{grid-template-columns:1fr auto}
+.barras.empilha .nome{grid-column:1/-1;max-width:none;margin-bottom:-3px}
+table.fichas thead{display:none}
+table.fichas tr{display:block;padding:8px 0;border-bottom:1px solid #3a3743}
+table.fichas td{display:flex;justify-content:space-between;gap:14px;border:0;padding:2px 0;text-align:right;min-width:0!important;background:none!important;overflow-wrap:anywhere}
+table.fichas td::before{content:attr(data-r);color:#b7b1c0;text-align:left;flex:none;max-width:55%}
+table.fichas td:first-child{color:#ffd23f}
+}
 </style>
 </head>
 <body>
 <main>
 <h1>Painel do Cerco Encantado</h1>
-
-<section id="eu" class="caixa">
-  <div class="linha"><span id="eu-estado"></span><button id="eu-botao" type="button"></button></div>
-  <details><summary>Como funciona (e no celular)</summary>
-  <p class="fraco">Vale só para este navegador, neste aparelho. No celular, abra <b>cercoencantado.com.br/dashboard/?sou=eu</b> (para desfazer: <b>?sou=nao</b>). Navegador de dentro do Instagram ou do WhatsApp conta separado. No ícone instalado na tela do celular, desligue em Configurações → Privacidade, dentro do jogo.</p>
-  <p class="fraco">O que você já fez antes de marcar continua nos números: a contagem é anônima e não dá para saber qual visita antiga foi sua.</p>
-  </details>
-</section>
 
 <form id="entrar" class="caixa">
   <h2>Entrar</h2>
@@ -87,21 +96,29 @@ td.texto{text-align:left;min-width:110px;overflow-wrap:anywhere}
 </form>
 
 <div id="painel" hidden>
-  <div class="caixa">
-    <div class="linha">
-      <div id="quem" class="linha" role="group" aria-label="De quem são os números"><button type="button" data-q="outros" class="ativo">Os outros</button><button type="button" data-q="eu">Só eu</button><button type="button" data-q="todos">Todo mundo</button></div>
-      <select id="dias" aria-label="Período"><option value="1">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="365">Últimos 12 meses</option></select>
-      <button type="button" id="atualizar">Atualizar</button>
-      <button type="button" id="sair">Sair</button>
-    </div>
-    <p class="fraco" id="quem-nota"></p>
-    <label class="marca fraco"><input type="checkbox" id="teste"> Ver só as visitas de teste</label>
+  <div id="filtros" class="linha">
+    <div id="quem" class="linha" role="group" aria-label="De quem são os números"><button type="button" data-q="outros" class="ativo">Os outros</button><button type="button" data-q="eu">Só eu</button><button type="button" data-q="todos">Todo mundo</button></div>
+    <select id="dias" aria-label="Período"><option value="1">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="365">Últimos 12 meses</option></select>
+    <button type="button" id="atualizar">Atualizar</button>
   </div>
-  <nav id="abas" class="linha"></nav>
   <div id="topo" class="numeros grandes"></div>
+  <p class="fraco" id="quem-nota"></p>
+  <nav id="abas" class="linha"></nav>
   <div id="conteudo"></div>
   <p class="fraco">Contamos <b>visitas, não pessoas</b>: visita é uma aba aberta, e a mesma pessoa em dois dias conta duas. Quem bloqueia a contagem não aparece. Com menos de 30 visitas, olhe o número e não tire conclusão.</p>
+  <div class="caixa linha">
+    <label class="marca fraco"><input type="checkbox" id="teste"> Ver só as visitas de teste</label>
+    <button type="button" id="sair">Sair</button>
+  </div>
 </div>
+
+<section id="eu" class="caixa">
+  <div class="linha"><span id="eu-estado"></span><button id="eu-botao" type="button"></button></div>
+  <details><summary>Como funciona (e no celular)</summary>
+  <p class="fraco">Vale só para este navegador, neste aparelho. No celular, abra <b>cercoencantado.com.br/dashboard/?sou=eu</b> (para desfazer: <b>?sou=nao</b>). Navegador de dentro do Instagram ou do WhatsApp conta separado. No ícone instalado na tela do celular, desligue em Configurações → Privacidade, dentro do jogo.</p>
+  <p class="fraco">O que você já fez antes de marcar continua nos números: a contagem é anônima e não dá para saber qual visita antiga foi sua.</p>
+  </details>
+</section>
 <noscript><p>Esta página precisa de JavaScript.</p></noscript>
 </main>
 <script type="module" src="painel.js"></script>

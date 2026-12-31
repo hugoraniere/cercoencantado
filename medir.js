@@ -9,6 +9,7 @@ if (le('cerco-medir') === 'nao' || navigator.globalPrivacyControl || navigator.d
 const ss = (k, faz) => { try { let v = sessionStorage.getItem(k); if (v == null) sessionStorage.setItem(k, v = faz()); return v; } catch (e) { return faz(); } };
 if (M === 'teste') { try { sessionStorage.setItem('cerco-teste', '1'); } catch (e) {} } const TESTE = ss('cerco-teste', () => M === 'teste' ? '1' : '0') === '1';   // vale para a aba inteira, do site ao jogo
 if (window.Capacitor || !TESTE && (location.hostname !== 'cercoencantado.com.br' || navigator.webdriver)) return;
+if (!TESTE && /bot|crawl|spider|headless|lighthouse|pagespeed|preview|monitor|scan|python|curl|wget|http/i.test(navigator.userAgent)) return;   // robô que se apresenta pelo nome: nada sai
 
 // visita: um número sorteado que some ao fechar a aba; "de": de onde a pessoa veio; "volta": dias desde a primeira vez neste aparelho
 const S_ID = ss('cerco-visita', () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''));
@@ -20,19 +21,28 @@ const DE = ss('cerco-de', () => { const d = (Q.get('de') || Q.get('utm_source') 
 const hoje = Math.floor((Date.now() - new Date().getTimezoneOffset()*6e4)/864e5); let p1 = +le('cerco-dia1'); if (!p1) { poe('cerco-dia1', p1 = hoje); poe('cerco-de1', DE); }   // cerco-de1: só o nome da primeira origem (ex.: amigo1), para saber o que trouxe quem volta outro dia
 const JOGO = /\/jogar(\/|$)/.test(location.pathname) || !!document.getElementById('carga');   // #carga: a tela de carregando do jogo
 
-let fila = [], relogio = 0, total = 0; const t0 = performance.now();
-function manda() { clearTimeout(relogio); relogio = 0; if (!fila.length || le('cerco-medir') === 'nao') { fila = []; return; }   // desligou com a página aberta (privacidade.js): nada mais sai
-  const L = fila.splice(0, 40), agora = performance.now();
-  const c = JSON.stringify({ s:S_ID, onde:JOGO ? 'jogo' : 'site', de:DE, ap:AP, nav:NAV, volta:Math.max(0, hoje - p1), teste:TESTE ? 1 : 0, e:L.map(x => ({ n:x.n, a:x.a, v:x.v, d:Math.round(agora - x.t) })) });
-  try { if (navigator.sendBeacon && navigator.sendBeacon(URL_E, c)) return; } catch (e) {}
-  try { fetch(URL_E, { method:'POST', body:c, keepalive:true }).catch(() => {}); } catch (e) {} }
-function ev(n, a, v) { if (total++ > 300 && !['saida','fim','partida','onda','desafio','resumo'].includes(n)) return; fila.push({ n, a:a == null ? undefined : String(a).slice(0, n === 'resumo' ? 600 : n === 'erro' ? 160 : 60), v:Number.isFinite(v) ? Math.round(v*10)/10 : undefined, t:performance.now() }); if (!relogio) relogio = setTimeout(manda, 4000); }
+// Robô óbvio não conta. No computador a visita só sai depois de um gesto de verdade (mexer o mouse, clicar, tecla, roda ou toque): robô que só abre a página, ou rola por programa, não faz nenhum.
+// Até o gesto, tudo espera na fila (nada se perde de quem é gente); sem gesto até fechar, nada sai. No celular vale como antes: abrir e não tocar é justamente o que se quer contar.
+let gente = AP !== 'computador';   // vale por página, e nada é guardado no aparelho por causa disto
+if (!gente) { const G = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'], viu = e => { if (!e.isTrusted) return; gente = true; for (const g of G) removeEventListener(g, viu, true); if (fila.length && !relogio) relogio = setTimeout(manda, 1000); };
+  for (const g of G) addEventListener(g, viu, { capture:true, passive:true }); }
+let fila = [], relogio = 0, total = 0, saindo = false; const t0 = performance.now();
+function manda() { clearTimeout(relogio); relogio = 0; if (le('cerco-medir') === 'nao') fila = [];   // desligou com a página aberta (privacidade.js): nada mais sai
+  if (!gente) { if (fila.length > 300) fila.length = 300; return; }
+  while (fila.length) { const L = [], agora = performance.now(); let peso = 0;   // lotes de até 40 eventos e 12 mil letras (o coletor recusa o lote inteiro acima de 16 mil)
+    while (fila.length && L.length < 40 && (peso += (fila[0].a || '').length + 60) < 12000) L.push(fila.shift());
+    const c = JSON.stringify({ s:S_ID, onde:JOGO ? 'jogo' : 'site', de:DE, ap:AP, nav:NAV, volta:Math.max(0, hoje - p1), teste:TESTE ? 1 : 0, e:L.map(x => ({ n:x.n, a:x.a, v:x.v, d:Math.round(agora - x.t) })) });
+    try { if (navigator.sendBeacon && navigator.sendBeacon(URL_E, c)) continue; } catch (e) {}
+    try { fetch(URL_E, { method:'POST', body:c, keepalive:true }).catch(() => {}); } catch (e) {} } }
+function ev(n, a, v) { if (total++ > 300 && !['saida','fim','partida','onda','desafio','resumo'].includes(n)) return; fila.push({ n, a:a == null ? undefined : String(a).slice(0, n === 'resumo' ? 600 : n === 'erro' ? 160 : 60), v:Number.isFinite(v) ? Math.round(v*10)/10 : undefined, t:performance.now() });
+  if (document.visibilityState === 'hidden' && !saindo) manda();   // com a página escondida não há depois: o iPhone pode fechar o app sem avisar (o que a partida online conta ao sumir chega aqui um instante depois)
+  else if (!relogio) relogio = setTimeout(manda, 4000); }
 const espera = window.medir && window.medir.fila || []; window.medir = ev;   // no jogo, o que aconteceu antes de este arquivo chegar espera nesta fila
 
 // tempo com a página à vista: cada saída leva só o trecho novo; somar por visita
 let visivel = document.visibilityState === 'visible' ? performance.now() : 0, soma = 0, mandado = 0;
 const segundos = () => (soma + (visivel ? performance.now() - visivel : 0))/1000;
-const fecha = () => { if (visivel) { soma += performance.now() - visivel; visivel = 0; } const novo = segundos() - mandado; if (novo >= .1) { mandado += novo; ev('saida', JOGO ? estado() : maisFundo + '%', novo); } if (JOGO) esperando(); manda(); };
+const fecha = () => { saindo = true; try { if (visivel) { soma += performance.now() - visivel; visivel = 0; } const novo = segundos() - mandado; if (novo >= .1) { mandado += novo; ev('saida', JOGO ? estado() : maisFundo + '%', novo); } if (JOGO) esperando(); } catch (e) {} saindo = false; manda(); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { visivel = visivel || performance.now(); avisou = false; } else fecha(); });
 addEventListener('pagehide', fecha); addEventListener('pageshow', () => { if (document.visibilityState === 'visible') visivel = visivel || performance.now(); });
 let maisFundo = 0, erros = 0, avisou = false, esperando = () => {};
@@ -40,6 +50,11 @@ addEventListener('error', e => { if (e.message && erros++ < 3) ev('erro', e.mess
 const instalado = matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone;
 ev('pagina', instalado ? 'icone' : location.pathname, innerWidth);
 { const d1 = le('cerco-de1'); if (d1 && d1 !== DE && !ss('cerco-primeira', () => '')) { try { sessionStorage.setItem('cerco-primeira', '1'); } catch (e) {} ev('primeira', d1); } }
+// "Quem volta", sem identificar ninguém: três marcas de sim ou não que o próprio aparelho calcula, uma vez por visita. Nenhum número que ligue duas visitas sai daqui.
+// LIGADO em 31/12 com o ok do Hugo, a frase na política de privacidade e o coletor aceitando 'marca'. Guarda no aparelho só o dia da última visita.
+const MARCAS = true;   // ?medir=teste&marcas=1: só para o teste automático
+if (MARCAS && !ss('cerco-marca', () => '')) { try { sessionStorage.setItem('cerco-marca', '1'); } catch (e) {} const ult = +le('cerco-dia-ult'); if (ult !== hoje) poe('cerco-dia-ult', hoje); let np = 0; try { np = +JSON.parse(le('spellguard-partidas')) || 0; } catch (e) {}
+  ev('marca', (ult === hoje ? 'mesmo-dia' : 'novo-dia') + (np ? ' ja-jogou' : ' nunca-jogou') + ' p' + (np < 1 ? '0' : np < 2 ? '1' : np < 6 ? '2a5' : '6mais')); }   // primeira visita do dia neste aparelho? já jogou antes? quantas partidas, em faixas
 for (const x of espera) ev(...x);
 
 let estado = () => '';
@@ -48,29 +63,33 @@ if (JOGO) {   // olha o estado do jogo uma vez por segundo, sem tocar nele. UI e
   const DEITA = matchMedia('(orientation:landscape)'), pos = () => DEITA.matches ? 'deitado' : 'em pé'; let giros = 0; ev('posicao', pos());
   if (AP !== 'computador') DEITA.addEventListener?.('change', () => { if (giros++ < 4) ev('girou', pos(), performance.now()/1000); });
   // saiu com a tela de carregando na frente: em que pé ela estava. Quem volta e segue tem 'carregou' depois
-  esperando = () => { const c = document.getElementById('carga'), b = c && c.querySelector('[aria-valuenow]'); if (!c || avisou || window.__READY && c.classList.contains('fora')) return; avisou = true; ev('largou', (pronto ? 'entrando ' : 'abrindo ') + Math.round((b ? +b.getAttribute('aria-valuenow') || 0 : 0)/10)*10, performance.now()/1000); };
+  const largouCarga = () => { const c = document.getElementById('carga'), b = c && c.querySelector('[aria-valuenow]'); if (!c || avisou || window.__READY && c.classList.contains('fora')) return; avisou = true; ev('largou', (pronto ? 'entrando ' : 'abrindo ') + Math.round((b ? +b.getAttribute('aria-valuenow') || 0 : 0)/10)*10, performance.now()/1000); };
   // quadros por segundo: conta só com a partida andando à vista. 10 s seguidos abaixo de 25 viram um aviso, no máximo 3 por partida (o iPhone em economia de bateria fica em 30)
   let quadros = 0, tq = 0, lentos = 0, soma10 = 0, avisos = 0, contando = false, volta = false;   // volta: há um laço vivo (com a aba escondida ele só para depois; nunca dois ao mesmo tempo)
   const conta = () => { quadros++; if (volta = contando) requestAnimationFrame(conta); };
   const ritmo = (vale, onde) => { const t = performance.now(), dt = t - tq, q = quadros; tq = t; quadros = 0; if (!vale) { contando = false; lentos = soma10 = 0; return; } if (!contando) { contando = true; if (!volta) { volta = true; requestAnimationFrame(conta); } return; }
     const f = q*1000/dt; if (f >= 25 || dt > 3000) { lentos = soma10 = 0; return; } soma10 += f; if (++lentos === 10) { if (avisos++ < 3) ev('lento', onde, soma10/10); lentos = soma10 = 0; } };
-  let tela = '', partida = null, onda = -1, inicio = 0, mapa = '', pronto = false, acabou = false;
+  let tela = '', partida = null, onda = -1, inicio = 0, mapa = '', pronto = false, acabou = false, tique = performance.now();
   const le1 = () => { try { return { u:UI, s:S, m:typeof MAPA === 'string' ? MAPA : '' }; } catch (e) { return null; } };
   let jaTorres = null, jaCd = {}, jaLoja = null, jaChances = 0;
   const nomeT = k => { try { return TT[k].name || TT[k].nome || k; } catch (e) { return k; } }, nomeP = k => { try { return HAB[k].nome || k; } catch (e) { return k; } };
   const compras = () => { try { return { ...SAVE.get('loja', {}) }; } catch (e) { return {}; } };
   estado = () => tela + (tela === 'game' && partida && !acabou ? ' onda ' + (onda + 1) : '');
   // um resumo por partida (modo, resultado, onda, duração e torres por tipo), para achar o que está desbalanceado. T = construídas, U = melhorias, V = derrubadas pela pessoa
+  // A partida não espera o fim para existir: a cada onda, e toda vez que a página some, sai um resumo parcial com r:'saiu' e o MESMO id. Quem lê fica com a última linha de cada (visita, id):
+  // se a pessoa volta e termina, o resultado de verdade vem depois e vale; se o iPhone fecha o app sem avisar (ele não dispara pagehide), fica o 'saiu' com a onda em que ela estava.
   let R = null;
   const soma = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
   const resumo = r => { if (!R) return; const d = R.s.desafioD && R.s.desafio ? R.s.desafioD : null;
-    ev('resumo', JSON.stringify({ id:R.id, m:'off', c:R.s.duelo ? 'amigo' : 'solo', r, t:!d ? 'normal' : d.fase ? 'fase' : d.cerco ? 'cerco' : d.fds ? 'torneio' : 'desafio', mp:R.mapa, ch:d && d.cerco ? d.chefe : undefined, o:R.onda, T:R.T, U:R.U, V:R.V }), segundos() - R.inicio); };
-  const larga = () => { if (R && !R.fim) { resumo('saiu'); R = null; } };
-  addEventListener('pagehide', () => { larga(); manda(); });
+    const j = JSON.stringify({ id:R.id, m:'off', c:R.s.duelo ? 'amigo' : 'solo', r, t:!d ? 'normal' : d.fase ? 'fase' : d.cerco ? 'cerco' : d.fds ? 'torneio' : 'desafio', mp:R.mapa, ch:d && d.cerco ? d.chefe : undefined, o:R.onda, T:R.T, U:R.U, V:R.V });
+    if (j === R.foi) return; R.foi = j; ev('resumo', j, R.seg); };   // nada mudou desde o último envio: não repete. seg: segundos com a partida na tela
+  const parcial = () => { if (R && !R.fim) resumo('saiu'); };
+  const larga = () => { parcial(); R = null; };
+  esperando = () => { largouCarga(); try { olha(); } catch (e) {} parcial(); };   // a página vai sumir: confere o estado na hora (a partida pode ter acabado neste segundo) e manda o que há
   const olha = () => { const x = le1(); if (!x || !x.u || !x.s) return; const { u, s } = x;
     if (!pronto) { if (!window.__READY) return; pronto = true; ev('carregou', x.m, performance.now()/1000); }   // __READY: a barra de carga sumiu
     if (u.screen !== tela) { tela = u.screen; ev('tela', tela); }
-    if (u.screen === 'game' && s !== partida) { if (R && s.chances > 0) { R.s = s; R.fim = false; } else { larga(); R = { s, id:Math.random().toString(36).slice(2, 8), mapa:x.m, inicio:segundos(), onda:1, T:{}, U:{}, V:{}, fim:false }; } partida = s; jaTorres = (s.towers || []).map(() => null); jaCd = {}; jaChances = s.chances || 0; onda = -1; acabou = false; inicio = segundos(); avisos = 0; mapa = x.m + (s.duelo ? ' com amigo' : ''); ev('partida', mapa + (s.desafioD ? s.desafioD.fase ? ' fase ' + s.desafioD.fase : s.desafioD.fds ? ' evento' : ' desafio' : '')); }
+    if (u.screen === 'game' && s !== partida) { if (R && s.chances > 0) { R.s = s; R.fim = false; } else { larga(); R = { s, id:Math.random().toString(36).slice(2, 8), mapa:x.m, seg:0, onda:1, T:{}, U:{}, V:{}, fim:false }; } partida = s; jaTorres = (s.towers || []).map(() => null); jaCd = {}; jaChances = s.chances || 0; onda = -1; acabou = false; inicio = segundos(); avisos = 0; mapa = x.m + (s.duelo ? ' com amigo' : ''); ev('partida', mapa + (s.desafioD ? s.desafioD.fase ? ' fase ' + s.desafioD.fase : s.desafioD.fds ? ' evento' : ' desafio' : '')); }
     // o que a pessoa faz na partida: compara com o segundo anterior
     if (s === partida && u.screen === 'game') { const n = (s.towers || []).map(t => t && [t.type, (t.lvl || 0) + !!t.runa + !!t.n5, t.obra > 0 && !t.lvl]);   // nível 4 é a runa e nível 5 é o n5
       if ((s.chances || 0) !== jaChances) { jaChances = s.chances || 0; jaTorres = null; }   // continuou depois do portão cair: as torres voltam, não foram construídas de novo
@@ -79,8 +98,9 @@ if (JOGO) {   // olha o estado do jogo uma vez por segundo, sem tocar nele. UI e
       jaTorres = n; for (const k in s.hab || {}) { const c = s.hab[k].cd; if (jaCd[k] != null && c > jaCd[k] + 2) ev('poder', nomeP(k), s.wave + 1); jaCd[k] = c; } }
     ritmo(s === partida && u.screen === 'game' && !s.paused && !s.end && document.visibilityState === 'visible', mapa + ' onda ' + (s.wave + 1));
     const naLoja = u.screen === 'loja' || u.screen === 'montar'; if (naLoja || jaLoja && u.screen !== 'game') { const l = compras(); if (jaLoja) for (const k in l) if (l[k] > (jaLoja[k] || 0)) ev('compra', k, l[k]); jaLoja = naLoja ? l : null; }
+    { const t = performance.now(); if (R && s === partida && u.screen === 'game' && document.visibilityState === 'visible') R.seg += Math.min(2, (t - tique)/1000); tique = t; }
     if (R && s === partida && !s.end) R.onda = s.wave + 1;
-    if (s === partida && s.wave !== onda && s.mode === 'wave') { onda = s.wave; ev('onda', mapa, onda + 1); }
+    if (s === partida && s.wave !== onda && s.mode === 'wave') { onda = s.wave; ev('onda', mapa, onda + 1); parcial(); }
     if (s === partida && s.end && !acabou) { acabou = true; ev('fim', mapa + (s.end.won ? ' venceu' : '') + ' onda ' + (s.end.onda || s.wave + 1), segundos() - inicio); if (R) { R.onda = s.end.onda || s.wave + 1; R.fim = true; resumo(s.duelo ? s.end.r > 0 ? 'venceu' : s.end.r ? 'perdeu' : 'empate' : s.end.won ? 'venceu' : 'perdeu'); } manda(); }
     else if (!s.end) acabou = false; };   // continuou a partida depois do portão cair
   setInterval(() => { try { olha(); } catch (e) {} }, 1000);
