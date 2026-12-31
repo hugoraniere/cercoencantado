@@ -15,7 +15,7 @@ let R = null, F = null; const FICOU = new WeakMap();
 async function load(dir) { const j = await (await fetch(dir + 'atlas.json?v=13')).json(), i = new Image(); await new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error(i.src)); i.src = dir + 'atlas.webp?v=13'; }); F = i; R = j; }
 function registra({ KIND, TIER, GATE, NOMES, PLURAL, ELEM, INTRO }) { KIND.caipora = FICHA; TIER.caipora = { hp:[1, 1, 1], speed:[1, 1, 1], size:[1, 1, 1] }; GATE.golpe.caipora = GOLPE;
   NOMES.caipora = 'Caipora'; PLURAL.caipora = 'caiporas'; ELEM.caipora = { ...ELEM.cura }; INTRO.caipora = ['Caipora!', 'Bate o cajado e cura quem está em volta. Derrube primeiro, com a mira.']; }
-const LUZ = 'rgb(82,34,14)';   // o clarão de quem leva tiro (CLARAO, no index.html): brasa da própria pele, com rosto, folhas e contorno legíveis; o claro comum deixava o menino branco
+const LUZ = 'rgb(104,62,36)';   // o clarão de quem leva tiro (CLARAO, no index.html): brasa da própria pele, com rosto, folhas e contorno legíveis; o claro comum deixava o menino branco
 // ---- peças ----
 function poe(c, n) { const a = R.folha[n]; if (a[8]) { c.save(); c.scale(-1, 1); c.drawImage(F, a[0], a[1], a[2], a[3], -a[4] - a[6], a[5], a[6], a[7]); c.restore(); } else c.drawImage(F, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); }   // a[8]: peça igual à do outro lado, gravada uma vez só e desenhada espelhada (o cajado nunca)
 const CHAO_CAJADO = [120, 20, .12];   // onde o cajado para no chão quando ele cai: ao lado, na frente dos pés [x, y, giro]

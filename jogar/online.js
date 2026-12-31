@@ -6,7 +6,7 @@
 const Online = (() => {
 const TEM = !window.Capacitor && window.parent === window && /(^|\.)cercoencantado\.com\.br$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || /[?&]online=1/.test(location.search);   // só no site: o app das lojas e o artifact não têm a página da partida. ?online=1: testes de tela
 // amigo: já dá para jogar por sala (o endereço leva modo=); agora: já existe a busca de adversário na hora; robo: a página do modo contra o robô, em robo/ (montada na publicação por frentes/pvp/ferramentas/pacote-robo.mjs). Ligar um modo novo é trocar o false aqui
-const MODOS = TEM ? { online_horda:{ nome:'Horda', icone:'espadas', pe:'44,86,26', sub:'Bando contra bando. Derrube o castelo!', arte:'online_horda', amigo:true, agora:true, robo:'bicho.html' }, online_cerco:{ nome:'Cerco', icone:'ic_escudo', pe:'146,68,18', sub:'Um ataca. O outro defende.', arte:'online_cerco', amigo:true, agora:true, robo:'cerco.html' }, online_corrida:{ nome:'Corrida', icone:'ui_relogio', pe:'8,88,104', sub:'Ondas iguais. Dure mais.', arte:'online_corrida', amigo:false, agora:false, robo:'corrida.html' } } : {};
+const MODOS = TEM ? { online_horda:{ nome:'Horda', icone:'espadas', pe:'44,86,26', sub:'Bando contra bando. Derrube o portão!', arte:'online_horda', amigo:true, agora:true, robo:'bicho.html' }, online_cerco:{ nome:'Cerco', icone:'ic_escudo', pe:'146,68,18', sub:'Um ataca. O outro defende.', arte:'online_cerco', amigo:true, agora:true, robo:'cerco.html' }, online_corrida:{ nome:'Corrida', icone:'ui_relogio', pe:'8,88,104', sub:'Ondas iguais. Passe mais ondas.', arte:'online_corrida', amigo:false, agora:false, robo:'corrida.html' } } : {};
 // a Sobrevivência em dupla: os dois juntos contra os monstros (frentes/pvp-rede/dupla.mjs)
 if (TEM) MODOS.online_dupla = { nome:'Dupla', icone:'ic_escudo', pe:'52,92,40', sub:'Vocês dois juntos. Um só portão.', arte:'online_dupla', amigo:true, agora:true, robo:'?acao=robo&modo=dupla' };
 const AMIGO = 'online/', ROBO = 'robo/', SALA = 'cerco-sala', DEMORA = 12000;   // DEMORA: ms até oferecer o voltar enquanto a partida carrega
@@ -23,6 +23,17 @@ const insiste = (i, src) => REDE.imagem(src).then(() => { i.src = src; }, () => 
 async function devolve() { const L = soltas; soltas = []; await Promise.race([new Promise(ok => setTimeout(ok, PRAZO_VOLTA)), Promise.all(L.map(([i, src]) => new Promise(ok => { i.addEventListener('load', ok, { once:true }); i.src = src; })))]);
   for (const [i, src] of L) if (!i.complete || !i.naturalWidth) { i.removeAttribute('src'); insiste(i, src); } }
 
+// ---- a recompensa da partida online: essência, como no jogo normal, e um diamante na primeira vitória do dia contra gente ----
+// DESLIGADA até o Hugo aprovar os valores (liga: só com ?premio=1 no endereço). Sai do aviso de fim que a página da partida já manda para a medição ("fim modo contra resultado motivo", segundos).
+// vitoria/derrota/empate: essência por partida; dia: a mais na primeira partida online do dia; robo: fração contra o Robô; teto: partidas pagas por dia; minimo: segundos para valer (sair logo não paga)
+const PREMIO = { liga:/[?&]premio=1/.test(location.search), vitoria:30, derrota:12, empate:20, dia:30, diamante:1, robo:.5, teto:8, minimo:60 }; let ganhei = 0;
+function premioDe(a, seg, feitas) { const m = /^fim (horda|cerco|corrida|dupla) (robo|amigo|pessoa) (ganhou|perdeu|empate) (portao|tempo|pontos|saiu|sumiu)$/.exec(a || ''); if (!m || !(seg >= PREMIO.minimo) || feitas >= PREMIO.teto) return null;
+  const r = m[1] !== 'dupla' ? m[3] : m[4] === 'tempo' ? 'ganhou' : m[4] === 'portao' ? 'perdeu' : null; if (!r) return null;   /* a Dupla não tem vencedor entre os dois: segurar até o fim é a vitória */
+  const base = { ganhou:PREMIO.vitoria, perdeu:PREMIO.derrota, empate:PREMIO.empate }[r], gente = m[2] !== 'robo';
+  return { e:Math.round(base*(gente ? 1 : PREMIO.robo)) + (feitas ? 0 : PREMIO.dia), d:gente && r === 'ganhou' ? PREMIO.diamante : 0 }; }
+function premia(a, seg) { if (!PREMIO.liga) return; const d = new Date(), dia = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, g = SAVE.get('onlineDia', null), h = g && g.dia === dia ? g : { dia, n:0, dm:0 }, p = premioDe(a, seg, h.n); if (!p) return;
+  darEssencia(p.e); if (p.d && !h.dm) { darDiamante(p.d); h.dm = 1; } h.n++; SAVE.set('onlineDia', h); ganhei += p.e; }
+
 // ---- a camada ----
 let camada = null, quadro = null, espera = 0;
 function abre(url) { if (camada) return; camada = document.createElement('div'); camada.id = 'online'; quadro = document.createElement('iframe'); quadro.title = 'Partida online'; quadro.allow = 'web-share; clipboard-write; fullscreen'; quadro.src = url + (url.startsWith(AMIGO) && LOCAL && Q.get('servidor') ? '&servidor=' + encodeURIComponent(Q.get('servidor')) : '');   // servidor: só nos testes, no próprio computador
@@ -32,9 +43,10 @@ function abre(url) { if (camada) return; camada = document.createElement('div');
 function fecha() { if (!quadro) return; clearTimeout(espera); quadro.remove(); quadro = null; try { sessionStorage.removeItem(SALA); } catch (e) {}
   if (direto) { try { sessionStorage.setItem('spellguard-saguao', '1'); } catch (e) {} camada.remove(); camada = null; location.reload(); return; }   /* veio pelo link: agora sim o jogo carrega, já no saguão */
   if (!camada.querySelector('.espera')) { const e = document.createElement('div'); e.className = 'espera'; e.innerHTML = '<img src="assets/logo_curto.webp" alt="Cerco Encantado"><span>Voltando…</span>'; camada.append(e); } else { camada.querySelector('.espera button').hidden = true; camada.querySelector('.espera span').textContent = 'Voltando…'; }
-  devolve().then(() => { camada.remove(); camada = null; resize(); go('menu'); last = 0; requestAnimationFrame(frame); }); }
+  const pago = ganhei; ganhei = 0; if (pago) camada.querySelector('.espera span').textContent = `Você ganhou ${pago} de essência`;
+  Promise.all([devolve(), new Promise(ok => setTimeout(ok, pago ? 1800 : 0))]).then(() => { camada.remove(); camada = null; resize(); go('menu'); last = 0; requestAnimationFrame(frame); }); }
 addEventListener('message', e => { if (!quadro || e.source !== quadro.contentWindow || e.origin !== location.origin) return; const m = e.data === 'pvp-modos' ? 'sair' : e.data && e.data.duelo;   // pvp-modos: o sair da página do robô
-  if (m === 'ev') { window.medir?.(e.data.n === 'resumo' ? 'resumo' : 'online', e.data.a, e.data.v); return; }   // o que a página da partida quer medir
+  if (m === 'ev') { if (e.data.n !== 'resumo') premia(e.data.a, e.data.v); window.medir?.(e.data.n === 'resumo' ? 'resumo' : 'online', e.data.a, e.data.v); return; }   // o que a página da partida quer medir
   if (m === 'pronto') { clearTimeout(espera); camada.querySelector('.espera')?.remove(); } else if (m === 'sair' || m === 'robo') fecha(); });
 // no começo do index.html, só com direto
 function comeca() { if (Q.has('sala')) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); } abre(direto); }
@@ -83,11 +95,11 @@ function lista(b, y) { const L = Object.keys(MODOS), [X0, , X1, y1] = UV, H = y1
     reg('btn', R(e + D/2, y + 6, W - D, b.y + b.h - y - 6), { hit:true, label:`lâmina ${k}` }); for (let n = 0; n < 6; n++) { const h = (y1 - y)/6, m2 = y + h*(n + .5); addHit(px(e - D/2, m2) + W/2, m2, W, h, () => abreModo(k)); } }); }
 
 // a escolha do adversário: a cena do modo de um lado, os botões do outro
-function desenha(b) { const k = UI.rival, m = MODOS[k]; if (!m) { go('menu'); return; } const u = acoes(k), y = b.y + TB + SP.md, h = b.y + b.h - y - 10; fundoModos(); topo(b, 'Escolha o adversário', () => abrirModos('online'));
+function desenha(b) { const k = UI.rival, m = MODOS[k]; if (!m) { go('menu'); return; } const u = acoes(k), y = b.y + TB + SP.md, h = b.y + b.h - y - 10; fundoModos(); topo(b, k === 'online_dupla' ? 'Escolha o parceiro' : 'Escolha o adversário', () => abrirModos('online'));
   const g = 40, wa = Math.min(540, b.w*.45), W = Math.min(b.w, 1120), x0 = b.x + (b.w - W)/2, pe = 152, hc = Math.min(h, wa*.57 + pe), r = R(x0, y + (h - hc)/2, wa, hc); cartao(r, k, pe); rotulo(r, k, pe, b, 44);
   const x = x0 + wa + g, w = W - wa - g, bh = 82, G = 16, V = 30, P = [], tit = (t, d) => [d ? 76 : 44, yy => { nomeM(t, x + 4, yy + 18, w, 34, b, 'left'); if (d) subM(d, x + 4, yy + 50, w, 25, b, 'left'); }], meio = (w - G)/2, unico = !u.agora && !u.criar;
-  if (u.agora) P.push([[bh + 10, yy => vai('Jogar agora', R(x, yy, w, bh + 10), u.agora, BT.amarelo, b, 'agora', 42)], [32, yy => subM(recado('O jogo procura um adversário'), x + w/2, yy + 24, w, 25, b)]]);
+  if (u.agora) P.push([[bh + 10, yy => vai('Jogar agora', R(x, yy, w, bh + 10), u.agora, BT.amarelo, b, 'agora', 42)], [32, yy => subM(recado('Se ninguém aparecer, dá para jogar com o Robô'), x + w/2, yy + 24, w, 25, b)]]);
   if (u.criar) P.push([tit('Com um amigo', !u.agora && recado('Mande o link ou digite o código')), [bh, yy => { vai('Criar sala', R(x, yy, meio, bh), u.criar, u.agora ? BT.madeira : BT.amarelo, b, 'sala'); vai('Entrar na sala', R(x + meio + G, yy, meio, bh), u.entrar, BT.madeira, b, 'sala'); }]]);
-  P.push([[bh, yy => vai('Contra o robô', R(x, yy, w, bh), u.robo, unico ? BT.amarelo : BT.madeira, b, 'robo', 36)], ...(u.agora ? [] : [[32, yy => subM(recado('A partida já começa'), x + w/2, yy + 24, w, 25, b)]])]);
+  P.push([[bh, yy => vai(k === 'online_dupla' ? 'Com o Robô' : 'Contra o Robô', R(x, yy, w, bh), u.robo, unico ? BT.amarelo : BT.madeira, b, 'robo', 36)], ...(u.agora ? [] : [[32, yy => subM(recado('A partida já começa'), x + w/2, yy + 24, w, 25, b)]])]);
   let yy = y + (h - P.reduce((a, p) => a + p.reduce((c, q) => c + q[0], 0), 0) - V*(P.length - 1))/2; for (const p of P) { for (const [q, f] of p) { f(yy); yy += q; } yy += V; } }
-return { MODOS, ALT, porta, botao, direto, aberta:() => !!camada, abre, fecha, comeca, abreModo, lista, desenha }; })();
+return { MODOS, ALT, PREMIO, premioDe, porta, botao, direto, aberta:() => !!camada, abre, fecha, comeca, abreModo, lista, desenha }; })();

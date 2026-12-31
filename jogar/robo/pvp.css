@@ -184,3 +184,8 @@ img{display:block;-webkit-user-drag:none}
 #gire .volta{width:auto;padding:0 18px;margin:18px auto 0}
 #gire{display:none;align-content:center;position:fixed;inset:0;z-index:50;background:#17141c;color:#fff;place-items:center;text-align:center;font:400 24px/1.3 var(--li)}
 @media (orientation:portrait){#gire{display:grid}}
+
+/* o placar diz de quem é cada número */
+.chip.pl .pt.eu::before{content:'Você ';font:700 12px/1 var(--si)}.chip.pl .pt.ele::after{content:' Robô';font:700 12px/1 var(--si)}
+/* na defesa, o canto das cartas diz o que fazer (a faixa "Defenda!" passa rápido) */
+.papel{display:none;position:absolute;right:var(--d);bottom:8px;padding:7px 10px;border-radius:6px;background:var(--preto);font:600 13px/1.3 var(--si);text-align:right}.papel b{font-weight:700;color:#ffd23f}[data-t^="defende"] .papel{display:block}

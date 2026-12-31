@@ -180,3 +180,6 @@ img{display:block;-webkit-user-drag:none}
 @media (max-width:640px){.rods div{gap:4px;font-size:12px}.rods .pt{font-size:15px;padding:0 3px}.chip .pt{min-width:32px;padding:0 4px;font-size:17px}.vila{padding:4px 6px;gap:3px}.vila .cara{min-height:34px}.vila b{font-size:16px}.vila .d{font-size:12px;line-height:1.1}.vila .ts img{height:17px}.regras{gap:3px;font-size:12.5px;line-height:1.15}.pe .bt{width:158px;font-size:17px}.bicho{padding:5px 6px;gap:3px}.bicho img{min-height:24px}.lado .horda{gap:2px}.lado .horda img{width:32px;height:40px}.lado.a .horda{left:min(calc(var(--e) + 33%),39%)}}
 #gire{display:none;position:fixed;inset:0;z-index:50;background:#17141c;color:#fff;place-items:center;text-align:center;font:400 24px/1.3 var(--li)}
 @media (orientation:portrait){#gire{display:grid}}
+
+/* o placar diz de quem é cada número */
+.chip.pl .pt.eu::before{content:'Você ';font:700 12px/1 var(--si)}.chip.pl .pt.ele::after{content:' Rival';font:700 12px/1 var(--si)}

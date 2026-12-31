@@ -364,8 +364,8 @@ function calango(ctx, o) { const tr = o.ref; let v = tr && VISTAS.get(tr); if (!
   Calango.anda(ctx, o.x, o.y, ang, tr.d, v, { foge, nivel }); }
 // acabou de levar um golpe (cara de dor da aranha e do sapo). O clarão é o do jogo, igual para todos: aqui ninguém pinta véu branco. A careta vem logo depois dele (tr.claroT)
 // cor do clarão de quem precisa de uma própria (null: a do jogo). Acende no mesmo tom: a aranha roxa em lilás, a azul em azul claro; o calango puxa para o branco, para não se perder na areia
-const LUZ = { aranha:[null, 'rgb(145,140,170)', 'rgb(120,150,160)'], calango:'rgb(100,117,138)' };
-const luz = tr => tr.kind === 'aranha' && teia ? LUZ.aranha[(tr.tier || 1) - 1] : tr.kind === 'calango' && cal ? LUZ.calango : null;
+const LUZ = { aranha:[null, 'rgb(145,140,170)', 'rgb(120,150,160)'], calango:'rgb(100,117,138)', lobisomem:'rgb(84,64,54)' };   // lobisomem: o pelo cinza claro estourava em branco chapado com a cor do jogo; mais fraca e quente, o pelo acende e o desenho continua
+const luz = tr => tr.kind === 'aranha' && teia ? LUZ.aranha[(tr.tier || 1) - 1] : tr.kind === 'calango' && cal ? LUZ.calango : tr.kind === 'lobisomem' ? LUZ.lobisomem : null;
 const apanhou = (tr, T) => T - tr.claroT >= .1 && T - tr.claroT < .3;
 // tr.corpo: [x, y] em pontos do mapa, quanto o corpo está fora do lugar em que é desenhado (investida no portão, pulo do sapo, salto do filhote); null quando está no lugar. Vale para o último quadro: efeito em cima do bicho soma isto
 function draw(ctx, WT, o) { const k = o.kind; if (o.ref) { o.dor = apanhou(o.ref, o.tempo); o.ref.corpo = null; } if (nova(k)) { o.tam = J.TIER[k].size[(o.tier || 1) - 1]; return Aranha.draw(ctx, WT, o); }
