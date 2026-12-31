@@ -661,18 +661,19 @@ function missaoFim() { const ini = S.missIni || {}, L = PROG.missoes(), k = x =>
 // frase de cultura ao vencer (docs/frases.md): uma por vitória, em ordem. Só domínio público, ditado popular ou verso nosso
 const FRASES = [['O sertanejo é, antes de tudo, um forte.', 'Euclides da Cunha, Os Sertões'], ['Quem canta, seus males espanta.', 'Ditado popular'],
   ['Viver é lutar.', 'Gonçalves Dias, Canção do Tamoio'], ['Ao vencedor, as batatas.', 'Machado de Assis, Quincas Borba'], ['A união faz a força.', 'Ditado popular'],
-  ['A praça é do povo, como o céu é do condor.', 'Castro Alves, O povo ao poder'], ['Canudos não se rendeu.', 'Euclides da Cunha, Os Sertões'],
+  ['A praça! A praça é do povo  como o céu é do condor.', 'Castro Alves, O povo ao poder'], ['Canudos não se rendeu.', 'Euclides da Cunha, Os Sertões'],
   ['Fechou a porteira a vila, e o medo ficou de fora.', 'Cordel do jogo'], ['A vida é combate, que os fracos abate.', 'Gonçalves Dias, Canção do Tamoio'],
-  ['Panela, pilão e coragem: ninguém passou da porteira.', 'Cordel do jogo'], ['A Esperança não murcha, ela não cansa.', 'Augusto dos Anjos, A Esperança'],
+  ['Panela, pilão e coragem: ninguém passou da porteira.', 'Cordel do jogo'], ['Prossegue altivo, sem parar, constante, faz-te gigante, diz depois — Venci!', 'Cruz e Sousa, O Livro Derradeiro'],
   ['Quem defende o que é seu  não conta quantos vieram.', 'Cordel do jogo']];   /* "Cordel do jogo": versos nossos, nunca atribuídos a autor real */
 function proximaFrase() { const n = SAVE.get('frase', 0); SAVE.set('frase', n + 1); return FRASES[n % FRASES.length]; }
 // a frase tem um momento só dela, antes do placar: enquanto E.frase existir o placar não começa; um toque segue
-function fimFrase(E) { const t = E.tf || 0, b = screenBox(), w = Math.min(820, b.w - 2*SP.lg), lh = 64, q = `“${E.frase[0]}”`;
-  let Q = lines(q, 52, w, 700);   /* não coube numa linha: quebra na pontuação (ou nos dois espaços do verso) mais perto do meio */
+function fimFrase(E) { const t = E.tf || 0, b = screenBox(), w = Math.min(820, b.w - 2*SP.lg), q = `“${E.frase[0]}”`;
+  let Q = lines(q, 52, w, 700), z = 52;   /* não coube numa linha: quebra na pontuação (ou nos dois espaços do verso) mais perto do meio; dois versos compridos diminuem a letra até caber um por linha */
   if (Q.length > 1) { const v = [...q.matchAll(/[,:;] |  /g)].map(m => m.index).sort((x, y) => Math.abs(x - q.length/2) - Math.abs(y - q.length/2))[0];
-    if (v !== undefined) { const P = [q.slice(0, v + 1).trim(), q.slice(v + 2)]; if (P.every(l => lines(l, 52, w, 700).length === 1)) Q = P; } }
+    if (v !== undefined) { const P = [q.slice(0, v + 1).trim(), q.slice(v + 2)], zz = [52, 46, 40, 36].find(n => P.every(l => lines(l, n, w, 700).length === 1)); if (zz) { Q = P; z = zz; } } }
+  const lh = Math.round(z*64/52);
   dimAll(.74*cl(t/.4));
-  const col = [{ h:Q.length*lh, draw: r => Q.forEach((l, i) => label(l, R(r.x, r.y + i*lh, r.w, lh), 52, { fill:'#ffffff', stroke:'#1b1030', box:b })) },
+  const col = [{ h:Q.length*lh, draw: r => Q.forEach((l, i) => label(l, R(r.x, r.y + i*lh, r.w, lh), z, { fill:'#ffffff', stroke:'#1b1030', box:b })) },
     { h:40, draw: r => label(E.frase[1], r, 30, { fill:'#ffd23f', stroke:'#1b1030', box:b }) },
     { h:30, draw: r => { ctx.save(); ctx.globalAlpha *= cl((t - .8)/.4)*.85; label('Toque para continuar', r, 24, { fill:'#dfe2e8', stroke:'#1b1030', box:b }); ctx.restore(); } }];
   ctx.save(); ctx.globalAlpha *= cl(t/.4); vstack(b, col, SP.lg); ctx.restore(); }

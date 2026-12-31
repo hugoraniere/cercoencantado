@@ -1,6 +1,6 @@
 // Horda, uma contra a outra, ao vivo: as telas de sala, fila, espera e resultado. A partida é a página de frentes/pvp-monstros, num quadro por baixo destas telas (?rede), e as contas são as de rede.js, de lá.
-import { digital } from './regras/comum.mjs?v=fcded2c7'; import { procurar } from './fila.mjs?v=fcded2c7'; import { EU, ENTRA, escolhe3, etiquetas, procurando, porTras, procura, prepara, mostraFim, ligaSair, quebrou, vaiEmbora, avisaJogo, AMIGO, telaErro, salaPorCodigo, avisosDaRede, textoFim } from './tela.mjs?v=fcded2c7';
-const PARTIDA = '../robo/bicho.html?v=9a63dadb&rede', T = {}, MODO = 'horda', robos = ['reage', 'junta', 'cedo'];
+import { digital } from './regras/comum.mjs?v=7691026e'; import { procurar } from './fila.mjs?v=7691026e'; import { EU, ENTRA, escolhe3, etiquetas, procurando, porTras, procura, prepara, mostraFim, ligaSair, quebrou, vaiEmbora, avisaJogo, AMIGO, telaErro, salaPorCodigo, avisosDaRede, textoFim } from './tela.mjs?v=7691026e';
+const PARTIDA = '../robo/bicho.html?v=cd11ba7e&rede', T = {}, MODO = 'horda', robos = ['reage', 'junta', 'cedo'];
 // a pessoa escolhe o chefão; pela rede viajam os 3 bichos dele
 const HORDAS = { curupira:['mapinguari', 'capelobo', 'caipora'], boitata:['corposeco', 'sapo', 'ipupiara'], mula:['lobisomem', 'calango', 'saci'] }, bando = L => HORDAS[L[0]] || L, chefe = horda => Object.keys(HORDAS).find(c => HORDAS[c][0] === horda[0]);
 const CARTAS = [['curupira', 'Curupira', 'Bichos fortes que se curam', ['#b06a2c', '#5a2f12']], ['boitata', 'Boitatá', 'Bichos que param os rivais', ['#3f8f5c', '#1b4a30']], ['mula', 'Mula sem cabeça', 'Bichos rápidos que escapam', ['#a34638', '#54201a']]].map(([k, n, d, c]) => [k, n, d, `../robo/bicho-rei-${k}.webp`, c]);
