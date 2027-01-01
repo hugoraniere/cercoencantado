@@ -1,5 +1,5 @@
 // Cerco Trocado com os dois online, só as contas. Números das rodadas 3 e 4 da simulação. Montagem de 30 s, depois 3 rodadas; em cada uma, um ataca 40 s e depois o outro.
-import { DT, PASSOS, PRECO, mistura, digital } from './comum.mjs?v=8a8b9c7c';
+import { DT, PASSOS, PRECO, mistura, digital } from './comum.mjs?v=de519b49';
 const VIDA = 2.6, PASSO = 1.6, FILA = .5; export const MONTA = 30, AVISO = 2, LADO = 40, ESCOLHE = 10, RODADAS = 3;
 export class Cerco {
   constructor(vilas, { semente }) { const um = semente & 1, F = [{ f:'monta', s:MONTA }]; for (let r = 1; r <= RODADAS; r++) { for (const q of [um, 1 - um]) F.push({ f:'aviso', s:AVISO, r, q }, { f:'lado', s:LADO, r, q }); if (r < RODADAS) F.push({ f:'escolhe', s:ESCOLHE, r }); }
