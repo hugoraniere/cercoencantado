@@ -15,7 +15,7 @@
   addEventListener('error', e => { const s = e.target; if (s.tagName === 'SCRIPT' && s.src.startsWith(location.origin) && !/\/medir\.js/.test(s.src) && document.readyState === 'loading') window.__FALTOU = true; }, true);
   addEventListener('DOMContentLoaded', () => { if (!window.__FALTOU) return; const vez = +window.name || 0; window.name = vez + 1; setTimeout(() => location.replace(location.href), vez && 1000*2**Math.min(vez - 1, 4)); });   /* replace, e não reload: o reload pergunta de novo por todos os arquivos que já vieram */
   window.__LEVE = true; const P = {"som":false,"musica":false,"tour":{"saguao":1,"partida":1},"moedas2":true,"melhor":{"onda":14},"ondaMax":14,"partidas":12,"essencia":640,"cristais":12,"loja":{"gelo":1,"mira":1,"alqui":1,"fogo":1,"nivel3":1,"hab_raio":1},"montagemTorres":["mira","fogo","gelo","mago"]}; P.mapa = new URLSearchParams(location.search).get('mapa'); for (const k in P) localStorage.setItem('spellguard-' + k, JSON.stringify(P[k])); })();
-</script><script src="online/matematica.js?v=56dd9e92"></script>
+</script><script src="online/matematica.js?v=4f92a20c"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#24301f">
@@ -107,7 +107,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script>/* medição: entra logo, para contar quem desiste enquanto carrega; vem solta, sem segurar a abertura, e o vigia não liga se um bloqueador a barrar. Até ela chegar, os eventos esperam nesta fila */ { const fila = []; window.medir = (...a) => { if (fila.length < 20) fila.push(a); }; window.medir.fila = fila; const s = document.createElement('script'); s.src = 'medir.js?v=6'; s.async = true; s.fetchPriority = 'low'; document.head.append(s); }</script>
 <script src="rede.js?v=4"></script>
 <script src="girar.js?v=1"></script>
-<script src="online.js?v=16"></script>
+<script src="online.js?v=17"></script>
 <script>/* veio pelo link de uma sala: abre a partida já e o jogo não é montado atrás dela (o resto desta página vira texto escondido). Ao sair, a página recarrega e o jogo vem inteiro. Os .js que o navegador já tinha pedido adiantado servem para as vilas */
 if (Online.direto && !window.__FALTOU /* faltou um .js: a página vai recarregar, e o código da sala tem de seguir no endereço */) { document.write('<plaintext hidden>'); Online.comeca(); }</script>
 <script src="carga.js?v=11"></script>
@@ -4210,6 +4210,6 @@ window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 <script src="foguetorio.js?v=e4c3a2f"></script>
 <script src="uirapuru.js?v=47a7fcb"></script>
 <script>(() => { const P = parent !== window && parent.Som; if (!P) return; SFX.play = (n, o) => { try { P.daVila(window, n, o); } catch (e) {} return false; }; for (const ev of ['touchend', 'pointerup', 'click']) addEventListener(ev, P.acorda, true); P.traz(document.querySelector('script[src*="som.js"]').src); })();</script>
-<script src="online/mundo.js?v=56dd9e92"></script>
+<script src="online/mundo.js?v=4f92a20c"></script>
 </body>
 </html>
