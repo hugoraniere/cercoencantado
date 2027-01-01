@@ -40,7 +40,7 @@ const Acampamento = (() => {
     lvlFlash(t); }
   function liga() {
     for (const n of [2, 3]) { ASSETS['ac_mapa' + n] = DIR + 'mapa' + n + '.jpg?v=2x'; ASSETS['ac_ext' + n] = DIR + 'mapa_ext' + n + '.jpg'; }
-    for (const n of [1, 2, 3]) { for (const e of [1, 2, 'f']) ASSETS[`ac_porta${n}_${e}`] = `${DIR}porta${n}_${e}.png`; for (const e of [0, 1, 2]) ASSETS[`ac_escudo${n}_${e}`] = `${DIR}escudo${n}_${e}.png`; }
+    for (const n of [1, 2, 3]) { for (const e of [1, 2, 'f']) ASSETS[`ac_porta${n}_${e}`] = `${DIR}porta${n}_${n === 3 && e === 'f' ? 1 : e}.png`;   /* porta3_f é o mesmo arquivo da porta3_1: pede um só */ for (const e of [0, 1, 2]) ASSETS[`ac_escudo${n}_${e}`] = `${DIR}escudo${n}_${e}.png`; }
     for (const i of [0, 1, 2]) ASSETS['ac_guarda' + i] = DIR + 'guarda' + i + '.png';
     for (const n of ['india0', 'india1', 'indio', 'pote']) ASSETS['ac_' + n] = DIR + 'def_' + n + '.png';
     // os lugares de arma mudam de número de um mapa para outro (no pântano são 16, 17 e 18)

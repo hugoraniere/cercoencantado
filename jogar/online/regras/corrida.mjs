@@ -1,6 +1,6 @@
 // Corrida das Ondas, só as contas. Roda igual nos dois aparelhos e no juiz. vilas[p] = __sim da vila do jogador p.
 // As mesmas ondas, com o mesmo sorteio, chegam nas duas vilas; cada um defende a sua. Limpou, vem a próxima. Quem estiver na frente no fim ganha.
-import { DT, PASSOS, digital } from './comum.mjs?v=de519b49';
+import { DT, PASSOS, digital } from './comum.mjs?v=b4149a84';
 export const DURA = 120, ONDAS = 12;   // segundos; quantas ondas existem
 export const OURO = 160;   // moedas no começo
 const ABATE = 2.4, VIDA = .75, PASSO = 2, FILA = .38, RESPIRO = .3, PRIMEIRAS = [[13, 1], [6, 0]];   // ABATE: a moeda vem só do monstro derrubado, e cada um vale 2,4 vezes o do jogo solo (antes caíam 4 moedas por segundo sozinhas). PRIMEIRAS: plataforma e nível das duas torres que já vêm prontas

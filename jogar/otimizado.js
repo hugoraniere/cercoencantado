@@ -8,14 +8,16 @@ const NW = Object.getOwnPropertyDescriptor(P, 'naturalWidth').get, NH = Object.g
 Object.defineProperty(P, 'src', { get: S.get, configurable: true, set(v) {
   const m = /(?:^|\/)(assets\/[^?#]+?)\.(png|jpe?g)([?#].*)?$/i.exec(String(v)), e = m && M[m[1] + '.' + m[2]];
   if (e) { v = String(v).slice(0, m.index) + m[0].replace(/\.(png|jpe?g)(?=[?#]|$)/i, '.webp');
-    if (e !== 1) { const [w, h] = e; this.__k = 1;
+    if (e !== 1) { const [w, h] = e; this.__k = 1; embrulha();
       for (const [n, x] of [['width', w], ['height', h], ['naturalWidth', w], ['naturalHeight', h]]) Object.defineProperty(this, n, { get: () => x, configurable: true }); } }
   S.set.call(this, v); } });
-const C = CanvasRenderingContext2D.prototype, di = C.drawImage;
+// o drawImage só é trocado quando aparece uma imagem encolhida: sem nenhuma, o jogo (centenas de desenhos por quadro) chama o do navegador direto
+let troquei = false;
+function embrulha() { if (troquei) return; troquei = true; const C = CanvasRenderingContext2D.prototype, di = C.drawImage;
 C.drawImage = function (im, a, b, c, d, e, f, g, h) {
   if (!im || !im.__k) return di.apply(this, arguments);
   const kx = NW.call(im)/im.width, ky = NH.call(im)/im.height;
   if (arguments.length === 3) return di.call(this, im, 0, 0, NW.call(im), NH.call(im), a, b, im.width, im.height);
   if (arguments.length === 5) return di.call(this, im, a, b, c, d);
-  return di.call(this, im, a*kx, b*ky, c*kx, d*ky, e, f, g, h); };
+  return di.call(this, im, a*kx, b*ky, c*kx, d*ky, e, f, g, h); }; }
 })();

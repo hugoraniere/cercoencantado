@@ -99,7 +99,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="mapinguari.js?v=10"></script>
 <script src="troll.js?v=15"></script>
 <script src="poeira.js?v=5"></script>
-<script src="inimigos.js?v=60"></script>
+<script src="inimigos.js?v=61"></script>
 <script src="corpos.js?v=9"></script>
 <script src="estados.js?v=6"></script>
 <script src="chefoes.js?v=71"></script>
@@ -109,7 +109,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="progresso.js?v=28"></script>
 <script src="pantano.js?v=18"></script>
 <script src="caipora.js?v=18"></script>
-<script src="bichos.js?v=67"></script>
+<script src="bichos.js?v=68"></script>
 <script src="mapas.js?v=34"></script>
 <script src="loja.js?v=12"></script>
 <script src="modos.js?v=23"></script>
@@ -136,8 +136,8 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="arco_pecas.js?v=1"></script>
 <script src="arco-torre.js?v=4"></script>
 <script src="logo.js?v=2"></script>
-<script src="sertao.js?v=18"></script>
-<script src="acampamento.js?v=12"></script>
+<script src="sertao.js?v=19"></script>
+<script src="acampamento.js?v=13"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -410,7 +410,7 @@ function at(d) { d = Math.max(0, Math.min(TOTAL, d)); let i = 1; while (i < CUM.
 // ---- imagens ----
 const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
-const ASSETS = { torre:'assets/torres/mtorre2.png?v=4', titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png?v=2', portao2:'assets/mapa/portao2.png?v=2', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=12', mapa_ext:'assets/mapa_ext.jpg?v=5', abertura:'assets/fundo_vila.jpg', 
+const ASSETS = { torre:'assets/torres/mtorre2.png?v=5',   /* o mesmo endereço que torres.js dá ao nível 3 do atirador: com outro ?v= o arquivo descia duas vezes */ titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png?v=2', portao2:'assets/mapa/portao2.png?v=2', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=12', mapa_ext:'assets/mapa_ext.jpg?v=5', abertura:'assets/fundo_vila.jpg', 
   bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
   ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_arq_certeira.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png?v=2', pedra_raio:'assets/fx/corisco/pedra_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac1:'assets/loja/pac_punhado.png', pac_inicio:'assets/loja/pac_inicio.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra_base:'assets/obra/armacao.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_arq_muitas.png', ic_lanca:'assets/hud/ic_arq_grande.png', ic_chefe:'assets/hud/ic_chefe.png',
   
@@ -636,6 +636,8 @@ let UIB = [];                                   // botões desenhados neste quad
 // pontuação do modo sem fim: a onda alcançada (a onda em que o portão caiu), ao lado do recorde
 const KM = (k, id = MAPA) => id === 'campo' ? k : k + ':' + id;   // recorde, placar e marco: um de cada por mapa (o campo fica nas chaves antigas)
 const recorde = () => SAVE.get(KM('melhor'), {}).onda || 0;
+let RECORDE = {};   // o painel mostra o recorde em todo quadro: abrir o que está guardado no aparelho só quando a onda ou a partida muda
+function recordeVisto() { const fim = !!S.end; if (RECORDE.s !== S || RECORDE.onda !== S.wave || RECORDE.modo !== S.mode || RECORDE.fim !== fim) RECORDE = { s:S, onda:S.wave, modo:S.mode, fim, v:recorde() }; return RECORDE.v; }
 const SEM_PARTIDA = new Set(['title', 'menu', 'ajustes', 'scores', 'rival', 'modos']);   // telas que abrem antes de a partida terminar de carregar (carga.js); as outras esperam com o progresso
 // a partida só precisa das folhas das torres que a pessoa leva; as outras telas (loja, catálogo...) esperam só o que cada uma mostra (GRUPOS)
 const lutaOk = () => window.__LUTA !== false, folhaDoTipo = k => folhasDe([k]).every(f => IM[f]);   // antes de __LUTA dá para construir: cada torre espera só a folha dela, no toque
@@ -2103,7 +2105,7 @@ function drawDica() { if (!DICA.k || S.paused || S.end) return; const age = (per
   txtV(d.sub, w/2, 12 + 28 + 2 + 14, 22, { align:'center', leve:true, peso:600, sombra:false });   /* texto corrido: Signika, sem contorno */
   ctx.restore(); }
 function painelNovo() { const hb = 1 + .35*Math.sin(cl(S.heartBump/.4)*Math.PI), cb = 1 + .3*Math.sin(cl(S.coinBump/.35)*Math.PI), hs = HUD.s;
-  const vida = String(Math.max(0, Math.ceil(S.lives))), ouro = fmtK(S.gold), rc = S.duelo ? S.duelo.onda : recorde(),   /* no desafio por link, a marca a bater é a do amigo */ rcF = rc && S.wave + 1 > rc ? '#ffd23f' : '#ffffff';
+  const vida = String(Math.max(0, Math.ceil(S.lives))), ouro = fmtK(S.gold), rc = S.duelo ? S.duelo.onda : recordeVisto(),   /* no desafio por link, a marca a bater é a do amigo */ rcF = rc && S.wave + 1 > rc ? '#ffd23f' : '#ffffff';
   const onda = S.desafio ? `${Math.min(S.wave + 1, ondasDes())}/${ondasDes()}` : String(S.wave + 1), gap = 20, L1 = 24;
   ctx.save(); ctx.translate(HUD.x, HUD.y); ctx.scale(hs, hs); let h = 48;
   let w1 = valorHud('coracao', vida, 0, L1, { bump:hb }) + gap; w1 += valorHud('moeda', ouro, w1, L1, { bump:cb, fill:'#ffd23f' });
@@ -2230,7 +2232,11 @@ function habBtns0() { const hs = HUD.s, y = BTN.pause.y, L = habLista(); let r =
 // mapa com mais de uma plataforma lá no alto (pântano): se algum botão cair em cima de plataforma, procura na fileira de cima
 // o trecho livre mais perto, entre o painel do canto e os botões de pausa/velocidade/som; se não couber (tela pequena),
 // a fileira vai para o pé da tela, do canto esquerdo para a direita (longe do botão da onda). No campo fica como sempre.
-function habLivre(xs, y, r, step) { const hs = HUD.s, n = xs.length, bate = (x, y) => y < H/2 && Math.abs(x - habX()) < 62 + r || SPOTS.some(([px, py], i) => !ARMA_SPOT[i] && Math.abs(px - x) < 62 + r && y + r > py - 34 && y - r < py + 26);   /* 62: a pedra mais uma folga. Na coluna da plataforma do alto (habX) nunca, nem logo acima: ali sobe a torre (no celular com entalhe os poderes paravam 1 px acima da pedra, 31/12) */
+// a procura só se repete quando muda alguma medida que ela usa (eram centenas de contas, várias vezes por quadro, no Pântano)
+let HAB_LUGAR = null;
+function habLivre(xs, y, r, step) { const v = [xs.length, xs[0], y, r, step, HUD.s, HUD.x, PAINEL.w, VR[0], VR[3], SEG[0], SEG[3], BTN.sound.x, BTN.sound.r, BTN.wave.x, BTN.wave.r];
+  if (!HAB_LUGAR || HAB_LUGAR.v.some((a, i) => a !== v[i])) HAB_LUGAR = { v, L:procuraLivre(xs, y, r, step) }; return HAB_LUGAR.L; }
+function procuraLivre(xs, y, r, step) { const hs = HUD.s, n = xs.length, bate = (x, y) => y < H/2 && Math.abs(x - habX()) < 62 + r || SPOTS.some(([px, py], i) => !ARMA_SPOT[i] && Math.abs(px - x) < 62 + r && y + r > py - 34 && y - r < py + 26);   /* 62: a pedra mais uma folga. Na coluna da plataforma do alto (habX) nunca, nem logo acima: ali sobe a torre (no celular com entalhe os poderes paravam 1 px acima da pedra, 31/12) */
   if (!xs.some(x => bate(x, y))) return xs;
   const a = Math.max(VR[0], HUD.x + PAINEL.w*hs) + r + 4*hs, b = BTN.sound.x - BTN.sound.r - 8*hs - r - (n - 1)*step, meio = (xs[0] + xs[n - 1])/2; let melhor = null;
   for (let x0 = a; x0 <= b; x0 += 4) { const c = xs.map((_, i) => x0 + i*step); if (c.some(x => bate(x, y))) continue; const d = Math.abs(x0 + (n - 1)*step/2 - meio); if (!melhor || d < melhor.d) melhor = { c, d }; }

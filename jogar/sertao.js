@@ -26,6 +26,7 @@ const ANCORA = {"zefa0":[32.2,116],"zefa1":[44.0,114],"zefa2":[47.2,119],"zefa3"
 const ART = { panela:'zefa', frigideira:'tiao', pilao:'quincas', estilingue:'rosinha', oleo:'filo' };
 const IMG = { pote:'pote', frigobj:'frigobj', escudoP:'escudoP' };
 for (const n of [...Object.keys(ANCORA), 'estrela', 'nuvem']) IMG[n] = n;
+Object.assign(IMG, { quincas4:'quincas0', rosinha3:'rosinha1', rosinha4:'rosinha0', tiao4:'tiao3' });   // poses de arquivo idêntico (mesmos bytes): pede um só, e o navegador não baixa duas vezes
 for (let i = 0; i < 7; i++) IMG['caco' + i] = 'caco' + i;
 for (let i = 0; i < 4; i++) IMG['vapor' + i] = 'vapor' + i;
 for (let i = 0; i < 4; i++) { IMG['jorro' + i] = 'jorro' + i; IMG['splash' + i] = 'splash' + i; }

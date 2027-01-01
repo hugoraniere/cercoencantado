@@ -54,7 +54,7 @@ function patasAranha(ctx, img, V, perto, w, dx, dy, die, atk) {
 function aranha(ctx, WT, o) { corpoAranha(ctx, WT, o); if (o.die > .52) { ctx.save(); ctx.setTransform(WT); poeira(ctx, o.x + 6*(GVIEW[o.view] || GVIEW[drVista(o.ang || 0)])[1], o.y + 6, (o.die - .52)/.48, 2*(o.k || 1)*(o.tier > 1 ? AR_TIER[o.tier].k : 1)); ctx.restore(); } }
 // bote no portão: [x, y] no mundo
 function aranhaBote(atk, ang = 0, tier = 1, k = 1) { if (atk == null) return [0, 0]; const b = Math.sin(Math.PI*cl(atk*1.6))*26*AR_K*(k || 1)*(tier > 1 ? AR_TIER[tier].k : 1); return [Math.cos(ang)*b, Math.sin(ang)*b]; }
-function corpoAranha(ctx, WT, o) {
+function corpoAranha(ctx, WT, o) { if (!AR || !im('aranha34', o.tier || 1)) return;   // esta é a Aranha antiga, que no Campo nem baixa: se a nova (aranha.js) ou a imagem desta ainda não chegou, não desenha nada em vez de dar erro
   const tier = o.tier || 1, K = (o.k || 1)*(tier > 1 ? AR_TIER[tier].k : 1), s = AR_K*K, die = o.die == null ? -1 : o.die, [nm, mir] = GVIEW[o.view] || GVIEW[drVista(o.ang || 0)], V = AR[nm];
   const ang = o.ang || 0, dx = Math.cos(ang)*mir, dy = Math.sin(ang), w = o.lt*(o.passo || 30)/(4*AR_ABRE*s), img = im('aranha34', tier), al = o.alpha ?? 1;
   ctx.save(); ctx.setTransform(WT); ctx.translate(o.x, o.y); ctx.scale(mir*s, s);

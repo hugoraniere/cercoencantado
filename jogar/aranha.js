@@ -49,11 +49,23 @@ const arco = (ra, a, rb, b, k, r) => { const x = a[0] - ra[0], y = a[1] - ra[1],
 const some = (q, w) => { const e = .8 + .2*cl((w - .6)/.4), f = p => mistura(q.r, p, e); return { r:q.r, j:f(q.j), p:f(q.p), L:q.L, O:q, perto:q.perto }; };   // a pata que só existe numa das duas vistas (w: quanto já se está nela) fica atrás do corpo até perto dela e então aparece inteira: esticando aos poucos ela virava um toco
 function pata(K, n, t) { const u = cl((t + 90)/180)*4, i = Math.min(3, Math.floor(u)), k = u - i, A = K[i].get(n), B = K[i + 1].get(n); if (!A && !B) return null; if (!A || !B) { const w = A ? 1 - k : k; return w < .6 ? null : some(A || B, w); } const a = A, b = B, Q = k < .5 ? A : B; const r = mistura(a.r, b.r, k), j = arco(a.r, a.j, b.r, b.j, k, r); return { r, j, p:arco(a.j, a.p, b.j, b.p, k, j), L:Q.L, O:Q === A ? B : A, perto:Q.perto }; }
 // w: ciclos já andados; tc: ângulo do corpo; tp: o dos pés, que vêm um pouco depois; (dx, dy): para onde anda, no desenho; (cx, cy): quanto o corpo saiu do lugar; anda: 0 parado a 1 andando
-function pernas(g, im, K, perto, w, tc, tp, dx, dy, cx, cy, P, anda) { const u = cl((tp + 90)/180)*4, i = Math.min(3, Math.floor(u)), [A, B] = u - i < .5 ? [K[i], K[i + 1]] : [K[i + 1], K[i]];
-  for (const n of [...A.keys(), ...[...B.keys()].filter(n => !A.has(n))]) { const q = pata(K, n, tp); if (!q || q.perto !== perto) continue; const c = pata(K, n, tc) || q, m = +n[1], p = ((w + ((m + (n[0] === 'b' ? 1 : 0)) % 2)*.5 + .05*m) % 1 + 1) % 1, ar = p >= APOIO, v = ar ? sm((p - APOIO)/(1 - APOIO)) : p/APOIO;
-    const vai = (ar ? 2*v - 1 : 1 - 2*v)*P*anda, sobe = ar ? S(PI*(p - APOIO)/(1 - APOIO))*ERGUE*anda : 0, fx = dx*vai, fy = dy*vai - sobe, j = mistura(c.j, q.j, .5), curto = .38*cl(Math.hypot(j[0] - c.r[0], j[1] - c.r[1])/16);
-    const rx = c.r[0] + cx, ry = c.r[1] + cy, jx = j[0] + fx*curto + cx*(1 - curto), jy = j[1] + dy*vai*curto - sobe*(curto/.38*.7) + cy*(1 - curto*.5), px = q.p[0] + fx, py = q.p[1] + fy, LA = q.L.A ? q.L : q.O.L, LB = q.L.B ? q.L : q.O.L, DA = LA && LA.oA || LA, DB = LB && LB.oB || LB;
-    if (LA && LA.A && Math.hypot(jx - rx, jy - ry) > 5) osso(g, im, DA.A, DA.raiz, DA.joelho, rx, ry, jx, jy); if (LB && LB.B && Math.hypot(q.p[0] - q.j[0], q.p[1] - q.j[1]) > .62*Math.hypot(DB.ponta[0] - DB.joelho[0], DB.ponta[1] - DB.joelho[1])*(DB === LB ? 1 : .5)) osso(g, im, DB.B, DB.joelho, DB.ponta, jx, jy, px, py); } }
+// as patas de cada ângulo ficam prontas: o corpo para em poucos ângulos e os pés quase sempre no mesmo, e a conta (igual para todas as aranhas) se repetia duas vezes por aranha a cada quadro
+const PRONTAS = new WeakMap(), LIMITE = 64;   // vistas-chave -> ângulo -> pata -> pontos e peças. No meio da virada o ângulo é quebrado: cheio, recomeça
+function patasEm(K, t) { let M = PRONTAS.get(K); if (!M) PRONTAS.set(K, M = new Map());
+  let R = M.get(t); if (R) return R; if (M.size >= LIMITE) M.clear(); M.set(t, R = new Map());
+  const u = cl((t + 90)/180)*4, i = Math.min(3, Math.floor(u)), [A, B] = u - i < .5 ? [K[i], K[i + 1]] : [K[i + 1], K[i]];
+  for (const n of new Set([...A.keys(), ...B.keys()])) { const q = pata(K, n, t); if (!q) continue;
+    const LA = q.L.A ? q.L : q.O.L, LB = q.L.B ? q.L : q.O.L, DA = LA && LA.oA || LA, DB = LB && LB.oB || LB, m = +n[1];
+    q.par = ((m + (n[0] === 'b' ? 1 : 0)) % 2)*.5; q.atras = .05*m; q.A = LA && LA.A ? DA : null;   // par, atras: o lugar da pata no passo; A, B: de quem é a peça de cada osso
+    q.B = LB && LB.B && Math.hypot(q.p[0] - q.j[0], q.p[1] - q.j[1]) > .62*Math.hypot(DB.ponta[0] - DB.joelho[0], DB.ponta[1] - DB.joelho[1])*(DB === LB ? 1 : .5) ? DB : null; R.set(n, q); }
+  return R; }
+function pernas(g, im, K, perto, w, tc, tp, dx, dy, cx, cy, P, anda) { const noCorpo = patasEm(K, tc);
+  for (const [n, q] of patasEm(K, tp)) { if (q.perto !== perto) continue; const c = noCorpo.get(n) || q, p = ((w + q.par + q.atras) % 1 + 1) % 1, ar = p >= APOIO, v = ar ? sm((p - APOIO)/(1 - APOIO)) : p/APOIO;
+    const vai = (ar ? 2*v - 1 : 1 - 2*v)*P*anda, sobe = ar ? S(PI*(p - APOIO)/(1 - APOIO))*ERGUE*anda : 0, fx = dx*vai, fy = dy*vai - sobe;
+    const mx = c.j[0] + (q.j[0] - c.j[0])*.5, my = c.j[1] + (q.j[1] - c.j[1])*.5, curto = .38*cl(Math.hypot(mx - c.r[0], my - c.r[1])/16);
+    const rx = c.r[0] + cx, ry = c.r[1] + cy, jx = mx + fx*curto + cx*(1 - curto), jy = my + dy*vai*curto - sobe*(curto/.38*.7) + cy*(1 - curto*.5);
+    if (q.A && Math.hypot(jx - rx, jy - ry) > 5) osso(g, im, q.A.A, q.A.raiz, q.A.joelho, rx, ry, jx, jy);
+    if (q.B) osso(g, im, q.B.B, q.B.joelho, q.B.ponta, jx, jy, q.p[0] + fx, q.p[1] + fy); } }
 const peca = (g, im, q, x = 0, y = 0) => g.drawImage(im, q[0], q[1], q[2], q[3], q[4] + x, q[5] + y, q[2], q[3]);
 const GRAUS = { back:-90, c67:-67.5, qback:-45, c33:-33, c22:-22, c11:-11, right:0, f22:22.5, qfront:45, f67:67.5, front:90, fback:-90, fc67:-67, fqback:-45, fs0:0, fqfront:45, ff67:67, ffront:90 };
 // para o lado espelhado e nas de costas vale a mesma pata: quando o espelho troca (passando de frente ou de costas) o passo continua de onde estava

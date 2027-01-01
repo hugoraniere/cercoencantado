@@ -135,7 +135,7 @@ function registra(jogo) { J = jogo; const { KIND, TIER, GATE, NOMES, PLURAL, ELE
 const pasta = de => `assets/${de}/`;
 // toma o lugar do desenho antigo no mapa em que vem: o antigo nem baixa
 const substitui = kind => livre(kind) && (kind === 'aranha' || kind === 'filhote' ? J.MAPA === 'campo' : kind === 'sapo' && J.MAPA === 'pantano');
-async function trazAranha() { if (!window.Aranha) await REDE.script('aranha.js?v=15');
+async function trazAranha() { if (!window.Aranha) await REDE.script('aranha.js?v=16');
   await Aranha.load(pasta('aranha'), J.MAPA === 'pantano'); const { KIND, TIER, GATE } = J;
   for (const k of NOVA) KIND[k].h = Aranha.ALTO[k];
   TIER.aranha.size = Aranha.TAM; GATE.golpe.aranha = [ARANHA.golpe, Aranha.BOTE.dura]; teia = true; }
