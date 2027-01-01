@@ -135,7 +135,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="bichos.js?v=67"></script>
 <script src="mapas.js?v=34"></script>
 <script src="loja.js?v=12"></script>
-<script src="modos.js?v=22"></script>
+<script src="modos.js?v=23"></script>
 <script src="desafio.js?v=4"></script>
 <script src="tour.js?v=13"></script>
 <script src="campanha.js?v=7"></script>
@@ -173,7 +173,9 @@ const ARQUEIROS = [[1140,296], [1202,349]];   // dois besteiros fixos na muralha
 const ALTO = new Set([4, 6, 10, 12]), ALCANCE_ALTO = 1.25;
 const FECHADA = { 0:0, 2:1, 4:2, 6:0, 7:1, 9:2, 10:0, 12:1, 13:2 };   // lugar -> desenho do obstáculo
 // mapas (mapas.js): o do dia, lido ao abrir a página; o desafio por link e ?mapa= (testes) mandam no lugar dele
-const MAPA = (() => { const q = Desafio.mapa() || new URLSearchParams(location.search).get('mapa'); return MAPAS[q] ? q : mapaDaVez(); })(), MP = MAPAS[MAPA], PANT = !!MP.pantano;   // PANT: os monstros do pântano (pantano.js) moram neste mapa
+const PARTIDA_V = 1, PARTIDA_DIAS = 3;   // versão do formato da partida guardada (mudou o formato: sobe o número e as antigas são descartadas) e por quantos dias ela vale
+const partidaCrua = () => { try { const g = JSON.parse(localStorage.getItem('spellguard-partida')); return g && g.v === PARTIDA_V && Date.now() - g.quando < PARTIDA_DIAS*864e5 ? g : null; } catch (e) { return null; } };
+const MAPA = (() => { const q = Desafio.mapa() || new URLSearchParams(location.search).get('mapa') || (partidaCrua() || {}).mapa;   /* partida guardada: abre no mapa dela, mesmo se o mapa do dia virou */ return MAPAS[q] ? q : mapaDaVez(); })(), MP = MAPAS[MAPA], PANT = !!MP.pantano;   // PANT: os monstros do pântano (pantano.js) moram neste mapa
 if (MP.geo) { const P = MP.geo(); PATH.splice(0, PATH.length, ...P.PATH); SPOTS.splice(0, SPOTS.length, ...P.SPOTS); ALTO.clear(); P.ALTO.forEach(i => ALTO.add(i));
   for (const k in ARMA_SPOT) delete ARMA_SPOT[k]; Object.assign(ARMA_SPOT, P.ARMA_SPOT); for (const k in FECHADA) delete FECHADA[k]; Object.assign(FECHADA, P.FECHADA); }
 const limparCusto = () => 20 + 10*S.limpos;
@@ -684,8 +686,45 @@ function zerarConta() { const pre = 'spellguard-' + (Bichos.TESTE ? 'bichos-' : 
 // política de privacidade: janela dentro do jogo (privacidade.js, que só desce no toque; o texto vem do privacidade.html)
 let PRIVACIDADE_JS = null;
 function abrirPrivacidade() { (PRIVACIDADE_JS ||= REDE.script('privacidade.js?v=1')).then(() => { if (UI.screen === 'ajustes') Privacidade.abrir(); }).catch(() => { PRIVACIDADE_JS = null; SFX.play('nega'); }); }
-function newGame() { UI.largou = SEM_CAPA = SEM_NEVE = false; for (const [im, c] of CALOTA) if (c === SEM_CALOTA) CALOTA.delete(im); lojaSync(); reset(); S.missIni = Object.fromEntries(PROG.missoes().map(x => [x.id, x.n]));   /* quanto cada missão tinha no começo (o placar do fim mostra o que andou) */
+function newGame() { partidaFora(); UI.largou = SEM_CAPA = SEM_NEVE = false; for (const [im, c] of CALOTA) if (c === SEM_CALOTA) CALOTA.delete(im); lojaSync(); reset(); S.missIni = Object.fromEntries(PROG.missoes().map(x => [x.id, x.n]));   /* quanto cada missão tinha no começo (o placar do fim mostra o que andou) */
   go('game'); if (UI.played) S.banner = { text:'', t:0 }; UI.played = true; }
+// ---- partida guardada (31/12): recarregar a página, ou o celular fechar a aba, não perde mais a partida ----
+// Guarda no começo e no fim de cada onda, só na Sobrevivência e nas fases. Na volta o saguão mostra "Continuar" (emPartida) e a partida retoma no começo da onda, antes de os monstros saírem.
+// Voltar no meio de uma onda conta como uma chance usada (S.chances) e NÃO desfaz o que o portão apanhou: a menor vida da onda fica anotada no guardado (partidaDano) e vale na volta;
+// se o portão já tinha caído, a volta cai direto na oferta de continuar (S.caiu). Senão quem está perdendo recarregava e repetia a onda de graça, sem fim.
+// Fica em SAVE 'partida' = { v, mapa, fase, emOnda, quando, S:{...}, torres:[...], fechada:[...] }. Qualquer coisa estranha no guardado: descarta e o jogo abre normal.
+const PARTIDA_S = ['wave', 'gold', 'lives', 'livesMax', 'semente', 'limpos', 'chances', 'pagas', 'time', 'kills', 'perfect', 'danoPortao', 'magias', 'torresMax', 'maxTorres', 'construidas', 'porTipo', 'ruinas', 'reforcos', 'reparos', 'usouMagia', 'melhorou', 'soFogo', 'portaoApanhou', 'torreCaiu', 'marcoCr', 'marcoUlt', 'missIni', 'hab', 'habNivel', 'retomada', 'jog', 'caiu'],
+  PARTIDA_T = ['spot', 'type', 'lvl', 'hp', 'obra', 'obraMax', 'gasto', 'runa', 'n5', 'ruina', 'conserto', 'sobe', 'runaNova', 'n5Nova', 'tipoNovo'];
+const partidaCabe = () => !S.end && !S.duelo && (!S.desafio || !!PROG.faseD()) && !Bichos.TESTE && !TOUR_TESTE && !LEVE;   // desafio do dia, cerco, torneio e desafio por link ficam de fora: prêmio e placar dependem do dia e do outro jogador
+const soCampos = (o, L) => Object.fromEntries(L.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
+function partidaGuarda(emOnda) { if (!partidaCabe()) return; const f = PROG.faseD();
+  SAVE.set('partida', { v:PARTIDA_V, mapa:MAPA, fase:f ? f.fase : null, emOnda, quando:Date.now(), S:soCampos(S, PARTIDA_S), torres:S.towers.map(t => t && soCampos(t, PARTIDA_T)), fechada:[...S.fechada] }); }
+// no meio da onda, uma vez por segundo e na hora em que o portão cai: anota no guardado a menor vida que o portão teve
+function partidaDano() { if (S.lives === S.vidaG || !partidaCabe()) return; S.vidaG = S.lives; const g = partidaCrua(); if (!g || !g.emOnda) return;
+  const v = Math.max(0, Math.min(S.lives, g.vida ?? Infinity)); if (v !== g.vida) { g.vida = v; SAVE.set('partida', g); } }
+function partidaFora() { try { if (localStorage.getItem('spellguard-partida') != null) localStorage.removeItem('spellguard-partida'); } catch (e) {} }
+// o guardado serve para este jogo? Número de versão, mapa, idade e cada torre conferidos: versão nova do jogo pode ter tirado uma torre ou mudado o mapa
+function partidaVale(g) { const num = Number.isFinite, int = Number.isInteger, s = g && g.S;
+  if (!g || g.v !== PARTIDA_V || g.mapa !== MAPA || !s || typeof s !== 'object' || !num(g.quando) || g.quando > Date.now() + 6e4 || Date.now() - g.quando > PARTIDA_DIAS*864e5) return false;
+  if (!int(s.wave) || s.wave < 0 || !int(s.gold) || s.gold < 0 || !num(s.lives) || s.lives <= 0 || !num(s.livesMax) || s.lives > s.livesMax || !['number', 'string'].includes(typeof s.semente) || !int(s.chances ?? 0) || !int(s.pagas ?? 0) || s.wave > 9999 || !(int(s.limpos ?? 0) && (s.limpos ?? 0) >= 0) || (g.vida != null && !num(g.vida))) return false;
+  if (['hab', 'habNivel', 'porTipo', 'jog'].some(k => s[k] !== undefined && (!s[k] || typeof s[k] !== 'object'))) return false;
+  if (g.fase != null && !(int(g.fase) && PROG.faseAberta(g.fase))) return false;
+  if (!Array.isArray(g.fechada) || !g.fechada.every(i => FECHADA[i] != null)) return false;
+  if (!Array.isArray(g.torres) || g.torres.length !== SPOTS.length) return false;
+  if (s.hab && !HAB_ORDEM.every(k => s.hab[k] && num(s.hab[k].cd))) return false;
+  return g.torres.every((t, i) => t === null || t && typeof t === 'object' && t.spot === i && TT[t.type] && int(t.lvl) && !!TT[t.type].lv[t.lvl] && !!TT[t.type].arma === !!ARMA_SPOT[i] && !g.fechada.includes(i) && num(t.hp ?? 0) && num(t.obra ?? 0)
+    && (!t.runa || !!(RUNA[t.type] && RUNA[t.type][t.runa])) && (!t.tipoNovo || !!TT[t.tipoNovo])); }
+// na carga da página: monta o S da partida guardada. A tela continua a mesma (abertura, saguão); o botão Jogar vira Continuar
+function partidaRetoma() { let g = null; try { g = JSON.parse(localStorage.getItem('spellguard-partida')); } catch (e) {} if (g == null) return;
+  if (Bichos.TESTE || TOUR_TESTE || LEVE || Desafio.mapa()) return;   // desafio por link aberto: a partida guardada espera (vale por PARTIDA_DIAS)
+  try { if (!partidaVale(g)) { partidaFora(); return; }
+    UI.largou = false; lojaSync(); reset(); if (S.duelo) return; if (g.fase != null) PROG.aplicarFase(g.fase);   // a regra da fase entra como numa partida nova; ouro e vida vêm do guardado logo abaixo (a regra não corta duas vezes)
+    Object.assign(S, soCampos(g.S, PARTIDA_S), { towers:g.torres.map(t => t && soCampos(t, PARTIDA_T)), fechada:new Set(g.fechada), mode:'build', next:WAIT.between, bOndas:null, banner:{ text:'Partida retomada', estreito:'Retomada', sub:`Onda ${g.S.wave + 1}`, t:0, dur:3.5 } });
+    // torre de um tipo que a pessoa não leva mais (trocou a montagem no meio): a folha dela não é pedida na entrada. Sai, e o ouro da construção volta
+    const leva = new Set(tiposOk().flatMap(k => [k, ...(CAMINHO[k] || [])])); S.towers.forEach((t, i) => { if (t && !TT[t.type].arma && !leva.has(t.type) && !(t.tipoNovo && leva.has(t.tipoNovo))) { if (!t.ruina) S.gold += TT[t.type].lv[0].cost; S.towers[i] = null; } });
+    if (g.emOnda) { S.chances++; if (g.vida != null) { if (g.vida <= 0) S.caiu = true; else S.lives = Math.min(S.lives, g.vida); } }   // voltou no meio da onda: conta como uma chance usada, e o que o portão apanhou continua valendo
+    S.retomada = (S.retomada || 0) + 1; UI.played = true; partidaGuarda(false); }
+  catch (e) { partidaFora(); reset(); } }
 // a regra do desafio pode trazer torre que a pessoa não leva (emprestada, só uma): só depois de ela valer dá para saber que folhas a partida pede
 function folhasDaRegra() { if (telaPronta('game')) return; if (UI.screen === 'game') UI.screen = 'menu'; go('game'); }
 // desafio do dia: partida nova com a regra do dia (aviso grande no começo)
@@ -750,7 +789,7 @@ function fimFrase(E) { const t = E.tf || 0, b = screenBox(), w = Math.min(820, b
     { h:40, draw: r => label(E.frase[1], r, 30, { fill:'#ffd23f', stroke:'#1b1030', box:b }) },
     { h:30, draw: r => { ctx.save(); ctx.globalAlpha *= cl((t - .8)/.4)*.85; label('Toque para continuar', r, 24, { fill:'#dfe2e8', stroke:'#1b1030', box:b }); ctx.restore(); } }];
   ctx.save(); ctx.globalAlpha *= cl(t/.4); vstack(b, col, SP.lg); ctx.restore(); }
-function finish(won) { Desafio.marca(); if (S.duelo) { Desafio.acaba(); return; }
+function finish(won) { partidaFora();   /* antes de pagar: quem recarrega no fim não recebe o prêmio duas vezes */ Desafio.marca(); if (S.duelo) { Desafio.acaba(); return; }
   S.mode = won ? 'won' : 'lost'; S.speed = 1; S.sel = null; SFX.play(won ? 'vitoria' : 'derrota', { vary:0 });
   const des = S.desafio ? S.desafioD : null, onda = S.wave + (won ? 0 : 1), best = SAVE.get(KM('melhor'), {}), antes = best.onda || 0, recorde = !des && antes > 0 && onda > antes;   /* a 1ª partida não conta como recorde */
   // essência da partida: guardada no aparelho na hora (os marcos já entraram quando a onda foi vencida)
@@ -796,6 +835,7 @@ function startWave() { if (S.mode !== 'build') return; const chegou = () => luta
   Espera.zera(S);
   if (Math.random() < .7) Ambiente.revoada();   // por sorteio: pássaros fogem da mata de onde vêm os monstros
   S.queue = S.ondaN = S.list.length; S.spawnT = 0; S.mode = 'wave'; S.waveHurt = false; S.ondaT = 0;
+  partidaGuarda(true);
   S.snap = { gold:S.gold, towers:S.towers.map(t => t && { ...t, atk:null }) };   /* para continuar (fim.js): torres e ouro de quando a onda começou */
   const ch = chefeDe(S.wave); SFX.play(ch ? 'chefe_onda' : 'onda');
   const nv = ch ? null : bestIntro(S.list), fixo0 = Bichos.estreiaDe(S.wave), fixo = Bichos.CAMPANHA && PROG.faseD() ? Bichos.estreia(S.list, SAVE) : (S.list.some(x => x.kind === fixo0) ? fixo0 : null) || nv || (Bichos.daFase(PROG.faseD()) ? Bichos.estreia(S.list, SAVE) : null);   // monstro novo: apresentação com o retrato
@@ -946,7 +986,10 @@ function numero(tr, v, k) { const [x, y] = onde(tr); let ny = Math.max(VR[1] + 5
   const perto = S.fx.find(o => o.kind === 'dano' && o.t < .4 && Math.abs(o.x - x) < 40*HUD.s && Math.abs(o.y - ny) < 26*HUD.s);
   if (perto) { if (k > perto.k) { perto.k = k; perto.v = v; } return; }
   S.fx.push({ kind:'dano', tr, x, y: ny, v, k, t:0 }); }
-function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // continuar: o relógio está em fim.js
+function update(dt) { if (S.caiu) { S.caiu = false; S.lives = 0; S.snap = { gold:S.gold, towers:S.towers.map(t => t && { ...t, atk:null }) };   /* a partida voltou com o portão já caído: segue de onde estava, na oferta de continuar ou na derrota */
+    if (podeChance()) abrirChance(); else { S.mode = 'wave'; finish(false); S.end.t = 0; } return; }
+  if (S.mode === 'chance') { S.naChance = true; tickChance(dt); return; }   // continuar: o relógio está em fim.js
+  if (S.naChance) { S.naChance = false; if (S.mode === 'build') partidaGuarda(false); }   /* usou a chance: guarda já, para a recarga não cobrar outra nem perder a vida refeita */
   S.time += dt; if (S.mode === 'wave') S.ondaT += dt; ceuUpdate(dt); avisosUpdate(dt);   /* os avisos contam em tempo real: no 2x duram o mesmo */ S.shake = Math.max(0, S.shake - dt); S.hurt = Math.max(0, S.hurt - dt); S.heartBump = Math.max(0, S.heartBump - dt); S.coinBump = Math.max(0, S.coinBump - dt);
   if (!S.end && S.mode !== 'lost') for (const k of HAB_ORDEM) { const h = S.hab[k]; h.pronta = Math.max(0, h.pronta - dt); h.aperto = Math.max(0, (h.aperto || 0) - dt); if (h.cd > 0 && (h.cd -= dt) <= 0) { h.cd = 0; h.pronta = PRONTA_T; } }   /* sem som ao recarregar: o brilho do botão basta */   // recarga
   if (S.aviso) S.aviso.t += dt; { const p0 = S.parado; S.parado = Math.max(0, S.parado - dt); if (p0 > 0 && S.parado <= 0) { S.tempoRapido = false; if (S.lentoFim) { for (const o of S.trolls) if (alive(o)) { if (!(o.lentoT > 0)) o.semGelo = true; o.lento = Math.max(o.lentoT > 0 ? o.lento : 0, .5); o.lentoT = Math.max(o.lentoT || 0, S.lentoFim); o.areia = S.lentoFim; } S.lentoFim = 0; } } } if (S.escPortao > 0) { const e0 = S.escPortao; S.escPortao -= dt; if (protPortao()) { if (e0 > .25 && S.escPortao <= .25) apagaEscudo(GATE_AT[0], GATE_AT[1] - 30, 22, 36); if (S.escPortao <= 0) S.escPortao = 0; } else if (S.escPortao <= 0) { S.escPortao = 0; quebraEscudo(...CUP_PORTAO, 'portao'); } }   /* proteção pintada: os brilhos saem quando a saída começa */
@@ -1151,6 +1194,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
   S.fx = S.fx.filter(f => f.t < (f.vida ?? FXT[f.kind] ?? (f.kind === 'aqimp' ? .7 : null) ?? (f.kind === 'gold' ? 1 : f.kind === 'fogo' ? FOGO_T : f.kind === 'zap' ? .4 : f.kind === 'lasca' ? .6 : f.kind === 'poeira' ? .7 : f.kind === 'flecha' ? .2 : f.kind === 'neve' ? .5 : f.kind === 'veneno' ? .7 : f.kind === 'raizes' || f.kind === 'impacto' ? f.dur : f.kind === 'foco' ? f.dur + Chefoes.FOCO_FUMO : f.kind === 'crit' ? (f.txt ? 1.2 : .7) : f.kind === 'cura' ? .8 : f.kind === 'fio' ? .5 : f.kind === 'escudo' ? .7 : f.kind === 'elo' ? .45 : f.kind === 'pow' ? .3 : f.kind === 'mais' ? .9 : f.kind === 'sopro' ? .9 : f.kind === 'dano' ? .8 : .32)));
   if (S.extra.length) { S.trolls.push(...S.extra); S.extra = []; }
   // fim de onda / de jogo
+  if (S.mode === 'wave' && (S.lives <= 0 ? S.gateFall < 0 : (S.tG = (S.tG || 0) + dt) > 1)) { S.tG = 0; partidaDano(); }
   if (S.mode === 'wave' && S.lives <= 0) { if (S.gateFall < 0) { S.gateFall = 0; S.shake = .6; SFX.play('portao_cai'); SFX.play('portao'); } }   // o portão cai, e só depois vem a derrota
   if (S.gateFall >= 0) { const g0 = S.gateFall; S.gateFall += dt;
     if (g0 < CENA.tomba && S.gateFall >= CENA.tomba) { S.shake = .5; SFX.play('pancada', { vary:0 }); const [gx, gy] = GATE_AT;   // a porta bate no chão
@@ -1174,6 +1218,7 @@ function update(dt) { if (S.mode === 'chance') { tickChance(dt); return; }   // 
     if (S.duelo) Desafio.passou();
     if (!S.desafio && !S.duelo && S.wave % MARCO === 0 && S.wave > SAVE.get(KM('marco'), 0)) { SAVE.set(KM('marco'), S.wave); darEssencia(CRISTAL.marco); darDiamante(CRISTAL.marcoDm); S.marcoCr += CRISTAL.marco; S.marcoUlt = S.wave;   /* marco novo: cristais na hora */
       avisar({ tipo:'marco', onda:S.wave, ess:CRISTAL.marco, dm:CRISTAL.marcoDm }); SFX.play('moedas', { delay:.2 }); }
+    partidaGuarda(false);
     const av = avisoFase(FASE(), fase(S.wave - 1)); if (av) avisar({ tipo:'fase', ...av });
     if (S.desafio && S.wave >= ondasDes()) { S.avisoFase = null; finish(true); } }   // desafio do dia: 8 ondas e acabou
   // placar do fim: as moedas soam quando o total aparece
@@ -3063,8 +3108,9 @@ function drawScreen() {
       { h:BH, draw: (r, box) => { const bw = 220; label('Tour do jogo', R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box });
         btn('Ver de novo', R(r.x + r.w - bw, r.y, bw, BH), tourRever, { group:'privacidade', box, cor: ['#6e6a77', '#5d5966', '#46434d'] }); } },
       { h:BH, draw: (r, box) => { const bw = 220;   /* política de privacidade: as lojas exigem o link dentro do jogo */
-        label('Privacidade', R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box });
-        btn('Ler', R(r.x + r.w - bw, r.y, bw, BH), abrirPrivacidade, { group:'privacidade', box, cor: ['#6e6a77', '#5d5966', '#46434d'] }); } }], SP.sm);
+        label('Privacidade', R(r.x, r.y, r.w - bw - SP.md, BH), 32, { align:'left', box }); addHit(r.x + 110, r.y + BH/2, 220, BH, timeToque);
+        btn('Ler', R(r.x + r.w - bw, r.y, bw, BH), abrirPrivacidade, { group:'privacidade', box, cor: ['#6e6a77', '#5d5966', '#46434d'] }); } },
+      ...(doTime() ? [{ h:Math.round(24*1.3), draw: (r, box) => label('Aparelho do time', R(r.x, r.y, r.w, r.h), 24, { box, fill:'rgba(255,255,255,.6)', align:'left' }) }] : [])], SP.sm);
   } else {
     const tab = SAVE.get(KM('placar'), []);
     const row = (e, i) => ({ h:42, draw: (r, box) => { if (i < 3) { ctx.save(); ctx.beginPath(); ctx.roundRect(r.x - SP.xs, r.y, r.w + 2*SP.xs, r.h, 6); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.restore(); }   /* brawl: faixa clara atrás do pódio */
@@ -3188,6 +3234,10 @@ function linhas2(s, size, w) { let L = lines(s, size, w, 800); if (L.length !== 
 // ---- loja: em loja.js ----
 // barra do topo das telas de menu: botão voltar (seta) no canto esquerdo e o título ao lado; devolve a largura do título
 const TB = 64;
+// Aparelho do time (na medição): as visitas dele saem da conta do público. Liga e desliga com 5 toques seguidos na palavra "Privacidade" das Configurações (é o jeito que alcança o app instalado, que não recebe endereço)
+const TIME = { n:0, t:0 }, doTime = () => { try { return localStorage.getItem('cerco-time') === '1'; } catch (e) { return false; } };
+function timeToque() { const t = performance.now(); TIME.n = t - TIME.t < 1500 ? TIME.n + 1 : 1; TIME.t = t; if (TIME.n < 5) return; TIME.n = 0;
+  try { if (doTime()) localStorage.removeItem('cerco-time'); else localStorage.setItem('cerco-time', '1'); } catch (e) {} SFX.play('toque'); }
 function topo(b, titulo, fn = () => go('menu')) { const rr = TB*.4, cx = b.x + TB/2, cy = b.y + TB/2; ctx.save(); ctx.translate(cx, cy); ctx.transform(1, 0, TORTO, 1, 0, 0); ctx.beginPath(); ctx.roundRect(-rr, -rr, 2*rr, 2*rr, 6); ctx.fillStyle = PRETO; ctx.fill(); ctx.restore();
   ctx.save(); ctx.filter = 'grayscale(1) brightness(1.75) contrast(1.1)'; icUI('voltar', cx - 1, cy, TB*.5); ctx.restore();
   reg('btn', R(b.x, b.y, TB, TB), { box:b, hit:true, label:'botão voltar' }); addHit(cx, cy, TB, TB, fn);
@@ -3370,7 +3420,9 @@ function avisosAudit() { const bn = S.banner, out = [], hs = HUD.s; if (!avVivo(
   mapa('portão', GATE_BOX[0], GATE_BOX[1], GATE_BOX[0] + GATE_BOX[2], GATE_BOX[1] + GATE_BOX[3]);
   for (const t of S.trolls) if (alive(t)) { const [x, y] = onde(t), a = hgt(t); mapa('monstro', x - a*.3, y - a, x + a*.3, y); }
   if (card[0] < VR[0] - 1 || card[2] > VR[2] + 1 || card[1] < VR[1] - 1 || card[3] > VR[3] + 1) out.push(`${tipo} sai da tela`);
+  if (bn.folga != null && bn.folga < 3 && avLetras()) out.push(`${tipo}: o texto encosta na borda direita da etiqueta`);   // só vale com as letras do jogo: a de reserva (rede sem as fontes) é mais larga e não é a medida
   return { card, tipo, zoom:z, fila: S.fila.map(b => b.tipo), falhas: [...new Set(out)] }; }
+const avLetras = () => ['Signika', 'Lilita One'].every(n => [...document.fonts].some(f => f.family.replace(/["']/g, '') === n && f.status === 'loaded'));
 // ---- desenho da etiqueta, em unidades do HUD ----
 const avLarg = (t, f) => { ctx.font = f; return ctx.measureText(t).width; };
 const avCabe = (t, max, f, z, min) => { while (z > min && avLarg(t, f(z)) > max) z -= .5; return z; };
@@ -3405,11 +3457,11 @@ function drawBanner() { const bn = S.banner; if (!bn || !(bn.text || bn.tipo) ||
     w = Math.max(...L.map(q => q.w)); const vira = Math.min(pg ? cl(u/.2) : 1, pg < Math.ceil(L.length/2) - 1 ? cl((T - u)/.2) : 1);
     pinta = x => { ctx.globalAlpha *= vira; Q.forEach((q, i) => avPinta(q, x, Q.length > 1 ? [y1, y2][i] : AV_H/2)); };
     const c = bn.linhas.find(l => l.tipo === 'catalogo'); if (c) toque = () => avFicha(c.L[0].e.id); }
-  else { const t1 = bn.curto || bn.text, t2 = tipo === 'desafio' ? 'Ver a regra' : bn.sub, f = avCabe(t1, max, AV_LIL, 23, 19), g = t2 ? avCabe(t2, max, AV_SIG, 20, 19) : 0;   // título e uma linha curta
-    w = Math.min(max, Math.max(avLarg(t1, AV_LIL(f)), t2 ? avLarg(t2, AV_SIG(g)) : 0));
+  else { const t1 = bn.estreito && avLarg(bn.text, AV_LIL(19)) > max ? bn.estreito : bn.curto || bn.text /* estreito: o título que entra quando o inteiro não cabe nem na letra mínima ("Partida retomada" em 568×320) */, t2 = tipo === 'desafio' ? 'Ver a regra' : bn.sub, f = avCabe(t1, max, AV_LIL, 23, 19), g = t2 ? avCabe(t2, max, AV_SIG, 20, 19) : 0, real = Math.max(avLarg(t1, AV_LIL(f)), t2 ? avLarg(t2, AV_SIG(g)) : 0);   // título e uma linha curta
+    w = Math.min(max, real); bn.txtW = real;
     pinta = x => { dtxt(t1, x, t2 ? y1 : AV_H/2, f, { fill:'#ffd23f', some:true }); if (t2) txtV(t2, x, y2, g, { leve:true, peso:700, sombra:false }); };
     if (tipo === 'desafio') toque = () => { bn.hold = true; bn.t = 1; }; }   // a regra inteira, com o jogo parado
-  const pp = cl((z.w - w)/2/12)*12 || pad; w += 2*pp; const x = z.dir > 0 ? z.x1 - w*hs : z.x0; bn.caixa = avCaixa(x, z.y, w*hs, AV_H*hs);
+  const pp = cl((z.w - w)/2/12)*12 || pad; w += 2*pp; bn.folga = bn.txtW ? w - pp - bn.txtW : null;   /* o que sobra à direita do texto, para a auditoria */ const x = z.dir > 0 ? z.x1 - w*hs : z.x0; bn.caixa = avCaixa(x, z.y, w*hs, AV_H*hs);
   ctx.globalAlpha = al; ctx.translate(x + (1 - ent)*18*z.dir*hs, z.y); ctx.scale(hs, hs);
   ctx.save(); placaT(0, 0, w, AV_H); ctx.fillStyle = 'rgba(24,22,28,.94)'; ctx.fill(); ctx.restore(); pinta(pp);
   if (toque) addHit(w/2, AV_H/2, w, AV_H, toque); ctx.restore(); }
@@ -3853,8 +3905,11 @@ function gameAudit() { const k = SC/DPR, out = [], hs = HUD.s, ins = (x, y, r) =
   // o mapa jogável inteiro: nenhuma plataforma cortada pela borda ou atrás do entalhe, nem coberta por botão, painel ou aviso do HUD
   const plat = SPOTS.map(([x, y], i) => ARMA_SPOT[i] ? [x - 26, y - 30, x + 26, y + 14] : [x - 50, y - 34, x + 50, y + 26])   /* vagas no castelo, menores */, portao = [GATE_BOX[0], GATE_BOX[1], GATE_BOX[0] + GATE_BOX[2], GATE_BOX[1] + GATE_BOX[3]];
   const cruza = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], circ = b => [b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r];
+  // o painel do canto é um L: a linha da vida e do ouro (48 de altura) e, embaixo, só os ícones de inverno e noite (50 de toque cada). A caixa PAINEL inteira acusava plataforma que os ícones não cobrem
+  const painelCaixas = () => { const n = debuffs().length, L = [[HUD.x, HUD.y, HUD.x + PAINEL.w*hs, HUD.y + Math.min(48, PAINEL.h)*hs]];
+    if (n) L.push(BAR.on ? [HUD.x - 6*hs, HUD.y + 87*hs, HUD.x + (n*50 - 6)*hs, HUD.y + 137*hs] : [HUD.x - 6*hs, HUD.y + 50*hs, HUD.x + 44*hs, HUD.y + (50 + n*50)*hs]); return L; };
   plat.forEach((p, i) => { if (p[0] < SEG[0] - 1 || p[2] > SEG[2] + 1 || p[1] < VR[1] - 1 || p[3] > VR[3] + 1) out.push(`plataforma ${i} cortada pela borda`); });
-  const hud = [['pausa', circ(BTN.pause)], ['velocidade', circ(BTN.speed)], ['som', circ(BTN.sound)], ['painel', [HUD.x, HUD.y, HUD.x + PAINEL.w*hs, HUD.y + PAINEL.h*hs]], ...habBtns().map(b => ['habilidade', circ(b)])];
+  const hud = [['pausa', circ(BTN.pause)], ['velocidade', circ(BTN.speed)], ['som', circ(BTN.sound)], ...painelCaixas().map(r => ['painel', r]), ...habBtns().map(b => ['habilidade', circ(b)])];
   if (!BAR.on) hud.push(['onda no canto de baixo', ondaBaixo().box]);
   if (!BAR.on) hud.push(['botão da onda', circ(BTN.wave)], ['aviso da onda', [BTN.wave.x - BTN.wave.r - 12*hs - Math.min(200, ondaLivre())*hs,   /* a placa encolhe até caber (contagemOnda): 200 é o lugar guardado onde não há plataforma ao lado */ BTN.wave.y - 24*hs, BTN.wave.x - BTN.wave.r - 12*hs, BTN.wave.y + 26*hs]]);
   for (const [n, r] of hud) { plat.forEach((p, i) => { if (cruza(r, p)) out.push(`${n} cobre a plataforma ${i}`); }); if (cruza(r, portao)) out.push(`${n} cobre o portão`); }
@@ -4129,7 +4184,7 @@ function bestCaminhos(e) { if (!e.tipo || !RUNA[e.tipo]) return []; const R4 = R
   return [...(c ? [`Nível 2: ${c.map(t => TT[t].nome).join(' ou ')}`] : []), `Nível 4: ${R4.A.nome} ou ${R4.B.nome}`]; }
 
 Bichos.registra({ KIND, TIER, GATE, GATE_AT, NOMES, PLURAL, ELEM, INTRO:BEST_INTRO, FICHAS:BEST_MONSTROS, ARMOR, MAPA, jogo:{ TOTAL, STOP, PULO, ESC_RECUO, at, hurt, velK, PASSO, SFX, golpe:GATE.golpe, tapa:(x, y, r) => habBtns().some(b => Math.hypot(b.x - x, b.y - y) < b.r + r) } });
-Desafio.abre(); try { if (sessionStorage.getItem('spellguard-jogar')) { sessionStorage.removeItem('spellguard-jogar'); if (UI.screen === 'menu') Carga.quando(newGame); } } catch (e) {}   // "Jogar de novo" depois da troca do mapa (modos.js)
+Desafio.abre(); partidaRetoma(); try { if (sessionStorage.getItem('spellguard-jogar')) { sessionStorage.removeItem('spellguard-jogar'); if (UI.screen === 'menu') Carga.quando(newGame); } } catch (e) {}   // "Jogar de novo" depois da troca do mapa (modos.js)
 window.__T = { fase: i => fase(i), sim: (n, dt = 1/20) => { for (let i = 0; i < n && UI.screen === 'game' && !S.end; i++) update(dt); }, K: { SPOTS, FECHADA, ARMA_SPOT, OBRA, TORRE_HP, PATH, limparCusto, consertoCusto, rangeOf, LVL, TIPOS }, ev: src => eval(src),   /* só para testes e simulação */ icone: (c, nome, x, y, r) => { const k = ctx; ctx = c; nome === 'raio' ? raioIcon(x, y, r) : nome === 'desconto' ? descontoIcon(x, y, r) : gem(x, y, r); ctx = k; }, LOJA, HAB_LIBERADAS, lojaLv, comprar, cristais, lojaSync, AJUSTE, Amb: Ambiente, ambiente: dt => ambiente(dt), audit: () => audit(), gameAudit: () => gameAudit(), AUD: () => AUD, SFX, UI, go, newGame, finish, SAVE, UIB: () => UIB, tick: (n, dt = 1/30) => { for (let i = 0; i < n; i++) { UI.t += dt; if (UI.screen === 'game' && !S.paused && !(S.banner && S.banner.hold)) { update(dt); ambiente(dt); } } somTela(); draw(); }, reset: () => reset(), at, WAVE, WV, WAIT, TT, ARMOR, GATE, PREMIO, ELEM, RUNA, RUNA_CUSTO, LVL, NIVEL5, ECON, custoTorre, custoSobe, consertoCusto, waveCounts: i => waveList(i).reduce((n, x) => (n[x.kind] = (n[x.kind] || 0) + 1, n), {}), menuBtns, portaoBtn, S: () => S, wave: () => startWave(), step: (n, dt = 1/60) => { for (let i = 0; i < n; i++) { update(dt); ambiente(dt); } draw(); },
   hab: { usar: (k, x, y) => lancar(k, x, y), ouro: k => habOuro(k), pronta: k => habPronta(k), tocar: k => tocarHab(k), btns: () => habBtns(), HAB,
     nivel: (k, n) => { S.habNivel[k] = n; },

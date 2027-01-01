@@ -68,7 +68,7 @@ function escolherModo(k) { const e = PROG.fds(); if (Online.MODOS[k]) { Online.a
   const outra = emPartida() && k !== modoPartida();
   if (outra && UI.modosConf !== k) { UI.modosConf = k; UI.modosMsg = 'Sua partida vai acabar. Toque de novo.'; return; }   /* há partida em curso: trocar de modo pede dois toques */
   if (k === 'evento' && !eventoVivo(e)) return;
-  if (outra) UI.largou = true;
+  if (outra) { UI.largou = true; partidaFora(); }   // largou a partida para jogar outro modo: a guardada também sai
   SAVE.set('modo', k);
   fundoDoModo(); carregarModos(false); go('menu'); }
 
