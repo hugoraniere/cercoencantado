@@ -42,7 +42,7 @@ function mostraPremio(e, d) { const q = quadro, img = n => `<img src="${new URL(
 
 // ---- a camada ----
 let camada = null, quadro = null, espera = 0;
-function abre(url) { if (camada) return; SAVE.set('onlineJa', 1); camada = document.createElement('div'); camada.id = 'online'; quadro = document.createElement('iframe'); quadro.title = 'Partida online'; quadro.allow = 'web-share; clipboard-write; fullscreen'; quadro.src = url + (url.startsWith(AMIGO) && LOCAL && Q.get('servidor') ? '&servidor=' + encodeURIComponent(Q.get('servidor')) : '');   // servidor: só nos testes, no próprio computador
+function abre(url) { if (camada) return; try { localStorage.setItem('spellguard-onlineJa', '1'); } catch (e) {} /* sem o SAVE: quem chega pelo convite passa aqui antes de ele existir */ camada = document.createElement('div'); camada.id = 'online'; quadro = document.createElement('iframe'); quadro.title = 'Partida online'; quadro.allow = 'web-share; clipboard-write; fullscreen'; quadro.src = url + (url.startsWith(AMIGO) && LOCAL && Q.get('servidor') ? '&servidor=' + encodeURIComponent(Q.get('servidor')) : '');   // servidor: só nos testes, no próprio computador
  
   const e = document.createElement('div'); e.className = 'espera'; e.innerHTML = '<img src="assets/logo_curto.webp" alt="Cerco Encantado"><span>Abrindo a partida…</span><button type="button" hidden>Voltar</button>'; e.lastChild.onclick = fecha; espera = setTimeout(() => { e.lastChild.hidden = false; }, DEMORA);
   camada.append(quadro, e); document.body.append(camada); if (!direto) { SFX.musica(null); cv.width = cv.height = 1; solta(); } quadro.onload = () => { try { quadro.contentWindow.focus(); } catch (x) {} }; }
