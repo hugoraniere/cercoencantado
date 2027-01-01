@@ -132,7 +132,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="inimigos.js?v=61"></script>
 <script src="corpos.js?v=9"></script>
 <script src="estados.js?v=6"></script>
-<script src="chefoes.js?v=71"></script>
+<script src="chefoes.js?v=73"></script>
 <script src="fogo.js?v=6"></script>
 <script src="ambiente.js?v=11"></script>
 <script src="som.js?v=8"></script>
@@ -1796,7 +1796,7 @@ function corpoDes(tr) { const p = posDes(tr), k = tr.kind, atk = tr.state === 'a
   DES[0] = x; DES[1] = y; DES[2] = alto; return DES; }
 const vistaPant = tr => tr.state === 'atk' ? 'right' : tr.pulo > 0 && tr._vPulo || tr.view;
 // a vista que está sendo desenhada: [nome em corpos.js, lado]; e a virada: [segundos, quanto o corpo estreita]
-const VIRADA = { chefe:[.28, .25], pantano:[.24, .3], dragao:[.24, .35], gira:[GIRA.t, GIRA.aperto], seca:[.1, 0] }, VD = ['right', 1];
+const VIRADA = { chefe:[.28, .25], meio:[.28, 0], pantano:[.24, .3], dragao:[.24, .35], gira:[GIRA.t, GIRA.aperto], seca:[.1, 0] }, VD = ['right', 1];
 const V_MULA = ['front', 'qfront', 'right', 'qback', 'back'];
 function vistaDes(tr) { const k = tr.kind; if (k === 'mapinguari') return Mapinguari.vistaDe(tr); if (NOVATOS[k]) return NOVATOS[k].vistaDe(tr);
   if (k === 'mula' && tr.rumo && tr.rumo.v != null) { VD[0] = V_MULA[Math.round(tr.rumo.v/2)]; VD[1] = tr.rumo.a < 0 ? -1 : 1; return VD; }   // a Mula vira pelo ângulo da estrada e, no portão, fica de costas para ele: vale a vista que ela desenhou
@@ -1814,7 +1814,7 @@ function corpoDe(tr) { let i = FXC.get(tr); if (!i) { if (!ligado(tr)) return nu
   const k = tr.kind, vivo = alive(tr) && S.mode !== 'lost' && tr.state !== 'caido' && tr.state !== 'levanta';
   const [x, y, alto, est, incl, eixo, funda] = corpoDes(tr), v = vistaDes(tr), n = i.troca = i.troca === i.a ? i.b || (i.b = {}) : i.a || (i.a = {});
   n.nome = Bichos.tem(k) || Bichos.folc(k) ? k === 'sapo' && tr.tier > 1 ? 'b_sapo2' : 'b_' + k : k; n.vista = v[0]; n.mir = v[1]; n.x = x; n.y = y; n.alto = alto; n.u = hgt(tr); n.est = est; n.incl = incl; n.eixo = eixo/n.u; n.larg = wid(tr); n.t = S.time; n.voa = !!KIND[k].voa;
-  n.giro = tr.visto ? VIRADA.seca : KIND[k].chefe ? VIRADA.chefe : Bichos.tem(k) || Bichos.folc(k) ? VIRADA.seca : Pantano.KINDS.has(k) ? VIRADA.pantano : k === 'dragao' ? VIRADA.dragao : k === 'troll' || k === 'gnomo' || k === 'cura' || k === 'jabuti' ? VIRADA.gira : VIRADA.seca;
+  n.giro = tr.visto ? VIRADA.seca : KIND[k].chefe ? k === 'curupira' && tr.giro && tr.giro.seco ? VIRADA.meio /* virando para o mesmo lado ele passa pelo desenho do meio, sem estreitar */ : VIRADA.chefe : Bichos.tem(k) || Bichos.folc(k) ? VIRADA.seca : Pantano.KINDS.has(k) ? VIRADA.pantano : k === 'dragao' ? VIRADA.dragao : k === 'troll' || k === 'gnomo' || k === 'cura' || k === 'jabuti' ? VIRADA.gira : VIRADA.seca;
   n.fogo = vivo && tr.burn > 0 && k !== 'mula'; n.gelo = vivo && tr.gelo > 0 ? tr.gelo : 0; n.lento = vivo && friozinho(tr); n.veneno = vivo && (tr.venT > 0 || tr.corroi > 0); n.some = sumir(tr)*(1 - funda)*(1 - cl((tr.invis || 0)*2));
   const anda = tr.state === 'walk' && !(tr.gelo > 0) && !(S.parado > 0), vel = anda ? tr.speed*velK(tr)*(tr.corre > 0 ? DISPARADA.vel : 1)*(tr.pulo > 0 ? 2 : 1) : 0;
   if (vel > 0 && !tr.fora) { const a = at(tr.d), b = at(tr.d + 14), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; n.vx = vel*(b[0] - a[0])/l; n.vy = vel*(b[1] - a[1])/l; } else { n.vx = vel*Math.cos(tr.ang || 0); n.vy = vel*Math.sin(tr.ang || 0); }   // para onde ele anda agora, sem o atraso do giro do corpo
