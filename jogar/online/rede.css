@@ -2,7 +2,7 @@
 .rede{position:absolute;left:50%;top:60px;translate:-50% 0;z-index:25;background:var(--preto);border-radius:6px;padding:9px 14px;font:700 14px/1.1 var(--si);white-space:nowrap;color:var(--am)}
 .rede[hidden]{display:none}
 .marca.pulsa{animation:pt 1.05s infinite ease-in-out}
-#palco:has(.tela.jogo.on) .sim{line-height:1.2}
+
 /* sala por código */
 .corpo.sala{flex-direction:column;align-items:center;justify-content:center;gap:16px}
 .corpo.sala .st{font:700 17px/1.25 var(--si);text-align:center}
@@ -23,7 +23,7 @@
 .meio3:has(.certeza) [data-frases]{display:none}.canto .volta.certeza,.meio3 .volta.certeza{min-width:118px}   /* cresce para a direita: o relógio não anda */
 .corpo.sala .rot{font:600 15px/1 var(--si);color:#e9e3da;margin-bottom:-8px}
 [data-t=horda] .bicho:not(.on){filter:brightness(.82)}
-.sim{bottom:8px}.menu{padding-bottom:30px}.fim .pe .painel span{text-wrap:balance}
+.menu{padding-bottom:30px}.fim .pe .painel span{text-wrap:balance}
 
 /* fila: a tela de escolher vira a de esperar */
 .topo .cron{margin-left:auto;font:400 24px/1 var(--li);color:var(--am);min-width:56px;text-align:right}
@@ -47,7 +47,6 @@
 .tela.jogo .meio2{top:46px;left:var(--e)}.tela.jogo .meio3{top:9px}.tela.jogo .meio3{left:calc(48% - 52px)}.tela.jogo .meio4{top:82px;left:var(--e);right:auto}
 .tela.jogo .meio2 .num.mo{height:28px;margin-top:0;font-size:18px}.tela.jogo .meio2 .num.mo img{height:20px}.tela.jogo:has(.meio4) .hud .cara{height:30px;width:30px}.tela.jogo .meio3 .relogio{height:28px;font-size:16px}
 .tela.jogo .meio3 .volta,.tela.jogo .meio4 .volta{height:28px;position:relative}.tela.jogo .meio3 .volta::after,.tela.jogo .meio4 .volta::after{content:"";position:absolute;inset:-9px -3px -9px}
-#palco:has(.tela.jogo.on .meio4) .sim{top:auto;bottom:8px}#palco:has(.tela.jogo.on .meio4):has(.aviso) .sim{visibility:hidden}   /* o aviso de monstros mais fortes ocupa o mesmo canto por 3 s */
 /* Horda (duas.mjs): a partida é uma página inteira por baixo destas telas */
 .duas{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;visibility:hidden}body:has(.vazio.on) .duas{visibility:visible}
 #mapas.trava iframe.duas{pointer-events:auto}   /* sem internet o Sair, que é de dentro da partida, continua valendo; as jogadas ela mesma recusa */

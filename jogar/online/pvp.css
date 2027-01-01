@@ -44,9 +44,7 @@ img{display:block;-webkit-user-drag:none}
 .bt[disabled]{filter:saturate(.35) brightness(.75)}
 .aperta{filter:brightness(1.12)!important;scale:.95}
 .sub{font:600 14px/1.25 var(--si);color:#e9e3da;text-wrap:pretty}
-.sim{position:absolute;left:50%;translate:-50% 0;bottom:4px;padding:3px 8px;border-radius:5px;text-align:center;font:600 12px/1 var(--si);color:#fff;background:rgba(22,20,26,.72);z-index:30;white-space:nowrap}
-#palco:has(.tela.jogo.on) .sim{left:var(--e);bottom:auto;top:60px;translate:none;line-height:1.1;text-align:left;z-index:2}
-#palco:has(.tela.jogo.on) .sim.dir{left:auto;right:var(--d);top:60px;text-align:right}
+.sim{display:none}   /* a etiqueta "Versão de teste" saiu de todas as telas do online (Hugo, 01/01) */
 .painel{background:rgba(61,57,68,.94);border-radius:8px;padding:10px 12px}
 
 /* saguão: nos lugares do saguão de hoje */
