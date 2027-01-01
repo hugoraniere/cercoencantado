@@ -1,7 +1,7 @@
 // Sobrevivência em dupla, ao vivo: os dois na mesma vila contra os monstros. As contas estão em regras/dupla.mjs e o mapa em mundo-dupla.js; aqui só telas e toques.
 // Para o servidor é uma sala de Cerco (mesmas jogadas aceitas, sem publicar nada nele) com outro número de contas: a fila e a sala só juntam dupla com dupla.
-import { Dupla, DURA, PEDIDO, OURO } from './regras/dupla.mjs?v=beaf0637'; import { TORRES, MODOS, mistura } from './regras/comum.mjs?v=beaf0637'; import { JOGO } from './endereco.js?v=beaf0637'; import { procurar } from './fila.mjs?v=beaf0637'; import { RedeRobo, ROBO_ELE } from './robo.mjs?v=beaf0637'; import { divide } from './divide.mjs?v=beaf0637';
-import { EU, ENTRA, AMIGO, procura, procurando, porTras, prepara, mostraFim, ligaSair, quebrou, avisaJogo, telaErro, salaPorCodigo, avisosDaRede, textoFim } from './tela.mjs?v=beaf0637';
+import { Dupla, DURA, PEDIDO, OURO } from './regras/dupla.mjs?v=098f1311'; import { TORRES, MODOS, mistura } from './regras/comum.mjs?v=098f1311'; import { JOGO } from './endereco.js?v=098f1311'; import { procurar } from './fila.mjs?v=098f1311'; import { RedeRobo, ROBO_ELE } from './robo.mjs?v=098f1311'; import { divide, alivia } from './divide.mjs?v=098f1311';
+import { EU, ENTRA, AMIGO, procura, procurando, porTras, prepara, mostraFim, ligaSair, quebrou, avisaJogo, telaErro, salaPorCodigo, avisosDaRede, textoFim } from './tela.mjs?v=098f1311';
 window.__jogoN = mistura(JOGO, 0x44550004);   // mude o último número quando a partida da Dupla mudar
 // quem eu sou: um dos rostos que o jogo já tem e um nome curto, guardados só neste aparelho. Não vão para o servidor nem para a medição
 const CARAS = ['tour/guia.webp', 'sertao/quincas0.webp', 'sertao/tiao0.webp', 'sertao/zefa0.webp'], PERFIL = (() => { try { return JSON.parse(localStorage.getItem('cerco-perfil')) || {}; } catch (e) { return {}; } })(), guarda = () => { try { localStorage.setItem('cerco-perfil', JSON.stringify(PERFIL)); } catch (e) {} };
@@ -14,7 +14,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>:root{--aliado:${ALIADO}}.
 .dp{position:absolute;top:6px;left:50%;translate:-50% 0;display:grid;grid-template-columns:18px auto;align-items:center;gap:3px 5px;background:var(--preto);border-radius:8px;padding:5px 8px;font:400 17px/1 var(--li);white-space:nowrap}.dp img{height:17px;width:18px;object-fit:contain}@media (max-width:760px){.hud.meu:not(.par) .nm{display:none}}@media (max-width:640px){.dp{padding:5px;gap:3px 4px;font-size:16px}}
 .hud.par{top:50px;gap:6px}.hud .nm{font:700 14px/1 var(--si);color:#fff;background:${COR[0]};border-radius:5px;padding:4px 8px;order:9}.hud .cara{border:3px solid ${COR[0]}}.hud.par .cara{border-color:${ALIADO};width:28px;height:28px}.hud.par .num.mo{height:28px}.hud.par .nm{background:${ALIADO};color:#3a2008}
 .hud.par{flex-wrap:wrap;width:130px;row-gap:2px}@media (max-width:640px){.hud.par{top:46px;width:124px}.recado{font-size:13px;padding:6px 10px}.hud.par .nm{font-size:12px;padding:3px 6px}.tela[data-t=regras] .topo h1{font-size:17px;white-space:normal;max-width:118px}}
-#palco:has(.tela.jogo.on) .sim{top:56px;bottom:auto;left:auto;right:var(--d);translate:none;text-align:right}   /* embaixo de Sair: no pé da tela ela cobria o preço dos botões de torre */
+#palco:has(.tela.jogo.on) .sim{display:none}   /* "Versão de teste" fica nas telas de antes e de depois; na partida o Hugo tirou (01/01) */
 .anel.pisca{filter:drop-shadow(0 0 2px #3a2008) drop-shadow(0 0 7px var(--aliado)) drop-shadow(0 0 7px var(--aliado))}.anel.pisca i{animation:pisca .3s 6 alternate}.anel.pisca b{animation:pisca .3s 6 alternate}@keyframes pisca{from{transform:scale(1)}to{transform:scale(1.25)}}
 .eu{display:flex;align-items:center;gap:4px}.eu input{width:130px;height:44px;box-sizing:border-box;font:700 16px/1 var(--si);color:#fff;background:var(--preto);border:2px solid #6b6675;border-radius:6px;padding:6px 8px;user-select:text;-webkit-user-select:text}
 .eu button{width:44px;height:44px;flex:none;padding:0;border-radius:6px;border:2px solid transparent;background:var(--preto);overflow:hidden}.eu button.on{border-color:${COR[0]}}.eu img{width:100%;height:100%;object-fit:contain}
@@ -52,7 +52,7 @@ async function lembra(p) { const olha = setInterval(() => { const c = window.__r
 // ---- uma partida. Devolve a sala da revanche, se houver ----
 async function partida(sala) {
 const lado = sala.lado, outro = 1 - lado, nome = rede.contra === 'robo' ? 'Parceiro (Robô)' : 'Parceiro', J = meu.J, jogo = new Dupla(J.__sim, J.__dupla, { semente:sala.semente }), comeca = prepara(rede, jogo); window.__FIM = null;
-if (rede.contra === 'robo') divide(jogo, outro); else jogo.doRobo = null;
+alivia(J.__dupla, rede.contra === 'robo'); if (rede.contra === 'robo') divide(jogo, outro); else jogo.doRobo = null;
 J.__pede = j => { rede.joga(j); }; J.__meu = i => jogo.dono[i] === lado; let some = 0, onde = ''; const recado = (s, t = 2) => { const r = $('.recado', T.jogo); r.textContent = s; r.hidden = false; assenta(r); clearTimeout(some); some = setTimeout(() => { r.hidden = true; }, t*1000); };
 // o aviso fica embaixo, no lugar mais perto do meio que não cubra pedra de construir, torre, ficha nem etiqueta (no celular pequeno o meio de baixo tem duas pedras)
 const assenta = r => { const W = T.jogo.offsetWidth, H = T.jogo.offsetHeight, z = T.jogo.getBoundingClientRect().width/W || 1, cx = e => retangulo(e).map(v => v/z), k = meu.px(0, 0)[2]/U.u, chave = r.textContent + W + 'x' + H + k; if (chave === onde) return; onde = chave;

@@ -15,7 +15,7 @@
   addEventListener('error', e => { const s = e.target; if (s.tagName === 'SCRIPT' && s.src.startsWith(location.origin) && !/\/medir\.js/.test(s.src) && document.readyState === 'loading') window.__FALTOU = true; }, true);
   addEventListener('DOMContentLoaded', () => { if (!window.__FALTOU) return; const vez = +window.name || 0; window.name = vez + 1; setTimeout(() => location.replace(location.href), vez && 1000*2**Math.min(vez - 1, 4)); });   /* replace, e não reload: o reload pergunta de novo por todos os arquivos que já vieram */
   window.__LEVE = true; const P = {"som":false,"musica":false,"tour":{"saguao":1,"partida":1},"moedas2":true,"melhor":{"onda":14},"ondaMax":14,"partidas":12,"essencia":640,"cristais":12,"loja":{"gelo":1,"mira":1,"alqui":1,"fogo":1,"nivel3":1,"hab_raio":1},"montagemTorres":["mira","fogo","gelo","mago"]}; P.mapa = new URLSearchParams(location.search).get('mapa'); for (const k in P) localStorage.setItem('spellguard-' + k, JSON.stringify(P[k])); })();
-</script><script src="online/matematica.js?v=beaf0637"></script>
+</script><script src="online/matematica.js?v=098f1311"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#24301f">
@@ -4207,6 +4207,6 @@ window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 <script src="foguetorio.js?v=e4c3a2f"></script>
 <script src="uirapuru.js?v=47a7fcb"></script>
 <script>(() => { const P = parent !== window && parent.Som; if (!P) return; SFX.play = (n, o) => { try { P.daVila(window, n, o); } catch (e) {} return false; }; for (const ev of ['touchend', 'pointerup', 'click']) addEventListener(ev, P.acorda, true); P.traz(document.querySelector('script[src*="som.js"]').src); })();</script>
-<script src="online/mundo.js?v=beaf0637"></script>
+<script src="online/mundo.js?v=098f1311"></script>
 </body>
 </html>
