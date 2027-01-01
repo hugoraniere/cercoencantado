@@ -4,7 +4,7 @@
 const ArqueiraNova = (() => {
   const ON = !/[?&]arqueira=velha/.test(location.search);
   const TIPOS = { mira:.6, bando:.5 };   // segundos de preparo por caminho
-  const ASSETS = ON ? { aq_folha:'assets/arqueira/folha.png?v=8' } : {};
+  const ASSETS = ON ? { aq_folha:'assets/arqueira/folha.png?v=9' } : {};
   const usa = t => ON && !!TIPOS[t.type] && !!IM.aq_folha;
   // a arqueira aparece várias vezes menor que o desenho: reduzida de uma vez só, serrilha. Reduz pela metade, passo a passo, e guarda
   const MENOR = {};

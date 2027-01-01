@@ -27,7 +27,7 @@ const AVE = 1.5, VOO = 1.5, FOLHA = 1.7, BORB = 1.5;   // tamanho do pássaro po
 function load(dir) {
   const img = new Image(); img.src = dir + 'copas.png?v=4';
   return Promise.all([new Promise((ok, no) => { img.onload = ok; img.onerror = () => no('copas.png'); }),
-    fetch(dir + 'copas.json?v=4').then(r => r.json()).then(j => PECAS.push(...j)),
+    fetch(dir + 'copas.json?v=5').then(r => r.json()).then(j => PECAS.push(...j)),
     fetch(dir + 'agua.json?v=1').then(r => r.json()).then(j => AGUA.push(...j)).catch(() => {})])
     .then(() => { atlas = img; for (const p of PECAS) if (p.r) plantas.push(p); });
 }
@@ -84,7 +84,7 @@ function update(dt, o = {}) { T += dt;
   if (pousados.length < 4 && chance(dt/14)) { const n = NINHOS[(Math.random()*NINHOS.length) | 0], x = n[0] + rnd(-15, 15), y = n[1] + rnd(-8, 8);
     if (!M.some(([mx, my]) => Math.hypot(mx - x, my - y) < 200)) pousa(x, y); }
   // fumaça da chaminé: puxada pelo vento
-  if ((api._fz = (api._fz || 0) + dt) > .32) { api._fz = 0; fumaca.push({ x: CHAMINE[0] + rnd(-.6, .6), y: CHAMINE[1] - 1, t: 0, vida: rnd(1.5, 1.8), s: rnd(.9, 1.05) }); }   // ritmo fixo: coluna contínua
+  if (CHAMINE && (api._fz = (api._fz || 0) + dt) > .32) { api._fz = 0; fumaca.push({ x: CHAMINE[0] + rnd(-.6, .6), y: CHAMINE[1] - 1, t: 0, vida: rnd(1.5, 1.8), s: rnd(.9, 1.05) }); }   // ritmo fixo: coluna contínua
   for (let i = fumaca.length - 1; i >= 0; i--) { const f = fumaca[i]; f.t += dt; f.y -= (15 - 3*f.t)*dt; f.x -= (2 + 5*forca)*f.t*dt; if (f.t > f.vida) fumaca.splice(i, 1); }   // sobe e deriva para a esquerda: longe da torre da bandeira
   // riacho (só aparece em tela alta): brilhinhos correndo
   if (AGUA.length && brilhos.length < 18 && chance(dt*9)) { const a = AGUA[(Math.random()*AGUA.length) | 0]; brilhos.push({ x: a[0], y: a[1], t: 0, vida: rnd(.6, 1.2) }); }
@@ -207,6 +207,6 @@ function ave(ctx, x, y, fase, cor, k, dir) { const b = .15 + .85*(.5 + .5*Math.s
   asa(0, cor);   // asa da frente
   ctx.restore(); }
 
-const api = { load, init, update, draw, planta, plantas, toque, revoada, passaro, ave, noite: 0, on: true, stat, _: { bando, PECAS, folhas, borbs, bandos, pousados, fumaca, vento, longeDaEstrada } };
+const api = { load, init, chamine: c => { if (c && CHAMINE && c[0] === CHAMINE[0] && c[1] === CHAMINE[1]) return; CHAMINE = c; fumaca.length = 0; }, update, draw, planta, plantas, toque, revoada, passaro, ave, noite: 0, on: true, stat, _: { bando, PECAS, folhas, borbs, bandos, pousados, fumaca, vento, longeDaEstrada } };
 return api;
 })();

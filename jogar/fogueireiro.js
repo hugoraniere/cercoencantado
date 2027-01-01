@@ -9,7 +9,7 @@ const Fogueireiro = (() => {
   const usa = t => ON && t.type === 'fogo';
   const D = FOGUEIREIRO_DADOS.p, E = FOGUEIREIRO_DADOS.e, KW = 53.7/330, CHAO = .35;   // KW: R para unidades do mapa (mesma altura de antes); CHAO: quanto o piso aparece deitado
   const RAD = Math.PI/180, cl = v => Math.max(0, Math.min(1, v)), suave = v => { v = cl(v); return v*v*(3 - 2*v); };
-  const ASSETS = ON ? { tn_folha_fogueireiro:'assets/torres/folha_fogueireiro.png?v=1' } : { tn_folha_fogo:'../frentes/fogueireiro/originais/folha_fogo_antes.webp' };
+  const ASSETS = ON ? { tn_folha_fogueireiro:'assets/torres/folha_fogueireiro.png?v=2' } : { tn_folha_fogo:'../frentes/fogueireiro/originais/folha_fogo_antes.webp' };
   if (VELHO) document.write('<script src="../frentes/fogueireiro/velho/pecas.js"><\/script>');   // recortes da folha antiga
   const imagem = () => IM.tn_folha_fogueireiro;
 

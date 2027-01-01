@@ -32,10 +32,10 @@ function cartao(D) { const [W0, H0] = CARTAO, PE = 110, cv2 = document.createEle
   const tx = (s, x, y, z, cor, w, leve) => { const f = q => { c.font = leve ? `700 ${q}px ${FT}` : `400 ${q}px ${FD}`; }; f(z); z = Math.min(z, z*w/c.measureText(s).width); f(z);
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; if (!leve) { c.lineWidth = z*.14; c.strokeStyle = '#1b1030'; c.strokeText(s, x, y + z*.03); } c.fillStyle = cor; c.fillText(s, x, y); };
   ctx = c; try { c.imageSmoothingQuality = 'high'; c.fillStyle = '#17131f'; c.fillRect(0, 0, W0, H0); const M = IM.mapa || IM['mini_' + MAPA];
-    if (cena) { const k = (H0 - PE)/H, x0 = W0 - W*k; WT = new DOMMatrix([k, 0, 0, k, x0, 0]); if (M) c.drawImage(M, x0, 0, W*k, H*k);
+    if (cena) { const k = (H0 - PE)/H, x0 = W0 - W*k; WT = new DOMMatrix([k, 0, 0, k, x0, 0]); if (M) c.drawImage(M, x0, 0, W*k, H*k); if (M === IM.mapa) { c.setTransform(k, 0, 0, k, x0, 0); Vila.pinta(c); c.setTransform(1, 0, 0, 1, 0, 0); }
       for (const t of [...T].sort((a, b) => SPOTS[a.spot][1] - SPOTS[b.spot][1])) drawTower({ lvlT:0, hp:TORRE_HP, obra:0, gasto:0, cd:0, atk:null, arm:0, face:1, lift:0, glow:0, bob:0, stun:0, ...t }); c.setTransform(1, 0, 0, 1, 0, 0);
       const g = c.createLinearGradient(x0, 0, 570, 0); [[0, 1], [.5, .94], [.62, .8], [.8, .35], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgba(23,19,31,${a})`)); c.fillStyle = g; c.fillRect(x0 - 1, 0, 572 - x0, H0 - PE); }
-    else { if (M) { const k = Math.max(W0/M.width, H0/M.height), w = W0/k, h = H0/k; c.drawImage(M, (M.width - w)/2, (M.height - h)/2, w, h, 0, 0, W0, H0); } c.fillStyle = 'rgba(14,10,30,.52)'; c.fillRect(0, 0, W0, H0); }
+    else { if (M) { const k = Math.max(W0/M.width, H0/M.height), w = W0/k, h = H0/k; c.drawImage(M, (M.width - w)/2, (M.height - h)/2, w, h, 0, 0, W0, H0); if (M === IM.mapa) { const q = k*M.width/W; c.setTransform(q, 0, 0, q, (W0 - M.width*k)/2, (H0 - M.height*k)/2); Vila.pinta(c); c.setTransform(1, 0, 0, 1, 0, 0); } } c.fillStyle = 'rgba(14,10,30,.52)'; c.fillRect(0, 0, W0, H0); }
     c.fillStyle = '#17131f'; c.fillRect(0, H0 - PE, W0, PE);
     const w = cena ? 370 : 520, h = logo && logo.width ? w*logo.height/logo.width : 0; if (h) c.drawImage(logo, meio - w/2, 44, w, h); else tx('Cerco Encantado', meio, 100, 64, '#ffd23f', larg);
     const y = D.est ? 300 : 335; tx(D.grande, meio, y, 124, '#ffd23f', larg); tx(D.sub, meio, y + 92, 40, '#ffffff', larg, true);

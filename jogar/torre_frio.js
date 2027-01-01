@@ -5,7 +5,7 @@ const TorreFrio = (() => {
   const VELHO = /[?&]torre_frio=velho/.test(location.search) && /^(localhost|127\.|$)/.test(location.hostname), ON = !VELHO;
   const usa = t => ON && t.type === 'gelo';
   const { curva, proj, suave, VISTA, oito } = Fogueireiro._, D = TORRE_FRIO_DADOS.p, E = TORRE_FRIO_DADOS.e, KW = 53.7/330, RAD = Math.PI/180, cl = v => Math.max(0, Math.min(1, v));
-  const ASSETS = ON ? { tn_folha_frio:'assets/torres/folha_frio.png?v=1' } : { tn_folha_gelo:'../frentes/torre-frio/originais/folha_gelo_antes.webp' };
+  const ASSETS = ON ? { tn_folha_frio:'assets/torres/folha_frio.png?v=2' } : { tn_folha_gelo:'../frentes/torre-frio/originais/folha_gelo_antes.webp' };
   if (VELHO) document.write('<script src="../frentes/torre-frio/velho/pecas.js"><\/script>');
   const imagem = () => IM.tn_folha_frio;
 

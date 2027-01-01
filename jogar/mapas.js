@@ -6,14 +6,14 @@
 // Recorde, placar e marco são guardados por mapa (KM no index.html): o campo segue nas chaves antigas, os outros em 'chave:id'.
 // Ninguém escolhe o mapa: é o do dia (mapaDaVez, no fim). Trocar recarrega a página (o caminho e os caches do mapa são calculados uma vez na carga) e volta direto ao saguão.
 const MAPAS = {
-  campo: { id:'campo', nome:'Campo', mini:'assets/pantano/mini_campo.jpg?v=2', habX:612, MAPX_Y:-833.6, SAFE_Y:648,
+  campo: { id:'campo', nome:'Campo', mini:'assets/pantano/mini_campo.jpg?v=3', habX:612, MAPX_Y:-833.6, SAFE_Y:648,
     inimigos:'Os mapinguaris não param de vir!', estreias:{}, onda:null, geo:null, img:null,
     // pontas pintadas para tela mais larga que o mapa (272 unidades de cada lado, emenda no x 0 e no x 1268): só descem quando aparecem. Cada lado é uma peça à parte (a vila da direita pode ganhar estágios).
     // rua_esq: a estrada de inverno da ponta esquerda (frentes/bordas/exporta.py). O meio da estrada pintada nela é o MAPAS.campo.ladoRua, mais abaixo
-    lados:{ lado_esq:'assets/mapa/lado_esq.webp?v=1', rua_esq:'assets/mapa/estrada_inverno_esq.webp?v=1', lado_dir:'assets/mapa/lado_dir.webp?v=1' },
-    amb:{ dir:'assets/mapa/', CHAMINE:[1193, 247], BANDEIRA:[1210, 236, 24, 16],
+    lados:{ lado_esq:'assets/mapa/lado_esq.webp?v=1', rua_esq:'assets/mapa/estrada_inverno_esq.webp?v=1', lado_dir:'assets/mapa/lado_dir.webp?v=2', vila2_dir:'assets/mapa/vila2_dir.webp?v=1', vila3_dir:'assets/mapa/vila3_dir.webp?v=1' },   // vila*_dir: o mesmo pedaço da ponta direita nos estágios 2 e 3 (vila_campo.js)
+    amb:{ dir:'assets/mapa/', CHAMINE:[1175, 284], BANDEIRA:[-200, -200, 1, 1],
       FLORES:[[212,97],[505,82],[848,62],[968,82],[312,303],[674,402],[838,462],[945,628],[1195,472],[288,652],[247,637],[1083,648],[660,410]],
-      NINHOS:[[230,90],[160,90],[60,520],[100,560],[200,660],[1110,640],[1060,600],[800,300],[1080,300],[1180,560],[600,660]] } },
+      NINHOS:[[230,90],[160,90],[60,520],[100,560],[200,660],[1110,640],[1060,600],[800,300],[1040,306],[1180,560],[600,660]] } },
   pantano: { id:'pantano', nome:'Pântano', mini:'assets/pantano/mini_pantano.jpg?v=11', habSpot:2, MAPX_Y:-773.2, SAFE_Y:670, pantano:true, encostaDir:true,   /* celular largo: o mapa encosta na direita (o castelo vai até a borda da tela) */
     inimigos:'Os monstros do pântano não param de vir!', estreias:{ 1:'corposeco', 3:'sapo', 8:'cuia' },
     // fórmula própria: os monstros do pântano são a maioria (53% a 63%) desde a 2ª onda, em todos os modos. Os do campo são o apoio:

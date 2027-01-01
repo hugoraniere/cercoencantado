@@ -134,13 +134,13 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="estados.js?v=6"></script>
 <script src="chefoes.js?v=73"></script>
 <script src="fogo.js?v=6"></script>
-<script src="ambiente.js?v=11"></script>
+<script src="ambiente.js?v=12"></script>
 <script src="som.js?v=8"></script>
 <script src="progresso.js?v=28"></script>
 <script src="pantano.js?v=18"></script>
 <script src="caipora.js?v=18"></script>
 <script src="bichos.js?v=68"></script>
-<script src="mapas.js?v=34"></script>
+<script src="mapas.js?v=35"></script>
 <script src="loja.js?v=13"></script>
 <script src="modos.js?v=23"></script>
 <script src="desafio.js?v=4"></script>
@@ -149,25 +149,27 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="caixas.js?v=8"></script>
 <script src="guarda.js?v=5"></script>
 <script src="espera.js?v=1"></script>
-<script src="torres_dados.js?v=41"></script>
+<script src="torres_dados.js?v=42"></script>
 <script src="camera.js?v=4"></script>
-<script src="torres.js?v=42"></script>
-<script src="fogueireiro_dados.js?v=2"></script>
-<script src="fogueireiro.js?v=4"></script>
-<script src="torre_frio_dados.js?v=1"></script>
-<script src="torre_frio.js?v=1"></script>
-<script src="arqueira_dados.js?v=28"></script>
-<script src="arqueira.js?v=46"></script>
+<script src="torres.js?v=43"></script>
+<script src="fogueireiro_dados.js?v=3"></script>
+<script src="fogueireiro.js?v=5"></script>
+<script src="torre_frio_dados.js?v=2"></script>
+<script src="torre_frio.js?v=2"></script>
+<script src="arqueira_dados.js?v=29"></script>
+<script src="arqueira.js?v=47"></script>
 <script src="torres_obra.js?v=21"></script>
 <script src="torres_fx.js?v=22"></script>
 <script src="vida.js?v=2"></script>
 <script src="fim.js?v=5"></script>
-<script src="compartilhar.js?v=2"></script>
+<script src="compartilhar.js?v=3"></script>
 <script src="arco_pecas.js?v=1"></script>
 <script src="arco-torre.js?v=4"></script>
 <script src="logo.js?v=2"></script>
 <script src="sertao.js?v=19"></script>
 <script src="acampamento.js?v=13"></script>
+<script src="vila_campo_dados.js?v=1"></script>
+<script src="vila_campo.js?v=1"></script>
 <script>
 // o código fica no escopo global (sem função em volta) para que loja.js e outros arquivos enxerguem as mesmas constantes e funções
 const W = 1268, H = 712;                     // mundo = pixels do mapa do Gemini
@@ -440,7 +442,7 @@ function at(d) { d = Math.max(0, Math.min(TOTAL, d)); let i = 1; while (i < CUM.
 // ---- imagens ----
 const IM = {};
 const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => rej(src); i.src = src; });
-const ASSETS = { torre:'assets/torres/mtorre2.png?v=5',   /* o mesmo endereço que torres.js dá ao nível 3 do atirador: com outro ?v= o arquivo descia duas vezes */ titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png?v=2', portao2:'assets/mapa/portao2.png?v=2', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=12', mapa_ext:'assets/mapa_ext.jpg?v=5', abertura:'assets/fundo_vila.jpg', 
+const ASSETS = { torre:'assets/torres/mtorre2.png?v=5',   /* o mesmo endereço que torres.js dá ao nível 3 do atirador: com outro ?v= o arquivo descia duas vezes */ titulo:'assets/titulo.jpg', fundo_patio:'assets/fundo_vila.jpg', portao1:'assets/mapa/portao1.png?v=2', portao2:'assets/mapa/portao2.png?v=2', obst0:'assets/mapa/obst0.png', obst1:'assets/mapa/obst1.png', obst2:'assets/mapa/obst2.png', mapa:'assets/mapa.jpg?v=13', mapa_ext:'assets/mapa_ext.jpg?v=5', abertura:'assets/fundo_vila.jpg', 
   bal_base:'assets/castelo/bal_base.png', bal_corpo:'assets/castelo/bal_corpo.png', lanca:'assets/castelo/lanca.png', oleo_caldeirao:'assets/castelo/oleo_caldeirao.png', oleo_cavalete:'assets/castelo/oleo_cavalete.png', oleo_fogo:'assets/castelo/oleo_fogo.png', ic_balista:'assets/castelo/ic_balista.png', ic_oleo:'assets/castelo/ic_oleo.png',
   ic_terremoto:'assets/hud/ic_terremoto.png', ic_vendaval:'assets/hud/ic_vendaval.png', ic_desconto:'assets/hud/ic_desconto.png', ic_reparo:'assets/hud/ic_reparo.png', ic_bencao:'assets/hud/ic_bencao.png', ic_mago:'assets/hud/ic_mago.png', ic_fogo:'assets/hud/ic_fogo.png', ic_gelo:'assets/hud/ic_gelo.png', ic_mira:'assets/hud/ic_arq_certeira.png', ic_obra:'assets/hud/ic_obra.png', ic_raio:'assets/hud/ic_raio.png?v=2', pedra_raio:'assets/fx/corisco/pedra_raio.png', ic_meteoro:'assets/hud/ic_meteoro.png', ic_tempo:'assets/hud/ic_tempo.png', ic_escudo:'assets/hud/ic_escudo.png', pac0:'assets/loja/pac0.png', pac1:'assets/loja/pac_punhado.png', pac_inicio:'assets/loja/pac_inicio.png', pac2:'assets/loja/pac2.png', pac3:'assets/loja/pac3.png', pac4:'assets/loja/pac4.png', pac5:'assets/loja/pac5.png', diamante:'assets/loja/diamante.png', presente:'assets/ui/ui_presente.png', obra_base:'assets/obra/armacao.png', ic_alqui:'assets/hud/ic_alqui.png', ic_druida:'assets/hud/ic_druida.png', ic_bando:'assets/hud/ic_arq_muitas.png', ic_lanca:'assets/hud/ic_arq_grande.png', ic_chefe:'assets/hud/ic_chefe.png',
   
@@ -463,7 +465,7 @@ ASSETS.estrada_inv = PANT ? 'assets/pantano/estrada_inverno.png?v=1' : 'assets/m
 if (MP.img) Object.assign(ASSETS, MP.img);   // fundo do mapa da vez
 // pontas pintadas do mapa (mapas.js: lados): continuam o desenho para fora dos dois lados. Só a tela mais larga que o mapa baixa, e só a ponta que aparece nela
 const LADOS = MP.lados || {}, LADO_PED = {}; Object.assign(ASSETS, LADOS);
-function pedeLados() { for (const [k, aparece] of [['lado_esq', VR[0] < -.5], ['rua_esq', VR[0] < -.5], ['lado_dir', VR[2] > W + .5]]) if (aparece && LADOS[k] && !IM[k] && !LADO_PED[k]) { LADO_PED[k] = true; load(k, LADOS[k]).catch(() => { setTimeout(() => { LADO_PED[k] = false; }, 5000); }); } }
+function pedeLados() { for (const [k, aparece] of [['lado_esq', VR[0] < -.5], ['rua_esq', VR[0] < -.5], ['lado_dir', VR[2] > W + .5], [Vila.dir(), VR[2] > W + .5]]) if (aparece && LADOS[k] && !IM[k] && !LADO_PED[k]) { LADO_PED[k] = true; load(k, LADOS[k]).catch(() => { setTimeout(() => { LADO_PED[k] = false; }, 5000); }); } }
 if (MP.sertao) Sertao.liga();   // a vila: portão, muro e moradores no lugar do castelo
 for (const [n, q] of [['bola', 4], ['expl', 5], ['chama', 4], ['jato', 4]]) for (let i = 0; i < q; i++) ASSETS[n + i] = `assets/fx/${n}${i}.png`;
 for (const n of ['fuligem0', 'fuligem1', 'buraco', 'tabuas', 'racha0', 'racha1']) ASSETS['dano_' + n] = `assets/fx/dano_${n}.png`;
@@ -675,11 +677,11 @@ const lutaOk = () => window.__LUTA !== false, folhaDoTipo = k => folhasDe([k]).e
 const FX_DA_TORRE = { alqui:['proj_alqui', 'imp_alqui', 'rastro_frasco'], druida:['proj_druida', 'imp_druida'] };
 const folhasDe = tipos => [...TorreArte.folhas(tipos), ...ArqueiraNova.ON && tipos.includes('mira') ? ['aq_folha'] : [], ...tipos.flatMap(t => FX_DA_TORRE[t] || [])];
 const folhasOk = () => folhasDe(lutaOk() ? Desafio.torres() ?? tiposOk() : []).every(k => IM[k]);
-const mapaOk = () => !MP.pantano || Acampamento.temMapa();   // o fundo do nível atual do acampamento
+const mapaOk = () => MP.pantano ? Acampamento.temMapa() : Vila.tem();   // a arte do nível atual do acampamento ou da vila
 const telaPronta = s => window.__RESTO || s === 'title' || SEM_PARTIDA.has(s) && !!window.__SAGUAO || !SEM_PARTIDA.has(s) && !!window.__PARTIDA && (s === 'game' ? folhasOk() && mapaOk() : lutaOk() && gruposDa(s).every(g => GRUPO_VEIO.has(g)));
 const DESISTE_TELA = 12000;   // ms: sem internet, a loja ou o catálogo aberto pela pausa não pode prender a partida
 function go(s) { if (!telaPronta(s)) { trazTela(s); Carga.quando(() => go(s), () => telaPronta(s), window.__PARTIDA && s !== 'game' ? DESISTE_TELA : 0); return; }
-  if (s === 'game' && MP.pantano) Acampamento.aplica();   /* o fundo do nível do portão pode ter chegado depois do reset */
+  if (s === 'game') (MP.pantano ? Acampamento : Vila).aplica();   /* o fundo do nível do portão pode ter chegado depois do reset */
   UI.screen = s; UI.t = 0; UI.pego = UI.xpVoo = null; if (S.duelo) lojaSync(); }   // desafio pausado: nas outras telas vale o que é da pessoa; na volta, os poderes do desafio
 // configurações do jogador (ficam salvas no aparelho): som fica no SFX; o cenário animado pode ser desligado para deixar o jogo mais leve
 const AJUSTE = { cenario: SAVE.get('cenario', true), volta: 'menu' };
@@ -1532,7 +1534,7 @@ function neveFora(a) { if (VR[1] > -2 && VR[3] < H + 2 && VR[0] > -2 && VR[2] < 
   const fora = neveExt(VR[1] < 0, VR[3] > H); ctx.save(); ctx.beginPath(); ctx.rect(VR[0], VR[1], VR[2] - VR[0], VR[3] - VR[1]); ctx.clip(); ctx.globalAlpha = a; ctx.drawImage(fora, MAPX.x, MAPX.y, MAPX.w, MAPX.h); ctx.restore(); }
 function chaoNeve() { if (CHAO_F || SEM_NEVE) return CHAO_F; if (!IM.mapa || !IM.mapa.complete) return null; try { return CHAO_F = fazChaoNeve(); } catch (e) { SEM_NEVE = true; return null; } }
 function fazChaoNeve() {   // neve por igual, em resolução cheia (a de meia resolução borrava o traço à noite): branco só no que é claro na arte
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(IM.mapa, 0, 0, W, H); const d = g.getImageData(0, 0, W, H), a = d.data;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(IM.mapa, 0, 0, W, H); Vila.pinta(g); const d = g.getImageData(0, 0, W, H), a = d.data;
   for (let i = 0; i < a.length; i += 4) { const L = .3*a[i] + .59*a[i + 1] + .11*a[i + 2], t = Math.max(0, Math.min(1, (L - 85)/60)); a[i] = 236; a[i + 1] = 243; a[i + 2] = 252; a[i + 3] = 255*t*t*(3 - 2*t); }
   g.putImageData(d, 0, 0); return c; }
 const furos = (g, k, a) => { const L = [CASTELO, ...SPOTS.map(([x, y]) => [x, y + 14, 50, 104])];
@@ -3554,14 +3556,14 @@ function rampa(g, x0, x1) { const v = g.createLinearGradient(x0, 0, x1, 0); for 
 // cada ponta é uma peça à parte, com LADO_W unidades de largura (ladoEsqW no Pântano). A neve dela sai pela mesma regra de luz do chão
 const LADO_NEVE = {}, LADO_W = 272, ladoW = dir => dir < 0 && MP.ladoEsqW || LADO_W;
 function ladoArte(im, dir = -1) { const k = dir < 0 ? 'lado_esq' : 'lado_dir', A = IM[k]; if (!A || !A.complete || !A.naturalWidth) return null; if (im === IM.mapa) return A; if (im !== CHAO_F) return null;
-  if (!LADO_NEVE[k]) { const c = document.createElement('canvas'); c.width = A.naturalWidth; c.height = A.naturalHeight; const g = c.getContext('2d'); g.drawImage(A, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+  if (!LADO_NEVE[k]) { const c = document.createElement('canvas'); c.width = A.naturalWidth; c.height = A.naturalHeight; const g = c.getContext('2d'); g.drawImage(A, 0, 0); if (dir > 0) Vila.pintaLado(g, c.width/LADO_W); const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
     for (let i = 0; i < a.length; i += 4) { const L = .3*a[i] + .59*a[i + 1] + .11*a[i + 2], t = Math.max(0, Math.min(1, (L - 85)/60)); a[i] = 236; a[i + 1] = 243; a[i + 2] = 252; a[i + 3] = 255*t*t*(3 - 2*t); } g.putImageData(d, 0, 0); LADO_NEVE[k] = c; }
   return LADO_NEVE[k]; }
 // a ponta pintada, nítida e sem nada por cima do mapa. base: a arte em si, pintada antes do mapa, com a última coluna esticada 2 unidades por baixo dele (sem isso a emenda mostra um fio do fundo escuro);
 // a neve vem depois do mapa e é cortada na emenda. Além da arte (zoom para longe, tela muito larga), a ponta de fora some no escuro
 function ladoPintado(A, dir, fora, base) { const AW = ladoW(dir), n = Math.min(fora, AW), k = A.width/AW; ctx.save(); if (!base) { ctx.beginPath(); ctx.rect(...(dir < 0 ? rPx(-n, 0, 0, H) : rPx(W, 0, W + n, H))); ctx.clip(); }
   if (dir < 0) { ctx.drawImage(A, (AW - n)*k, 0, n*k, A.height, -n, 0, n, H); if (base) ctx.drawImage(A, A.width - 1, 0, 1, A.height, -.5, 0, 2.5, H); }
-  else { ctx.drawImage(A, 0, 0, n*k, A.height, W, 0, n, H); if (base) ctx.drawImage(A, 0, 0, 1, A.height, W - 2, 0, 2.5, H); }
+  else { ctx.drawImage(A, 0, 0, n*k, A.height, W, 0, n, H); if (base) { ctx.drawImage(A, 0, 0, 1, A.height, W - 2, 0, 2.5, H); ctx.save(); ctx.translate(W, 0); Vila.pintaLado(ctx); ctx.restore(); } }
   if (base && fora > AW*.45) { const x0 = dir < 0 ? -AW*.45 : W + AW*.45, x1 = dir < 0 ? -AW : W + AW, g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(14,18,12,0)'); g.addColorStop(.85, 'rgba(14,18,12,.28)'); g.addColorStop(1, fora > AW ? '#1c2418' : 'rgba(14,18,12,.28)'); ctx.fillStyle = g; ctx.fillRect(Math.min(x0, x1), 0, AW*.55, H); }   // só a ponta de fora escurece um pouco
   ctx.restore(); }
 // lado sem arte pintada (ainda não chegou, ou o mapa não tem): a beirada do mapa espelhada e bem desfocada, com um esfumado por cima do mapa
@@ -3626,14 +3628,15 @@ function fundoMapa() {
     espelhoLados(IM.mapa, true, 1);   // pontas pintadas: por baixo da beirada do mapa
     ctx.drawImage(IM.mapa_ext ? mioloSuave(VR[1] < 0, VR[3] > H) : IM.mapa, 0, 0, W, H);
     espelhoLados(IM.mapa, true, 2);   // celular bem largo (iPhone): os lados continuam a cor da arte, desfocada, em vez de faixa escura   // miolo nítido; sobre a sobra, a borda some aos poucos (sem emenda reta)
-  } else ctx.drawImage(IM.mapa, 0, 0, W, H); }
+  } else ctx.drawImage(IM.mapa, 0, 0, W, H);
+  Vila.pinta(ctx); }
 // o fundo não muda durante a partida, e redimensionar a arte do mapa a cada quadro era o que mais pesava na pintura: fica guardado pronto, do tamanho da tela.
 // Serve só para o mesmo enquadramento e as mesmas imagens. Com a tela tremendo ou o zoom andando, desenha direto; enquadramento novo só é guardado depois de 4 quadros parado
 let TELA_FUNDO = null, TELA_FUNDO_NOVA = null, SEM_FUNDO = false;   // { c, v:[números do enquadramento], i:[imagens] }
 function soltaFundo() { if (TELA_FUNDO) TELA_FUNDO.c.width = 0; TELA_FUNDO = TELA_FUNDO_NOVA = null; }
-const mesmoFundo = F => { const v = F.v, i = F.i; return v[0] === cv.width && v[1] === cv.height && v[2] === WT.a && v[3] === WT.e && v[4] === WT.f && v[5] === VR[0] && v[6] === VR[1] && v[7] === VR[2] && v[8] === VR[3] && i[0] === IM.mapa && i[1] === IM.mapa_ext && i[2] === ladoArte(IM.mapa) && i[3] === ladoArte(IM.mapa, 1); };
-function fundoPronto() { if (SEM_FUNDO || ctx.canvas !== cv) return fundoMapa();
-  if (!TELA_FUNDO || !mesmoFundo(TELA_FUNDO)) { if (!TELA_FUNDO_NOVA || !mesmoFundo(TELA_FUNDO_NOVA)) TELA_FUNDO_NOVA = { n:0, v:[cv.width, cv.height, WT.a, WT.e, WT.f, ...VR], i:[IM.mapa, IM.mapa_ext, ladoArte(IM.mapa), ladoArte(IM.mapa, 1)] };
+const mesmoFundo = F => { const v = F.v, i = F.i; return v[0] === cv.width && v[1] === cv.height && v[2] === WT.a && v[3] === WT.e && v[4] === WT.f && v[5] === VR[0] && v[6] === VR[1] && v[7] === VR[2] && v[8] === VR[3] && i[0] === IM.mapa && i[1] === IM.mapa_ext && i[2] === ladoArte(IM.mapa) && i[3] === ladoArte(IM.mapa, 1) && i[4] === Vila.posto && i[5] === Vila.lado(); };
+function fundoPronto() { Vila.confere(); if (SEM_FUNDO || ctx.canvas !== cv) return fundoMapa();
+  if (!TELA_FUNDO || !mesmoFundo(TELA_FUNDO)) { if (!TELA_FUNDO_NOVA || !mesmoFundo(TELA_FUNDO_NOVA)) TELA_FUNDO_NOVA = { n:0, v:[cv.width, cv.height, WT.a, WT.e, WT.f, ...VR], i:[IM.mapa, IM.mapa_ext, ladoArte(IM.mapa), ladoArte(IM.mapa, 1), Vila.posto, Vila.lado()] };
     if (++TELA_FUNDO_NOVA.n < 4) return fundoMapa();
     const c = TELA_FUNDO ? TELA_FUNDO.c : document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d', { alpha:false }); if (!g) { soltaFundo(); SEM_FUNDO = true; return fundoMapa(); }   // aparelho sem memória para mais uma tela: segue como antes
     const tela = ctx; g.imageSmoothingEnabled = tela.imageSmoothingEnabled; g.imageSmoothingQuality = tela.imageSmoothingQuality; g.fillStyle = '#1c2418'; g.fillRect(0, 0, c.width, c.height); g.setTransform(WT); ctx = g; try { fundoMapa(); } finally { ctx = tela; }
@@ -3646,7 +3649,7 @@ function drawMundo(sh, camVR) {
     WT = WT.translate(cx + dx, cy + dy).scale(1 + 2*Math.max(Math.abs(dx)/(x1 - x0), Math.abs(dy)/(y1 - y0))).translate(-cx, -cy); }
   ctx.setTransform(WT);
   fundoPronto();
-  Ambiente.draw(ctx, WT, VR);   // vida no mapa: logo depois do mapa, embaixo de portão, torres e monstros (nunca cobre nada)
+  Ambiente.draw(ctx, WT, VR); if (Ambiente.on) Vila.bandeiras(ctx, S.time);   // vida no mapa: logo depois do mapa, embaixo de portão, torres e monstros (nunca cobre nada)
   drawCeu(); drawPocas(); drawGate(); drawArqueiros(); drawFumaca();   // portão por cima da poça: a barra de vida do portão não some
   // plataformas vazias: anel suave para mostrar que dá para construir
   for (let i = 0; i < SPOTS.length; i++) if (!S.towers[i] && !S.fechada.has(i) && !(ARMA_SPOT[i] && !armaOk(i)) && S.mode !== 'won' && S.mode !== 'lost') { const [x, y] = SPOTS[i], p = .5 + .5*Math.sin(S.time*3 + i);
@@ -3826,12 +3829,12 @@ function fpsMeter(ts) { FPSD.n++; if (ts - FPSD.t0 > 1000) { FPSD.fps = FPSD.n*1
 const TARDE = new Set([...Object.values(TT).flatMap(T => [...T.img.slice(1), ...T.topo || []]).filter(k => !Object.values(TT).some(U => U.img[0] === k)),
   ...Object.keys(ASSETS).filter(k => k.startsWith('p_') && ASSETS[k.slice(2)])]);   /* 'torre' (mago nível 3) também é ícone da loja: fica no essencial */
 const SEM_PRESSA = window.parent !== window, PEDIDO = {}, umaVez = (n, f) => PEDIDO[n] || (PEDIDO[n] = Carga.pede(f)), trazArte = k => IM[k] && !TARDE.has(k) ? Promise.resolve() : umaVez(k, () => load(k, ASSETS[k]));
-if (MP.pantano) Acampamento.liga();   // o acampamento troca portão, defensores e mapa (acampamento.js)
+if (MP.pantano) Acampamento.liga(); else Vila.liga();   // trocam portão e mapa conforme o nível do "Portão forte" (acampamento.js, vila_campo.js)
 const SAGUAO = new Set(['titulo', 'abertura', 'fundo_patio', 'essencia', 'diamante', ...Object.keys(ASSETS).filter(k => /^(ui|mini)_/.test(k)), ...SAVE.get('tour', {}).saguao ? [] : ['guia']]);
 // torres dos tipos dados: a folha dos moradores e o corpo de cada nível
 const CAMINHOS = { mira:['mira', 'lanca', 'bando'] }, corpos = tipos => [...new Set(tipos.flatMap(t => CAMINHOS[t] || [t]).flatMap(t => [...TT[t]?.img || [], ...TT[t]?.topo || []]))].filter(k => TARDE.has(k) && ASSETS[k]);
-const FOLHAS_T = new Set(folhasDe(TIPOS)), FUNDOS_MAPA = new Set(Object.keys(ASSETS).filter(k => /^(ac_mapa|ac_ext|s_mapa)\d/.test(k)));   // FUNDOS_MAPA: um por estágio do mapa (acampamento.js, sertao.js)
-const fundoAgora = () => MP.sertao ? 's_mapa1' : MP.pantano ? Acampamento.mapa() : 'mapa', adiavel = k => FOLHAS_T.has(k) ? !folhasDe(tiposOk()).includes(k) : FUNDOS_MAPA.has(k) || k === 'mapa' ? k !== fundoAgora() : /^(pac|runa_)/.test(k) || semPoder(k), RUNAS = Object.keys(ASSETS).filter(k => k.startsWith('runa_'));   // RUNAS: ícones dos caminhos do nível 4, que ninguém vê ao entrar
+const FOLHAS_T = new Set(folhasDe(TIPOS)), FUNDOS_MAPA = new Set(Object.keys(ASSETS).filter(k => /^(ac_mapa|ac_ext|s_mapa|vila|portas)\d/.test(k)));   // FUNDOS_MAPA: um por estágio do mapa (acampamento.js, sertao.js)
+const fundoAgora = () => MP.sertao ? 's_mapa1' : MP.pantano ? Acampamento.mapa() : 'mapa', adiavel = k => FOLHAS_T.has(k) ? !folhasDe(tiposOk()).includes(k) : FUNDOS_MAPA.has(k) || k === 'mapa' ? k !== fundoAgora() && !Vila.chaves().includes(k) : /^(pac|runa_)/.test(k) || semPoder(k), RUNAS = Object.keys(ASSETS).filter(k => k.startsWith('runa_'));   // RUNAS: ícones dos caminhos do nível 4, que ninguém vê ao entrar
 // efeitos dos poderes (o raio do Corisco e as peças pintadas): só seguram a 1ª onda de quem leva o poder. Para os outros descem logo depois dela (logoDepois); poder que chega no meio do caminho (desafio que libera todos) é pedido na onda (adianta). Todo desenho deles aceita a peça que ainda não veio
 const FX_PODER = /^(cor_|h_(?!lasca|brilho|faisca|cupula))/, semPoder = k => FX_PODER.test(k) && (k.startsWith('cor_') ? !HAB_LIBERADAS.includes('raio') : !HAB_LIBERADAS.length), fxPoder = () => Object.keys(ASSETS).filter(k => FX_PODER.test(k) && !IM[k]);
 const daCarga = () => Object.keys(ASSETS).filter(k => !IM[k] && !SAGUAO.has(k) && !TARDE.has(k) && k !== 'mapa_ext' && !LADOS[k]);   /* mapa_ext (sobra de cenário) só carrega em tela que mostra sobra: o celular deitado não baixa */
@@ -3855,11 +3858,11 @@ const GRUPOS = { torres:() => Promise.all([trazTorres(TIPOS), ...RUNAS.map(trazA
 const CHEFES = ['mula', 'boitata', 'curupira'], retratos = L => { L = L.filter(k => CHEFES.includes(k) || Bichos.vemEm(MAPA).includes(k)); for (const k of L) trazBicho(k, 1); return Promise.all([umaVez('minis', carregarMinis), Carga.pede(async () => { while (!L.every(k => temArte(k, 1))) await new Promise(ok => setTimeout(ok, 100)); })]); };
 const DA_TELA = { loja:['torres', 'loja'], bestiario:['catalogo', 'torres'], presente:['caixas'], modos:['modos'], fds:['modos', 'chefe'], fases:['bando'], montar:[], missoes:['missoes'], trilha:[], howto:['torres'] }, GRUPO_VEIO = new Set(), GRUPO_PED = {}, gruposDa = s => DA_TELA[s] || Object.keys(GRUPOS);
 function trazGrupo(g) { return GRUPO_PED[g] || (GRUPO_PED[g] = GRUPOS[g]().then(() => { GRUPO_VEIO.add(g); })); }
-function trazTela(s) { if (LEVE || SEM_PARTIDA.has(s)) return;   /* o saguão já vem sozinho logo atrás da abertura */ if (!window.__PARTIDA) { codigoDaPartida.then(() => trazTela(s)); return; } if (s !== 'game' && !lutaOk()) { lutaVem.then(() => trazTela(s)); return; } if (s === 'game') { folhasDe(Desafio.torres() ?? tiposOk()).forEach(k => IM[k] || trazArte(k)); if (!mapaOk()) trazArte(Acampamento.mapa()); } else gruposDa(s).forEach(trazGrupo); }
+function trazTela(s) { if (LEVE || SEM_PARTIDA.has(s)) return;   /* o saguão já vem sozinho logo atrás da abertura */ if (!window.__PARTIDA) { codigoDaPartida.then(() => trazTela(s)); return; } if (s !== 'game' && !lutaOk()) { lutaVem.then(() => trazTela(s)); return; } if (s === 'game') { folhasDe(Desafio.torres() ?? tiposOk()).forEach(k => IM[k] || trazArte(k)); if (!mapaOk()) (MP.pantano ? [Acampamento.mapa()] : Vila.chaves()).forEach(trazArte); } else gruposDa(s).forEach(trazGrupo); }
 // ---- a vila da partida online ---- são duas por aparelho, e cada uma carregava o jogo inteiro. Com __LEVE (montar.mjs) ela traz só o mapa, as torres da montagem até o nível 3, a obra e os tiros; o que cada partida escolhe vem por __leve.traz([...]): monstros e, no Pântano (Corrida, em que a pessoa escolhe as torres), também as torres.
 // O que ficou de fora não quebra nada: quem pedir uma peça dessas recebe a imagem ainda vazia (o navegador não desenha) e ela desce na hora. __leve.tarde lista quem precisou disso: nos testes tem de ficar vazia
-const LEVE = !!window.__LEVE, daVila = () => { const chao = fundoAgora(), T = MP.pantano ? [] : tiposOk(), daTorre3 = t => [...folhasDe([t]), ...TT[t].img.slice(0, 3), ICONE[t], ...{ alqui:['proj_alqui', 'imp_alqui', 'rastro_frasco'], druida:['proj_druida', 'imp_druida'] }[t] || []], B = [chao, ...folhasDe([]), ...T.flatMap(daTorre3), 'ic_obra', 'obra_base', 'moeda', 'ui_estrela', 'portao1', 'portao2', 'impacto', 'bala_chumbo', 'rastro_chumbo', 'rastro_fogo', 'h_faisca', ...Object.keys(ASSETS).filter(k => /^((chama|tufo)\d|lado_\w+|ac_(porta1|escudo1)_\w|ac_(guarda|india)\d|ac_indio)$/.test(k)), ...MP.pantano ? ['tn_folha_fogo'] : [], 's_estrela', 's_vento'].filter(k => ASSETS[k]), tarde = [];
-  for (const k in ASSETS) { if (IM[k] || B.includes(k) || k === 'mapa' || /^(mapa|ac)_ext/.test(k)) continue; const poe = v => Object.defineProperty(IM, k, { value:v, writable:true, configurable:true, enumerable:true });   /* 'mapa' fora do chão: quem põe é Sertao.arte. As sobras (_ext): o desenho do mapa muda quando elas existem e já pede sozinho */
+const LEVE = !!window.__LEVE, daVila = () => { const chao = fundoAgora(), T = MP.pantano ? [] : tiposOk(), daTorre3 = t => [...folhasDe([t]), ...TT[t].img.slice(0, 3), ICONE[t], ...{ alqui:['proj_alqui', 'imp_alqui', 'rastro_frasco'], druida:['proj_druida', 'imp_druida'] }[t] || []], B = [chao, ...folhasDe([]), ...T.flatMap(daTorre3), 'ic_obra', 'obra_base', 'moeda', 'ui_estrela', 'portao1', 'portao2', ...MP.pantano ? [] : Vila.chaves(), 'impacto', 'bala_chumbo', 'rastro_chumbo', 'rastro_fogo', 'h_faisca', ...Object.keys(ASSETS).filter(k => /^((chama|tufo)\d|lado_\w+|ac_(porta1|escudo1)_\w|ac_(guarda|india)\d|ac_indio)$/.test(k)), ...MP.pantano ? ['tn_folha_fogo'] : [], 's_estrela', 's_vento'].filter(k => ASSETS[k]), tarde = [];
+  for (const k in ASSETS) { if (IM[k] || B.includes(k) || k === 'mapa' || /^((mapa|ac)_ext|vila\d|portas\d)/.test(k)) continue; const poe = v => Object.defineProperty(IM, k, { value:v, writable:true, configurable:true, enumerable:true });   /* 'mapa' fora do chão: quem põe é Sertao.arte. As sobras (_ext): o desenho do mapa muda quando elas existem e já pede sozinho */
     Object.defineProperty(IM, k, { configurable:true, set:poe, get() { tarde.push(k); const i = new Image(); poe(i); i.onerror = () => poe(new Image()); i.src = ASSETS[k]; return i; } }); }
   const um = k => umaVez('leve_' + k, async () => { await Carga.codigoPronto; if (TT[k]) return Promise.all(daTorre3(k).filter(n => ASSETS[n]).map(n => umaVez(n, () => load(n, ASSETS[n])))); if (k === 'mapinguari') return Mapinguari.load('assets/mapinguari/'); if (k !== 'saci') return Bichos.sozinho('assets/bichos/', k); await Inimigos.load('assets/inimigos/', true); await Inimigos.loadResto('assets/inimigos/', ['saci']); });
   window.__leve = { tarde, traz:L => Promise.all([...new Set(L)].map(um)) };
@@ -3888,7 +3891,7 @@ const codigoDaPartida = (LEVE ? daVila() : Carga.grupo(SO_TITULO ? doTitulo : [.
   .then(() => { if (!LEVE && !SEM_PRESSA && !SO_TITULO) { if (Bichos.TESTE) { Carga.some(); Carga.quando(abre); } else abre(); } return Carga.codigoPronto; })   /* no teste dos bichos entra direto numa fase: a tela de carregando fica até lá */
   .then(() => LEVE ? 0 : Carga.grupo(daPartida()))
   .then(() => { if (LEVE) return; reservas(); return SEM_PRESSA ? Carga.grupo([logoDepois, trazArco, trazTudo]) : 0; })
-  .then(() => { if (MP.sertao) Sertao.arte(); if (MP.pantano) Acampamento.aplica();
+  .then(() => { if (MP.sertao) Sertao.arte(); if (MP.pantano) Acampamento.aplica(); else if (!LEVE) Vila.aplica();
     Ambiente.init({ W, H, PATH, SPOTS, amb: MP.amb, mapa: IM.mapa, obst: Object.keys(FECHADA).map(i => SPOTS[i]), portao: GATE_BOX }); Ambiente.on = AJUSTE.cenario; corChao(); while (Poeira.prepara());   /* folhas de poeira prontas antes da partida */
     if (LEVE) { window.__TUDO = window.__LUTA = true; window.__parado = true;   /* quem manda desenhar é a página de fora; antes da partida não há o que mostrar */ Carga.libera(); return abre(); }
     const tudo = () => { window.__TUDO = true; }; const segue = () => { if (SEM_PRESSA) tudo(); else logoDepois().then(tudo).then(() => { if (!window.Capacitor) guardaTudo().then(marcaPronto); }); };
