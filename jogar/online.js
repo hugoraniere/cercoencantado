@@ -42,7 +42,7 @@ function mostraPremio(e, d) { const q = quadro, img = n => `<img src="${new URL(
 
 // ---- a camada ----
 let camada = null, quadro = null, espera = 0;
-function abre(url) { if (camada) return; try { localStorage.setItem('spellguard-onlineJa', '1'); } catch (e) {} /* sem o SAVE: quem chega pelo convite passa aqui antes de ele existir */ camada = document.createElement('div'); camada.id = 'online'; quadro = document.createElement('iframe'); quadro.title = 'Partida online'; quadro.allow = 'web-share; clipboard-write; fullscreen'; quadro.src = url + (url.startsWith(AMIGO) && LOCAL && Q.get('servidor') ? '&servidor=' + encodeURIComponent(Q.get('servidor')) : '');   // servidor: só nos testes, no próprio computador
+function abre(url) { if (camada) return; camada = document.createElement('div'); camada.id = 'online'; quadro = document.createElement('iframe'); quadro.title = 'Partida online'; quadro.allow = 'web-share; clipboard-write; fullscreen'; quadro.src = url + (url.startsWith(AMIGO) && LOCAL && Q.get('servidor') ? '&servidor=' + encodeURIComponent(Q.get('servidor')) : '');   // servidor: só nos testes, no próprio computador
  
   const e = document.createElement('div'); e.className = 'espera'; e.innerHTML = '<img src="assets/logo_curto.webp" alt="Cerco Encantado"><span>Abrindo a partida…</span><button type="button" hidden>Voltar</button>'; e.lastChild.onclick = fecha; espera = setTimeout(() => { e.lastChild.hidden = false; }, DEMORA);
   camada.append(quadro, e); document.body.append(camada); if (!direto) { SFX.musica(null); cv.width = cv.height = 1; solta(); } quadro.onload = () => { try { quadro.contentWindow.focus(); } catch (x) {} }; }
@@ -78,9 +78,8 @@ function botao(r, b) { const im = IM.modo_torneio, m = r.x + r.w/2, pts = torta(
   if (!CALMO.matches && f > .5 && f < .85) { const x = r.x - 60 + (r.w + 120)*(f - .5)/.35, l = ctx.createLinearGradient(x - 40, 0, x + 40, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(.5, 'rgba(255,255,255,.22)'); l.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = l; ctx.fillRect(x - 40, r.y, 80, r.h); }   /* um reflexo atravessa a cada volta */
   ctx.restore(); nomeM('Online', r.x + 20, r.y + 41, 130, 38, b, 'left'); subM('Para dois', r.x + 18, r.y + 78, 142, 23, b, 'left');
   const sw = 74, sx = r.x + r.w - sw + 6, sy = r.y - 15; ctx.save(); ctx.beginPath(); ctx.roundRect(sx, sy, sw, 32, 8); ctx.fillStyle = '#2f9e44'; ctx.fill(); ctx.restore(); subM('Novo', sx + sw/2, sy + 17, sw - 14, 24, b, 'center', '#fff');
-  reg('btn', r, { box:b, hit:true, label:'botão Online' }); addHit(m, r.y + r.h/2, r.w, r.h, () => estreia() ? abre(acoes('online_dupla').robo) : abrirModos('online')); }
-// a primeira vez no Online abre direto a Dupla com o Robô, o modo que todo mundo entende (Hugo, 31/12). Depois disso, o menu. Quem já jogou online antes desta regra (tem a conta do dia) não é estreante
-const estreia = () => MODOS.online_dupla && navigator.onLine !== false && !SAVE.get('onlineJa', 0) && !SAVE.get('onlineDia', null);
+  reg('btn', r, { box:b, hit:true, label:'botão Online' }); addHit(m, r.y + r.h/2, r.w, r.h, () => abrirModos('online')); }
+// o Online abre sempre na tela de modos, também na primeira vez: quem chega para jogar com um amigo precisa achar o Criar sala (Hugo, 01/01; antes a estreia ia direto para a Dupla com o Robô)
 
 // ---- as opções de um modo: só aparece o que ele já tem ----
 function acoes(k) { const m = MODOS[k], q = k.slice(7), sala = a => `${AMIGO}?acao=${a}${k === PORTA ? '' : '&modo=' + q}`;
