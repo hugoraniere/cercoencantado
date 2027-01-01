@@ -13,7 +13,9 @@ const grava = async (n, x) => (await caches.open(META)).put(meta(n), new Respons
 const novas = new Map();   // publicações vistas há pouco: a faxina de outra aba não pode levar a que está chegando
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); tenta(completaLetras); });   // as letras ficam fora do waitUntil: com a rede lenta, segurar aqui atrasaria a página
+// até 31/12 as letras vinham do Google e o sw.js de então não as conhecia: ao adiantar a publicação nova, ele a dá como inteira sem baixar as letras dela. O novo, ao assumir, busca o que falta
+async function completaLetras() { for (const n of ['inteira', 'atual']) { const v = await le(n), t = v && await le('lista-' + v); if (!t) continue; const M = JSON.parse(t); for (const p in M.f) if (p.endsWith('.woff2')) await pega(M, p); } }
 
 // ---- modo antigo: rede primeiro, cópia só sem conexão. Vale para o que não está na lista e para quando não há lista ----
 // confere: a aba abriu sem lista (publicação chegando ou saída de emergência); aí nem o cache do navegador vale sem perguntar ao site
@@ -75,6 +77,7 @@ self.addEventListener('fetch', e => { const r = e.request; if (r.method !== 'GET
   const p = caminho(r.url), volta = f => e.respondWith(f.catch(x => { if (r.signal.aborted) throw x; return legado(r); }));   // qualquer erro daqui cai no modo antigo
   if (r.mode === 'navigate') { if (p === 'index.html') e.respondWith(pagina(e)); else if (p && /^(robo|online)\//.test(p)) volta(dentro(e, p.replace(/\/$/, '/index.html'))); else e.respondWith(legado(r)); return; }
   if (p === 'versoes.json') return;
+  // as letras do Google: só quem ainda abre uma publicação de antes de 01/01 (guardada no aparelho) pede; sem estas duas linhas ela ficaria sem letra quando não há internet
   if (r.url.startsWith('https://fonts.gstatic.com/')) { volta(caches.open(LETRAS).then(async k => await k.match(r.url) || fetch(r).then(x => { if (x.ok || x.type === 'opaque') { const c = x.clone(); tenta(() => k.put(r.url, c)); } return x; }))); return; }   // o endereço da letra muda quando ela muda
   if (r.url.startsWith('https://fonts.googleapis.com/')) { e.respondWith(fetch(r).then(x => { if (x.ok || x.type === 'opaque') { const c = x.clone(); tenta(async () => (await caches.open(LETRAS)).put(r.url, c)); } return x; }).catch(async () => await caches.match(r.url) || Response.error())); return; }   // a folha que diz onde estão as letras
   if (p == null || r.headers.has('range')) { e.respondWith(legado(r)); return; }
@@ -93,11 +96,11 @@ async function inteira(M, poupa) { if (!poupa && await le('inteira') !== await l
   if (!poupa && await caches.has(VELHO)) { for (const r of await (await caches.open(VELHO)).keys()) { const p = caminho(r.url), h = p && M.f[p]; if (h && !await a.match(chave(h))) await tenta(() => daVelha(p, h)); } await caches.delete(VELHO); } }   // os outros mapas que a pessoa já jogou vêm junto, antes de a cópia antiga sair
 // a aba abriu com a publicação anterior porque o site demorou a responder: baixa atrás do jogo o que mudou, e a próxima visita já abre a nova. Sem isto, quem sempre espera mais que a PACIENCIA ficaria preso na velha
 async function adiantaNova(M) { const v = await le('atual'), t = v && v !== M.v && v !== await le('inteira') && await le('lista-' + v); if (!t) return; const N = JSON.parse(t), k = await caches.open(ARQ);
-  for (const p in N.f) { if (p === 'index.html') continue; if (M.f[p] ? !await k.match(chave(M.f[p])) : !/\.(js|json|css)$/.test(p)) continue;   /* arte de mapa que este aparelho não tem continua vindo na hora em que for usada */ if (!await pega(N, p)) return; }
+  for (const p in N.f) { if (p === 'index.html') continue; if (M.f[p] ? !await k.match(chave(M.f[p])) : !/\.(js|json|css|woff2)$/.test(p)) continue;   /* arte de mapa que este aparelho não tem continua vindo na hora em que for usada */ if (!await pega(N, p)) return; }
   if (await le('atual') === v) await grava('inteira', v); }
 self.addEventListener('message', e => { const d = e.data || {}, porta = e.ports[0]; if (!porta) return;
   e.waitUntil((async () => { let M = await dono(e.source.id); if (!M || M === SOLTA) { const v = d.v, t = v && await le('lista-' + v); M = t ? JSON.parse(t) : (await noAr(await pedeNoAr())).M; }   // 1ª visita: a página abriu antes de existir cópia
     if (!M) return porta.postMessage({ nada:true });
     if (d.fim) { await inteira(M, d.poupa); porta.postMessage({ v:M.v, fim:true }); if (!d.poupa) await tenta(() => adiantaNova(M)); return; }
-    if (d.letras) await tenta(async () => { const k = await caches.open(LETRAS); for (const u of d.letras) if (!await k.match(u)) { const r = await fetch(u); if (r.ok) await k.put(u, r); } });   // as letras descem antes de o sw existir
+    if (d.letras) await tenta(async () => { const k = await caches.open(LETRAS); for (const u of d.letras) if (!await k.match(u)) { const r = await fetch(u); if (r.ok) await k.put(u, r); } });   // só as páginas de antes de 01/01 mandam isto: as letras delas desciam do Google antes de o sw existir
     let faltou = 0; for (const [p, url] of d.leva || []) if (!await pega(M, p, url, d.poupa)) faltou++; porta.postMessage({ v:M.v, faltou }); })().catch(() => porta.postMessage({ nada:true }))); });

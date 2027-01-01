@@ -9,13 +9,12 @@ const Guarda = (() => { const CHAMA = 3000, CHAMADAS = 20, LEVA = 6, RESPIRO = 1
     const P = await fetch('pacotes.json').then(r => r.json()).catch(() => null); if (!P) return 'faltou';
     const raiz = new URL('./', location.href).href, veio = new Map(performance.getEntriesByType('resource').filter(r => r.name.startsWith(raiz)).map(r => [decodeURI(r.name.slice(raiz.length).split('?')[0]), r.name]));
     let vistos = []; try { vistos = JSON.parse(localStorage.getItem(VISTOS)) || []; localStorage.setItem(VISTOS, JSON.stringify([...new Set([mapa, ...vistos])])); } catch (e) {}   // os mapas que a pessoa já jogou também continuam abrindo sem internet: vêm depois do da vez
-    const letras = performance.getEntriesByType('resource').map(r => r.name).filter(n => /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(n));
-    const ordem = (a, b) => codigo(b) - codigo(a), codigo = p => /\.(js|json)$/.test(p), L = [...new Set([...[...veio.keys(), ...poupa ? [] : [...P.todos, ...P[mapa] || []]].filter(Boolean).sort(ordem), ...poupa ? [] : vistos.flatMap(m => P[m] || []).sort(ordem)])];   // código primeiro: é o que não pode vir de outra publicação. Depois, o que esta visita já usou, na ordem em que chegou: quem fecha cedo já volta com a abertura guardada
+    const ordem = (a, b) => codigo(b) - codigo(a), codigo = p => /\.(js|json|woff2)$/.test(p), L = [...new Set([...[...veio.keys(), ...poupa ? [] : [...P.todos, ...P[mapa] || []]].filter(Boolean).sort(ordem), ...poupa ? [] : vistos.flatMap(m => P[m] || []).sort(ordem)])];   // código e letras primeiro: é o que não pode vir de outra publicação. Depois, o que esta visita já usou, na ordem em que chegou: quem fecha cedo já volta com a abertura guardada
     let v, faltou = 0;
     // no dia da troca, o sw.js de antes (que não entende este pedido) ainda pode ser o ativo por alguns segundos: chama até o novo responder
     for (let i = 0, r; i < CHAMADAS && (!r || r.mudo); i++) { r = await pede({}, CHAMA); v = r.v; if (r.mudo) (await navigator.serviceWorker.getRegistration())?.update?.().catch(() => {}); }
     for (let i = 0; i < L.length; i += LEVA) { while (Carga.esperando || document.hidden || typeof Online !== 'undefined' && Online.aberta()) await   /* a partida online usa a internet inteira */ dorme(ESPIA);
-      const r = await pede({ v, poupa, letras:i ? null : letras, leva:L.slice(i, i + LEVA).map(p => [p, veio.get(p)]) }); if (r.nada) return 'faltou'; v = r.v; faltou += r.faltou; await dorme(RESPIRO); }
+      const r = await pede({ v, poupa, leva:L.slice(i, i + LEVA).map(p => [p, veio.get(p)]) }); if (r.nada) return 'faltou'; v = r.v; faltou += r.faltou; await dorme(RESPIRO); }
     if (poupa) { await pede({ v, fim:true, poupa }); return 'poupa'; } return !faltou && (await pede({ v, fim:true })).fim ? 'ok' : 'faltou'; }
   // saiu publicação nova no meio da visita: recarrega quando a pessoa estiver no saguão, sem partida em andamento (nunca no meio dela), uma vez só
   let nova = false; navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.castelo === 'nova') nova = true; });

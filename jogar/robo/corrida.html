@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Corrida das Ondas (robô)</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Signika:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet"><link rel="stylesheet" href="pvp.css?v=6bafa43a">
+<link rel="stylesheet" href="pvp.css?v=974f4d08">
 <style>#palco:has(.tela.on[data-t="fim"]) .sim{display:none}   /* no fim a etiqueta do rival já diz Robô: o rodapé não repete */
 /* poderes: coluna na beira esquerda, abaixo de "Sua vila". A cortina escura desce conforme a recarga; o número é o preço */
 .poderes{position:absolute;left:var(--e);top:74px;display:flex;flex-direction:column;gap:4px;z-index:3}
@@ -8,7 +8,7 @@
 .poderes u{position:absolute;inset:0;background:rgba(22,20,26,.5);transform-origin:50% 100%;transform:scaleY(var(--f,0))}
 .poderes b{position:absolute;right:2px;bottom:1px;font:400 12px/1 var(--li);color:var(--am);text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}.poderes button.sem b{color:#cfc8bd}
 .poderes button.on{border-color:var(--am);box-shadow:0 0 0 2px var(--am)}
-.minha.mira,.n1 .minha.mira,.n2 .minha.mira{background:var(--am);color:#2a1c05}   /* mirando um poder: a etiqueta de cima diz o que fazer (não cobre nada novo) */</style></head><body><script src="times.js?v=6bafa43a"></script><script src="pvp.js?v=6bafa43a"></script><script src="som-partida.js?v=6bafa43a"></script><script src="rival.js?v=6bafa43a"></script>
+.minha.mira,.n1 .minha.mira,.n2 .minha.mira{background:var(--am);color:#2a1c05}   /* mirando um poder: a etiqueta de cima diz o que fazer (não cobre nada novo) */</style></head><body><script src="times.js?v=974f4d08"></script><script src="pvp.js?v=974f4d08"></script><script src="som-partida.js?v=974f4d08"></script><script src="rival.js?v=974f4d08"></script>
 <script>
 // Corrida das Ondas: as mesmas ondas para os dois, cada um na sua vila. Quem passa por mais ondas ganha. O robô corre ao lado, num quadro.
 (async () => {

@@ -1,3 +1,9 @@
+/* as letras são do próprio site (mvp/assets/fontes, licença OFL.txt ao lado). O recorte da Signika não tem · ½ × −: esses quatro vêm da Lilita, igual em todo aparelho */
+@font-face{font-family:"Lilita One";font-weight:400;font-display:swap;src:url(../assets/fontes/lilita-one.woff2) format("woff2")}
+@font-face{font-family:"Signika";font-weight:600;font-display:swap;src:url(../assets/fontes/signika-600.woff2) format("woff2")}
+@font-face{font-family:"Signika";font-weight:700;font-display:swap;src:url(../assets/fontes/signika-700.woff2) format("woff2")}
+@font-face{font-family:"Signika";font-weight:600;font-display:swap;src:url(../assets/fontes/lilita-one.woff2) format("woff2");unicode-range:U+B7,U+BD,U+D7,U+2212}
+@font-face{font-family:"Signika";font-weight:700;font-display:swap;src:url(../assets/fontes/lilita-one.woff2) format("woff2");unicode-range:U+B7,U+BD,U+D7,U+2212}
 /* Peças comuns dos três protótipos de PVP, sempre com o celular deitado. O palco tem no mínimo 568 x 320 e cresce junto com a tela (pvp.js, ajusta) */
 :root{--placa:#3d3944;--preto:rgba(22,20,26,.92);--am:#ffd23f;--li:"Lilita One",system-ui,sans-serif;--si:"Signika",system-ui,sans-serif;--e:max(12px,var(--ent,env(safe-area-inset-left,0px)));--d:max(12px,var(--ent,env(safe-area-inset-right,0px)));
 --azul:#3f74ff;--azulf:#1b3a94;--verm:#a50f30;--vermf:#7d1430;--va:linear-gradient(rgba(60,32,14,.5),rgba(60,32,14,.72));--vb:linear-gradient(rgba(20,24,52,.8),rgba(20,24,52,.62))}

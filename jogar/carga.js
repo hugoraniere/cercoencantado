@@ -69,11 +69,12 @@ function quebrou() { erro = true; if (!visivel) mostra(); pinta(); }
 // com a tela de carregando por cima, o teclado não mexe no jogo que está atrás (só no botão dela)
 addEventListener('keydown', e => { if (visivel && e.target !== bt && !e.metaKey && !e.ctrlKey) e.stopImmediatePropagation(); }, true);
 
-// as letras do jogo: a folha do Google não segura mais a página; aqui se espera por ela, no máximo 8 s ao todo; se não vierem, o jogo abre com a letra do aparelho
-const pausa = ms => new Promise(ok => setTimeout(ok, ms));
-async function pedeLetras() { const l = document.getElementById('letras');
-  for (let i = 0; i < 160 && l && !l.chegou; i++) await pausa(50);
-  if (document.fonts) await Promise.all(['600 20px "Signika"', '700 20px "Signika"', '400 20px "Lilita One"'].map(f => document.fonts.load(f))).catch(() => {}); }
+// as letras do jogo vêm do próprio site (@font-face no index.html). Aqui se espera por elas, no máximo 8 s ao todo; se não vierem, o jogo abre com a letra do aparelho e troca quando chegarem
+const pausa = ms => new Promise(ok => setTimeout(ok, ms)), LETRAS = [['Lilita One', 400, 'lilita-one'], ['Signika', 600, 'signika-600'], ['Signika', 700, 'signika-700']];
+// o navegador não pede de novo a letra que falhou uma vez (503 passageiro, queda): aí quem busca é o fetch, com a insistência do rede.js
+async function umaLetra([n, p, a]) { if (await document.fonts.load(`${p} 20px "${n}"`).then(() => true, () => false)) return;
+  const r = await fetch(`assets/fontes/${a}.woff2`); if (!r.ok) throw new Error(a); document.fonts.add(await new FontFace(n, await r.arrayBuffer(), { weight:String(p) }).load()); }
+let asLetras; const pedeLetras = () => asLetras ||= document.fonts ? Promise.all(LETRAS.map(l => insiste(() => umaLetra(l)))) : Promise.resolve();
 const letras = () => Promise.race([pausa(8000), pedeLetras()]);
 // uma vaga entre dois quadros: trabalho pesado feito aos pedaços com o jogo na tela não trava ninguém. Com o jogo ainda fechado, ou a aba escondida, segue sem esperar quadro
 const folga = () => new Promise(ok => window.__READY && !document.hidden ? (requestAnimationFrame(() => setTimeout(ok)), setTimeout(ok, 100)) : setTimeout(ok));   // os 100 ms: na partida online a vila que espera está parada e não tem quadro

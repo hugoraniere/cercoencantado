@@ -49,9 +49,16 @@
 
 
 <meta name="claude:search" content="Cerco Encantado: protótipo jogável de tower defense para celular, com tela de abertura, menu, pontuação, estrelas e placar. Monstros do folclore andam por uma estrada sinuosa até o portão de uma vila do sertão, e o jogador constrói torres de atirador (raio num alvo) e de fogo (bola de fogo com dano em área) nas plataformas de pedra. As torres evoluem de madeira a pedra em três níveis, e os monstros das últimas ondas vêm mais fortes. Ondas sem fim, ouro e HUD. Cristais ganhos em cada partida ficam guardados e compram, numa loja do menu, novas torres, armas da muralha, bônus e uma habilidade. Ondas sem fim com ciclo do tempo: noite escura com tochas e monstros de olhos acesos, e inverno com o mapa coberto de neve.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Signika:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet" id="letras" media="print" onload="this.media='all';this.chegou=1" onerror="this.chegou=1">
+<link rel="preload" href="assets/fontes/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fontes/signika-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fontes/signika-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* as letras são do próprio site (mvp/assets/fontes, licença OFL.txt ao lado). O recorte da Signika não tem · ½ × −: esses quatro vêm da Lilita, igual em todo aparelho */
+@font-face{font-family:"Lilita One";font-weight:400;font-display:swap;src:url(assets/fontes/lilita-one.woff2) format("woff2")}
+@font-face{font-family:"Signika";font-weight:600;font-display:swap;src:url(assets/fontes/signika-600.woff2) format("woff2")}
+@font-face{font-family:"Signika";font-weight:700;font-display:swap;src:url(assets/fontes/signika-700.woff2) format("woff2")}
+@font-face{font-family:"Signika";font-weight:600;font-display:swap;src:url(assets/fontes/lilita-one.woff2) format("woff2");unicode-range:U+B7,U+BD,U+D7,U+2212}
+@font-face{font-family:"Signika";font-weight:700;font-display:swap;src:url(assets/fontes/lilita-one.woff2) format("woff2");unicode-range:U+B7,U+BD,U+D7,U+2212}
 html,body{margin:0;height:100%;background:#1c2418;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #nome{position:fixed;inset:0;display:none;place-items:center;background:rgba(12,10,24,.6);font-family:"Signika",system-ui,sans-serif}
@@ -110,7 +117,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <script src="online.js?v=15"></script>
 <script>/* veio pelo link de uma sala: abre a partida já e o jogo não é montado atrás dela (o resto desta página vira texto escondido). Ao sair, a página recarrega e o jogo vem inteiro. Os .js que o navegador já tinha pedido adiantado servem para as vilas */
 if (Online.direto && !window.__FALTOU /* faltou um .js: a página vai recarregar, e o código da sala tem de seguir no endereço */) { document.write('<plaintext hidden>'); Online.comeca(); }</script>
-<script src="carga.js?v=10"></script>
+<script src="carga.js?v=11"></script>
 <script>/* computador (mouse, janela larga, aba do navegador): só ele pede o computador.js e o .css. Celular, tablet, app instalado e testes em iframe não baixam nada a mais. ?pc=0 desliga */
 if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMedia('(hover:hover) and (pointer:fine)').matches && ['browser', 'fullscreen'].some(m => matchMedia(`(display-mode:${m})`).matches)   /* a tela cheia do Mac e o F11 contam como fullscreen; o app instalado no computador é standalone */ && !/Android|iP(hone|od|ad)/.test(navigator.userAgent)
   && !(/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) && !/[?&]pc=0/.test(location.search)) document.write('<link rel="stylesheet" href="computador.css?v=1"><script src="computador.js?v=5"></scr' + 'ipt>');</script>
@@ -133,13 +140,13 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="caipora.js?v=18"></script>
 <script src="bichos.js?v=68"></script>
 <script src="mapas.js?v=34"></script>
-<script src="loja.js?v=12"></script>
+<script src="loja.js?v=13"></script>
 <script src="modos.js?v=23"></script>
 <script src="desafio.js?v=4"></script>
 <script src="tour.js?v=15"></script>
 <script src="campanha.js?v=7"></script>
 <script src="caixas.js?v=8"></script>
-<script src="guarda.js?v=4"></script>
+<script src="guarda.js?v=5"></script>
 <script src="espera.js?v=1"></script>
 <script src="torres_dados.js?v=41"></script>
 <script src="camera.js?v=4"></script>
@@ -3161,7 +3168,7 @@ function drawScreen() {
 }
 
 // ---- loja: em loja.js ----
-const FD = '"Lilita One", "Baloo 2", system-ui, sans-serif';   // fonte de destaque: título, nome, número e botão
+const FD = '"Lilita One", system-ui, sans-serif';   // fonte de destaque: título, nome, número e botão
 // ---- acabamento ---- o visual atual do jogo (caixas pretas, cartões tortinhos, cor só com significado, como no Brawl Stars). Os estilos antigos (?estilo=0 a 4) saíram em 25/12.
 let FUNDO = 'patio', FUNDO_K = 'fundo_patio';   /* fundo do saguão: o do modo escolhido (fundoDoModo, em modos.js); ?fundo=patio|muralha|sala|pantano|campanha|cerco força um */
 const ICALT = ['diamante', 'missoes', 'trofeu', 'ajuda', 'presente', 'engrenagem', 'som', 'som_off', 'voltar', 'tela_cheia', 'tela_sair', 'relogio'], ICSET = new URLSearchParams(location.search).get('ic') || 'c2', ALT = new Set();   /* ic=a|b|c troca o jogo de ícones */

@@ -212,7 +212,8 @@ function dentroCartao(r, br) { const s = (C && C.card && C.card.skew) || 0, dx =
 // preço em reais no botão: "R$" pequeno e o valor grande
 function precoReais(v, f, o = {}) { const a = 'R$', n = reais(v); ctx.font = `400 22px ${FD}`; const wa = ctx.measureText(a).width + 22*.24; ctx.font = `400 34px ${FD}`; const wn = ctx.measureText(n).width + 34*.24;
   const k = Math.min(1, (f.w - 2*SP.xs - wa - 4)/wn), x0 = f.x + (f.w - (wa + 4 + wn*k))/2;   /* só o valor encolhe; o "R$" fica legível */
-  if (C) { ctx.font = `800 28px "Baloo 2"`; const wa2 = ctx.measureText(a).width*C.k + 6, x2 = f.x + (f.w - (wa2 + 6 + wn*k*C.k))/2; dlabel(a, R(x2, f.y + 4, wa2, f.h), 28, C.rsProprio ? { box:f, parent:true } : { box:f, parent:true, font:'"Baloo 2", sans-serif', weight:800 }); dlabel(n, R(x2 + wa2 + 6, f.y, wn*k*C.k + 8, f.h), 34*k, { box:f, parent:true }); return; }
+  /* o "R$" é menor: desce o bastante para pisar na mesma linha do valor */
+  if (C) { ctx.font = `400 28px ${FD}`; const wa2 = ctx.measureText(a).width*C.k + 6, x2 = f.x + (f.w - (wa2 + 6 + wn*k*C.k))/2; dlabel(a, R(x2, f.y + (34*k - 28)*.35*C.k, wa2, f.h), 28, { box:f, parent:true }); dlabel(n, R(x2 + wa2 + 6, f.y, wn*k*C.k + 8, f.h), 34*k, { box:f, parent:true }); return; }
   dlabel(a, R(x0, f.y, wa, f.h), 22, { box:f, parent:true }); dlabel(n, R(x0 + wa + 4, f.y, wn*k, f.h), 34*k, { box:f, parent:true }); }
 
 // ---- arte dos pacotes: ilustrações pintadas (Gemini), soltas, com brilho atrás e sombra no chão ----
