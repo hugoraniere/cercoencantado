@@ -107,8 +107,8 @@ img{display:block;-webkit-user-drag:none}
 .arena.on{visibility:visible}
 .arena iframe{position:absolute;left:0;top:0;border:0;display:block;transform-origin:0 0;pointer-events:none}
 .arena.toca iframe{pointer-events:auto}
-.arena.jan{z-index:3;border-radius:0 0 7px 7px;box-shadow:0 0 0 2px var(--cj,#fff)}
-.jt{position:absolute;height:26px;display:flex;align-items:center;gap:5px;padding:0 6px;border-radius:7px 7px 0 0;background:var(--cj,#2a2730);font:400 14px/1 var(--li);white-space:nowrap;overflow:hidden}
+.arena.jan{z-index:3;border-radius:0 0 7px 7px;box-shadow:0 0 0 2px var(--cj,#fff),0 0 0 4px #16141a}   /* o fio escuro separa a janela do mapa: sem ele a estrada de dentro parecia continuar a de fora (dois revisores leram assim) */
+.jt{box-shadow:0 0 0 2px #16141a;position:absolute;height:26px;display:flex;align-items:center;gap:5px;padding:0 6px;border-radius:7px 7px 0 0;background:var(--cj,#2a2730);font:400 14px/1 var(--li);white-space:nowrap;overflow:hidden}
 .jt span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis}.jt img{height:15px}.jt.p{font-size:12px;gap:3px;padding:0 4px}.jt.p img{height:12px}
 .jb{position:absolute}
 .hud{position:absolute;left:var(--e);top:8px;display:flex;align-items:center;gap:8px}
@@ -137,15 +137,21 @@ img{display:block;-webkit-user-drag:none}
 @keyframes cai{0%{opacity:0;transform:scale(1.7)}22%{opacity:1;transform:scale(.95)}34%{transform:scale(1)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9)}}
 .aviso{position:absolute;background:var(--preto);border-radius:6px;height:32px;padding:0 14px;font:400 16px/32px var(--li);white-space:nowrap;opacity:0;transition:opacity .2s;z-index:6}
 .aviso.on{opacity:1}
-/* pista das ondas: uma linha fina embaixo, para não cobrir a estrada. Linha de cima = o adversário (cortada, losango); de baixo = você (cheia, bola) */
-.pista{position:absolute;bottom:3px;right:var(--d);width:252px;height:23px;background:var(--preto);border-radius:5px}
-.pista .no{position:absolute;top:6px;width:24px;margin-left:-12px;text-align:center;font:400 13px/12px var(--li);color:#bdb6c2}.pista .no.on{color:var(--am)}
-.pista .ln{position:absolute;left:2px;height:4px;top:0;border-radius:2px;background:repeating-linear-gradient(90deg,var(--x) 0 7px,transparent 7px 10px)}.pista .ln.eu{top:auto;bottom:0;background:var(--x)}
-.pista .cor{position:absolute;top:-4px;width:8px;height:8px;margin-left:-4px;background:var(--x);box-shadow:0 0 0 1.5px #16141a;rotate:45deg}.pista .cor.eu{top:auto;bottom:-3px;border-radius:50%}
-/* tela bem larga: entre a ficha e a curva da estrada, onde só há pedra e água */
-@media (min-aspect-ratio:2/1){.pista{right:auto;left:min(calc(var(--e) + 222px),238px);width:190px}.pista .no{font-size:12px}}
-@media (max-width:640px){.pista{width:214px}}
-.pista.cedo{left:196px}
+/* placar da Corrida: uma raia por lado (você em cima), o rosto corre pelas ondas e a onda de cada um fica ao lado. Embaixo, para não cobrir plataforma */
+.pista{position:absolute;bottom:6px;right:var(--d);width:226px;padding:0 2px 0 0;display:grid;gap:3px}
+.pista .fx{display:flex;align-items:center;gap:4px;height:19px}.pista .fx b{flex:none;width:36px;padding:3px 0;box-shadow:0 0 0 1.5px #16141a;border-radius:4px;text-align:center;font:700 12px/1 var(--si);color:var(--x)}
+.n1 .pista .eu b,.n2 .pista .eu b{background:var(--azulf);color:#fff}.pista .ele b,.n2 .pista .ele b{background:var(--vermf);color:#fff}
+.pista .tr{position:relative;flex:1;height:8px;margin:0 9px;border-radius:4px;background:repeating-linear-gradient(90deg,#3a3542 0 calc(100%/var(--n) - 2px),#16141a 0 calc(100%/var(--n)));box-shadow:0 0 0 2px #16141a}
+.pista .ln{position:absolute;left:0;top:0;height:100%;border-radius:3px;background:var(--x)}
+.pista .cor{position:absolute;top:50%;width:17px;height:17px;margin:-8.5px 0 0 -8.5px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#5a5363;box-shadow:0 0 0 2px var(--x)}.pista .cor.pulo{animation:pulo .45s}
+.pista .od{flex:none;width:52px;text-align:right;font:400 15px/1 var(--li);text-shadow:0 0 3px #16141a,0 1px 0 #16141a,0 -1px 0 #16141a,1px 0 0 #16141a,-1px 0 0 #16141a,0 2px 0 rgba(20,14,24,.8)}.pista .od i{font:700 12px/1 var(--si);font-style:normal;color:#fff}.pista .od u{text-decoration:none}.pista .frente .od{color:var(--am)}
+@keyframes pulo{35%{transform:translateY(-5px) scale(1.25)}}
+@media (min-aspect-ratio:2/1){.pista{width:262px}}@media (max-width:640px){.pista{width:206px}.pista .fx b{width:32px}.pista .od{width:48px}}
+.minha{position:absolute;left:var(--e);top:50px;padding:3px 7px;border-radius:5px;font:700 12px/1 var(--si);color:#fff;background:rgba(22,20,26,.72)}.n1 .minha,.n2 .minha{background:var(--azulf)}
+#palco:has(.tela.jogo.on .minha) .sim{display:none}
+.alvo.fim{color:#ff7890;box-shadow:inset 0 0 0 2px #ff5d7a}.num.mo.pulo img{animation:pulo .3s}
+.voa{position:fixed;z-index:40;pointer-events:none}
+.fim .pq{margin:-4px 0 0;text-align:center;font:700 15px/1.2 var(--si);color:#fff}
 .pista .ele,.pista .eu{--x:#e4ddd3}.n1 .pista .ele,.n2 .pista .ele{--x:#ff6f8a}.n1 .pista .eu,.n2 .pista .eu{--x:#5d88ff}
 
 /* fim */
@@ -189,3 +195,5 @@ img{display:block;-webkit-user-drag:none}
 .chip.pl .pt.eu::before{content:'Você ';font:700 12px/1 var(--si)}.chip.pl .pt.ele::after{content:' Robô';font:700 12px/1 var(--si)}
 /* na defesa, o canto das cartas diz o que fazer (a faixa "Defenda!" passa rápido) */
 .papel{display:none;position:absolute;right:var(--d);bottom:8px;padding:7px 10px;border-radius:6px;background:var(--preto);font:600 13px/1.3 var(--si);text-align:right}.papel b{font-weight:700;color:#ffd23f}[data-t^="defende"] .papel{display:block}
+.semletra #palco{opacity:0;pointer-events:none}   /* até a letra do jogo chegar (FONTES) */
+.perdeu h2{color:#fff}   /* amarelo é só de quem venceu, como na Horda e entre pessoas */

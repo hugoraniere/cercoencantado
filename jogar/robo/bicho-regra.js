@@ -6,18 +6,19 @@ const TIQUE = 1/20, L = 985;
 // vida, passo (pontos por segundo), golpe [dano no bicho, dano no portão, segundos entre golpes, segundos até o primeiro], alc = distância em que alcança, largo = ocupa a trilha toda
 // Os tempos de golpe, cavar, sumir e curar são os do jogo (mapinguari.js, aranha.js, capelobo.js, caipora.js, index.html), porque as animações são as de lá
 // tipo: bando (muitos e rápidos) ganha de forte (muita vida); forte ganha de varre (a garra pega vários); varre ganha de bando. bomK = quanto o golpe cresce em quem ele vence
+// ritmo de 31/12 à noite (pedido do dono: os bichos andam mais rápido): o passo de todos subiu 15% e a partida tem 13 levas (156 s; entardece aos 84 s). Medido com simular.mjs acaso: ao acaso 20% (antes 19%), 115 s em média (antes 128)
 const BICHO = {
-  mapinguari:{ n:1, preco:65, vida:240, passo:54, golpe:[40, 2.7, 2.17, 1.46], alc:74, largo:true, tipo:'forte', bomK:1 },
-  capelobo:  { n:1, preco:55, vida:170, passo:56, golpe:[20, 2, 1.3, .65], alc:62, varre:30, varreK:.65, largo:true, tipo:'varre', bomK:1.8,   // varre: a garra pega todo mundo que está na frente
+  mapinguari:{ n:1, preco:65, vida:240, passo:62, golpe:[40, 2.7, 2.17, 1.46], alc:74, largo:true, tipo:'forte', bomK:1 },
+  capelobo:  { n:1, preco:55, vida:170, passo:64, golpe:[20, 2, 1.3, .65], alc:62, varre:30, varreK:.65, largo:true, tipo:'varre', bomK:1.8,   // varre: a garra pega todo mundo que está na frente
               cava:{ perto:340, abre:2.6, vel:1.8, antes:44, max:330, sai:2.3, raio:100, dano:48, forte:.5, tonto:1.4, trava:'forte' } },   // trava: debaixo de um forte ele não consegue cavar
-  caipora:   { n:1, preco:35, vida:125, passo:54, golpe:[6, 2, 1.8, 1.6], alc:56, cura:{ raio:170, parte:.35, espera:2.6, gesto:1.4, dura:2.8 } },
-  corposeco: { n:1, preco:55, vida:135, passo:48, golpe:[20, 2.3, 1.3, .6], alc:62, largo:true, tipo:'forte', bomK:1.1, volta:{ dura:3, ergue:1.45, vida:.5 } },   // volta: cai, fica no chão e levanta uma vez
-  sapo:      { n:1, preco:40, vida:75,  passo:64, golpe:[9, 1.4, 1.1, .57], alc:90, prende:1 },   // a língua bate de longe; na primeira vez que acerta alguém, segura
-  ipupiara:  { n:1, preco:55, vida:150, passo:56, golpe:[17, 2, 1.2, .57], alc:62, varre:30, varreK:.7, largo:true, tipo:'varre', bomK:1.2, empurra:22 },
-  lobisomem: { n:1, preco:60, vida:215, passo:62, golpe:[26, 2.8, 1.3, .92], alc:70, largo:true, tipo:'forte', bomK:1.1, furia:{ abaixo:.5, golpe:1.4, passo:1.4 } },   // furia: com metade da vida bate mais e corre mais
-  calango:   { n:3, preco:50, vida:34,  passo:76, golpe:[14, .75, 1.2, .42], alc:52, tipo:'bando', bomK:1.5, rabo:{ vida:.3, vel:1.5, dura:1.4 } },   // rabo: no golpe final solta o rabo e recua correndo para o lado da vila dele, uma vez; depois volta para a briga
-  saci:      { n:1, preco:40, vida:72,  passo:92, golpe:[16, 2.6, 1.07, .47], alc:52, some:{ perto:110, dura:2.2, vel:1.3 } },
-  aranha:    { n:3, preco:50, vida:36,  passo:74, golpe:[14, .85, .95, .42], alc:52, tipo:'bando', bomK:1.5 } };
+  caipora:   { n:1, preco:35, vida:125, passo:62, golpe:[6, 2, 1.8, 1.6], alc:56, cura:{ raio:170, parte:.35, espera:2.6, gesto:1.4, dura:2.8 } },
+  corposeco: { n:1, preco:55, vida:135, passo:55, golpe:[20, 2.3, 1.3, .6], alc:62, largo:true, tipo:'forte', bomK:1.1, volta:{ dura:3, ergue:1.45, vida:.5 } },   // volta: cai, fica no chão e levanta uma vez
+  sapo:      { n:1, preco:40, vida:75,  passo:74, golpe:[9, 1.4, 1.1, .57], alc:90, prende:1 },   // a língua bate de longe; na primeira vez que acerta alguém, segura
+  ipupiara:  { n:1, preco:55, vida:150, passo:64, golpe:[17, 2, 1.2, .57], alc:62, varre:30, varreK:.7, largo:true, tipo:'varre', bomK:1.2, empurra:22 },
+  lobisomem: { n:1, preco:60, vida:215, passo:71, golpe:[26, 2.8, 1.3, .92], alc:70, largo:true, tipo:'forte', bomK:1.1, furia:{ abaixo:.5, golpe:1.4, passo:1.4 } },   // furia: com metade da vida bate mais e corre mais
+  calango:   { n:3, preco:50, vida:34,  passo:87, golpe:[14, .75, 1.2, .42], alc:52, tipo:'bando', bomK:1.5, rabo:{ vida:.3, vel:1.5, dura:1.4 } },   // rabo: no golpe final solta o rabo e recua correndo para o lado da vila dele, uma vez; depois volta para a briga
+  saci:      { n:1, preco:40, vida:72,  passo:106, golpe:[16, 2.6, 1.07, .47], alc:52, some:{ perto:110, dura:2.2, vel:1.3 } },
+  aranha:    { n:3, preco:50, vida:36,  passo:85, golpe:[14, .85, .95, .42], alc:52, tipo:'bando', bomK:1.5 } };
 const VENCE_T = { bando:'forte', forte:'varre', varre:'bando' }, vence = (a, b) => !!BICHO[a].tipo && VENCE_T[BICHO[a].tipo] === BICHO[b].tipo;
 // Chefões: cada um traz três bichos e fica atrás do portão. O portão caiu, ele sai e defende o vão; morreu, acabou a partida.
 // Os três têm a mesma vida e o mesmo golpe (ninguém ganha o duelo final só por ter escolhido este ou aquele); muda o bando e o que cada um faz ao sair.
@@ -31,8 +32,10 @@ const CHEFE = {
 const PODER = { corisco:{ dano:120 },        // o mais forte da estrada
   foguetorio:{ dano:42, raio:130 },          // o rival mais adiantado e quem está perto dele
   redemoinho:{ empurra:230, tonto:.8 } };    // a estrada inteira volta para trás
+// Horda nova (31/12, proposta aprovada): sino:0 = o bicho sai na hora do toque e a moeda enche sozinha (renda/12 por segundo, até o teto); sem chefão em campo (chefes:[null, null]): caiu o portão, perdeu; acabou o tempo, ganha o portão mais inteiro.
+// O jeito antigo (portões abrindo juntos a cada "sino" segundos, chefão atrás do portão e duelo no fim) continua aqui, desligado: sino:12 e chefes:[a, b] ligam de volta
 const REGRA = { maximo:290,   // segundos: o servidor encerra uma partida aos 300
-  poderes:false, carga:24, guarda:2, aviso:1, trilhas:2, sino:12, comeco:100, renda:90, teto:200, portao:100, levas:15, noite:8, noiteK:6, chefes:[null, null], chefao:'completa', vence:2, perde:.4, merece:{ base:1, por:0, duelo:.5 }, furia:{ dura:15, golpe:1.9, dano:.48 }, recuo:{ dano:1.3, cura:.012, renda:.5 },   // simples: só sai quando o portão cai. completa: da metade em diante também pode ser chamado e mandado voltar
+  poderes:false, carga:24, guarda:2, aviso:1, trilhas:2, sino:0, comeco:100, renda:96, teto:200, portao:100, levas:13, noite:7, noiteK:6, chefes:[null, null], chefao:'completa', vence:2, perde:.4, merece:{ base:1, por:0, duelo:.5 }, furia:{ dura:15, golpe:1.9, dano:.48 }, recuo:{ dano:1.3, cura:.012, renda:.5 },   // simples: só sai quando o portão cai. completa: da metade em diante também pode ser chamado e mandado voltar
   // furia: chamado por escolha ele sai furioso, bate mais e apanha menos por um tempo (é o que faz a aposta valer). recuo: voltando ele não bate e leva 30% a mais; em casa se cura aos poucos e, até sarar, a vila junta metade das moedas
    pontos:[{}, {}], povo:[.18, .8], racha:[66, 33], ajuda:40, meio:0, solta:.55, filaMax:6 };
 const junta = (a, b) => { if (!b) return a; const r = { ...a }; for (const k in b) r[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? junta(a[k] || {}, b[k]) : b[k]; return r; };
@@ -43,7 +46,7 @@ function Partida(regra = {}) { const R = { ...REGRA, ...regra, merece:{ ...REGRA
   const P = { t:0, q:0, leva:0, lados:[lado(0), lado(1)], bichos:[], fatos:[], vindo:[], fim:null, R, B, L, hist:[] };
   const fato = (tipo, o) => { if (P.fatos.length < 400) P.fatos.push({ tipo, t:P.t, ...o }); };
   // ---- escolhas ----
-  P.pode = (l, k) => k === 'chefe' ? R.chefao === 'completa' && P.leva >= R.levas/2 - 1 && P.lados[l].onde === 'casa' && !P.duelo && !P.fim : !P.duelo && P.lados[l].ouro >= B[k].preco && P.lados[l].plano.filter(x => x.k !== 'chefe').length < R.filaMax && !P.fim;
+  P.pode = (l, k) => k === 'chefe' ? !!P.lados[l].chefe && R.chefao === 'completa' && P.leva >= R.levas/2 - 1 && P.lados[l].onde === 'casa' && !P.duelo && !P.fim : !P.duelo && P.lados[l].ouro >= B[k].preco && P.lados[l].plano.filter(x => x.k !== 'chefe').length < R.filaMax && !P.fim;
   P.escolhe = (l, k, tri) => { if (!P.pode(l, k)) return false; const S = P.lados[l]; if (k === 'chefe') S.onde = 'plano'; else S.ouro -= B[k].preco; S.plano.push({ k, tri:R.trilhas === 1 ? 0 : tri }); if (!R.sino) abre(l); return true; };
   P.desfaz = (l, i) => { const S = P.lados[l], x = S.plano.splice(i, 1)[0]; if (x) { if (x.k === 'chefe') S.onde = 'casa'; else S.ouro += B[x.k].preco; } return x; };
   function abre(l) { const S = P.lados[l], v = [0, 0]; for (const { k, tri } of S.plano) { if (k === 'chefe') { sai(l, tri, 'fora'); continue; } S.gasto += B[k].preco; for (let j = 0; j < B[k].n; j++) S.fila.push({ k, tri, slot:B[k].largo ? 0 : B[k].n > 1 ? j - 1 : v[tri]++ % 2 ? 1 : -1, em:P.t + v2(S, tri) }); } S.plano.length = 0; }
@@ -78,7 +81,7 @@ function Partida(regra = {}) { const R = { ...REGRA, ...regra, merece:{ ...REGRA
     for (const b of k === 'corisco' ? [a] : k === 'foguetorio' ? os.filter(b => Math.abs(b.p - a.p) <= F.raio) : os) { const m = b.rei ? .5 : 1; if (F.dano) fere(b, F.dano*m, null); if (F.empurra && b.rei !== 'vao') { b.sopro = F.tonto; b.forca = F.empurra*m/F.tonto; b.tonto = Math.max(b.tonto, F.tonto); if (b.st !== 'cava') { b.st = 'anda'; b.t = 0; } } } }
   P.passo = () => { if (P.fim) return; const dt = TIQUE; P.t = Math.round((P.t + dt)*1000)/1000; P.fatos.length = 0;
     if (R.sino && !P.duelo) { const lv = Math.floor(P.t/R.sino + 1e-6); if (lv > P.leva) { P.leva = lv; for (const l of [0, 1]) abre(l); P.lados.forEach((S, l) => { S.ouro = Math.min(R.teto, S.ouro + R.renda*(P.curando(l) ? R.recuo.renda : 1)); }); fato('sino', { n:lv }); if (lv >= R.levas && P.lados[0].chefe) duelo(); if (lv === R.noite) fato('noite', {}); } }
-    else for (const S of P.lados) S.ouro = Math.min(R.teto, S.ouro + R.renda/12*dt);
+    else { P.lados.forEach((S, l) => { S.ouro = Math.min(R.teto, S.ouro + R.renda/12*dt*(R.freio && P.vida(l) < P.vida(1 - l) - 10 ? 1 + R.freio : 1)); });   /* freio: quem está mais de 10 pontos atrás no portão enche a moeda um pouco mais rápido */ const lv = Math.floor(P.t/R.sino_t + 1e-6); if (lv > P.leva) { P.leva = lv; if (lv === R.noite) fato('noite', {}); } }   // sem sino: a moeda enche sem parar; "leva" só conta o tempo (12 s cada), para o entardecer e para a medição
     for (const l of [0, 1]) { const S = P.lados[l]; while (S.fila.length && S.fila[0].em <= P.t || S.fila.some(x => x.em <= P.t)) { const i = S.fila.findIndex(x => x.em <= P.t), x = S.fila.splice(i, 1)[0]; nasce(l, x.k, x.tri, x.slot); } }
     P.bichos = P.bichos.filter(b => !b.saiu); for (const l of [0, 1]) if (P.curando(l)) P.lados[l].vr = Math.min(P.lados[l].teto, P.lados[l].vr + R.recuo.cura*dt);
     if (R.poderes) { for (const S of P.lados) S.carga = Math.min(R.guarda, S.carga + dt/R.carga); for (const v of P.vindo) if (!v.dito) { v.dito = true; fato('poder', { l:v.l, k:v.k, tri:v.tri, em:v.id }); } for (const v of P.vindo) if (v.em <= P.t + 1e-6) cai(v); P.vindo = P.vindo.filter(v => v.em > P.t + 1e-6); }
@@ -124,7 +127,7 @@ function Partida(regra = {}) { const R = { ...REGRA, ...regra, merece:{ ...REGRA
     // o portão caiu e o chefão ainda está em casa: ele sai. fim: chefão derrubado. Os dois no mesmo instante: vale o portão, depois quem causou mais baixas; empatou, empate mesmo
     const [a, z] = P.lados, caido = S => S.chefe ? S.rei ? S.rei.st === 'morre' : false : S.portao <= 0;
     for (const l of [0, 1]) { const S = P.lados[l]; if (S.portao <= 0 && S.onde === 'fora' && !S.rei.volta && !P.duelo) { S.rei.volta = true; fato('volta', { id:S.rei.id, l }); } if (S.portao <= 0 && S.chefe && !S.rei) { S.plano = S.plano.filter(x => x.k !== 'chefe'); sai(l, 1, 'vao'); } }
-    const A = caido(a), Z = caido(z); if (A || Z || !a.chefe && P.t >= R.levas*R.sino_t || P.t > R.maximo) { const x = A !== Z ? (Z ? 1 : -1) : Math.round(a.portao) - Math.round(z.portao) || z.caiu - a.caiu; P.fim = { v:x > 0 ? 0 : x < 0 ? 1 : -1, porque:A && Z ? 'os dois' : P.duelo ? 'duelo' : A || Z ? 'chefão' : 'tempo', t:P.t }; fato('fim', P.fim); } };
+    const A = caido(a), Z = caido(z); if (A || Z || !a.chefe && P.t >= R.levas*R.sino_t || P.t > R.maximo) { const x = A !== Z ? (Z ? 1 : -1) : Math.round(a.portao) - Math.round(z.portao) || z.caiu - a.caiu; P.fim = { v:x > 0 ? 0 : x < 0 ? 1 : -1, porque:A && Z ? 'os dois' : P.duelo ? 'duelo' : A || Z ? (a.chefe ? 'chefão' : 'portão') : 'tempo', t:P.t }; fato('fim', P.fim); } };
   return P; }
 raiz.Regra = { Partida, PODER, BICHO, CHEFE, vence, REGRA, TIQUE, L };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

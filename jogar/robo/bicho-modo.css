@@ -43,7 +43,7 @@ body:has(.conta) .trilha{visibility:hidden}   /* a contagem fica sozinha no meio
 .rei .tres{grid-column:1/3;display:flex;gap:4px}.rei .tres i{flex:1 1 0;min-width:0;background:rgba(22,20,26,.55);border-radius:7px;padding:3px 1px 4px;text-align:center;font-style:normal}.rei .tres img{height:36px;width:100%;object-fit:contain}.rei .tres u{display:block;text-decoration:none;font:600 12px/1 var(--si);letter-spacing:-.2px;white-space:nowrap}
 .rei .ok{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 16px/1 var(--si)}.rei.on .ok{background:#22913d}
 .conv{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;font:700 13px/1.1 var(--si);padding:4px 8px!important}.conv>span{width:54px;flex:none}.fila4{display:flex;gap:4px;flex:1}.fila4 button{flex:1 1 0;min-width:44px;height:48px;border-radius:7px;background:#4a4353;display:grid;place-items:center}.fila4 img{height:40px;width:42px;object-fit:contain}.fila4 .on{background:var(--am);box-shadow:inset 0 0 0 2px #17141c}
-.vs .meta{position:absolute;left:50%;top:10px;translate:-50% 0;background:#f5f1ea;color:#2a2028;border-radius:7px;padding:7px 14px;font:700 15px/1.3 var(--si);text-align:center;white-space:nowrap;z-index:3}.horda .nao{display:grid;place-items:center;width:32px;height:44px;font:400 28px/1 var(--li);font-style:normal}
+.vs .meta{position:absolute;left:50%;top:10px;translate:-50% 0;background:#f5f1ea;color:#2a2028;border-radius:7px;padding:7px 14px;font:700 15px/1.3 var(--si);text-align:center;text-wrap:balance;white-space:nowrap;z-index:3}.horda .nao{display:grid;place-items:center;width:32px;height:44px;font:400 28px/1 var(--li);font-style:normal}
 /* ---- chefão na partida ---- */
 .forca .cara{object-fit:contain;padding:1px;background:#3a3343}.cabo .rei{all:unset}.cabo span.rei{position:relative;display:flex;align-items:center;gap:4px;padding:0 6px}.cabo span.rei b{color:#ffd23f}
 .carta .vc:empty{display:none}.reizinho{background:linear-gradient(#7a4fb0,#3d2563)!important;width:70px!important}.reizinho .r img{max-width:52px;object-fit:contain}.reizinho .ac{font:700 12px/1 var(--si);white-space:nowrap}.reizinho .vd{position:absolute;left:5px;right:5px;top:3px;height:5px;border-radius:3px;background:#17141c;overflow:hidden}.reizinho .vd u{display:block;height:100%;background:#5d88ff}.reizinho.fora{box-shadow:0 0 0 3px #ff9d2e}
@@ -62,7 +62,7 @@ body:has(.conta) .trilha{visibility:hidden}   /* a contagem fica sozinha no meio
 .trilha,.trilha.tem{width:80px;min-width:0;height:52px;padding:0;background:none;box-shadow:none;border-radius:50%;gap:0}
 .trilha .fila{position:absolute;left:50%;bottom:100%;translate:-50% 2px;padding:2px 5px;border-radius:7px;background:rgba(34,31,40,.92)}
 /* a primeira partida: só monstros e seta */
-.simples .desfaz,.simples .vc,.simples .conv{display:none}.simples .pe{justify-content:flex-end}
+.simples .desfaz,.simples .vc,.simples .conv,.simples .niveis{display:none}.simples .pe{justify-content:flex-end}.simples .pe .bt{flex:0 0 auto;min-width:220px;min-height:48px}
 .rede .sim,.rede #gire,.duelo .vale{display:none}
 /* poderes (?poderes=1): três botões e uma carga só, na beira da vila do jogador */
 .poderes{position:absolute;left:6px;bottom:62px;display:flex;flex-direction:column;gap:5px;padding-left:9px;z-index:4}.poderes button{width:46px;height:46px;border-radius:9px;background:rgba(34,31,40,.95);box-shadow:inset 0 0 0 2px var(--am);display:grid;place-items:center}.poderes button.sem{box-shadow:inset 0 0 0 2px #8b8494}.poderes button.sem img{filter:grayscale(.9) brightness(.7)}.poderes img{width:36px;height:36px;object-fit:contain}
@@ -75,4 +75,13 @@ body:has(.conta) .trilha{visibility:hidden}   /* a contagem fica sozinha no meio
 .vale{left:var(--dx);top:calc(var(--dy) - 13px);translate:-50% 0}.jogo:has(.vale) .dizer:not(.av){display:none}.dizer.av:not([hidden]) ~ .vale{display:none}
 /* portão no chão: o número passa a ser a vida do chefão, e a barra diz isso */
 .cabo .rei img{display:none}.cabo .pa.rei::before,.cabo .pb.rei::after{content:'chefão';font:700 13px/1 var(--si);color:#ffd23f}
-.cabo .pa:not(.rei)::before,.cabo .pb:not(.rei)::after{content:'portão';font:700 13px/1 var(--si);color:#fff;margin:0 5px}   /* o número sempre diz de quem é a vida: portão ou chefão */
+.cabo .pa:not(.rei)::before{content:'seu portão'}.cabo .pb:not(.rei)::after{content:'portão rival'}.cabo .pa:not(.rei)::before,.cabo .pb:not(.rei)::after{font:700 13px/1 var(--si);color:#fff;margin:0 5px}   /* o número sempre diz de quem é a vida: portão ou chefão */
+/* Horda nova (31/12): a moeda é uma barra que enche à vista, a carta clareia de baixo para cima conforme a moeda chega, o relógio da partida aparece desde o começo e a regra do frente a frente só sai no toque */
+.jogo .tray .num.mo{position:relative;padding-bottom:7px}.enche{position:absolute;left:7px;right:7px;bottom:5px;height:5px;border-radius:3px;background:#4b4553;overflow:hidden}.enche u{display:block;height:100%;border-radius:3px;background:var(--am)}.num.mo.nega{animation:nega .3s}
+.carta{--f:1}.carta.sem::after{content:"";position:absolute;inset:0;border-radius:8px;pointer-events:none;background:linear-gradient(to top,transparent calc(var(--f)*100%),rgba(22,18,26,.5) 0)}
+.relo .n{min-width:44px}.ja .relo .n{color:#ff8ca2}
+.vs .comeca{position:absolute;left:50%;bottom:24px;translate:-50% 0;min-width:200px;min-height:46px;z-index:3;opacity:0;transition:opacity .3s .4s}.vs:has(.comeca) .lado .horda{bottom:78px}.vs:has(.comeca) .meta{white-space:normal;width:max-content;max-width:36vw}@media (max-width:640px){.vs:has(.comeca) .meta{max-width:200px;font-size:13px;padding:6px 10px}.vs:has(.comeca) .lado .nome b{font-size:21px}}.vs.vai .comeca{opacity:1}
+.fim .pq{margin:-4px 0 0;text-align:center;font:700 15px/1.2 var(--si);color:#fff}
+
+.dizer.av{max-width:min(345px,56vw);padding:6px 12px}@media (max-width:640px){.dizer.av{font-size:13px;padding:6px 9px}}   /* numa linha só: não desce até as bandeiras da estrada de baixo */
+#palco:has(.tela.on[data-t="fim"]) .sim{display:none}   /* no fim a etiqueta do rival já diz Robô: o rodapé não repete */

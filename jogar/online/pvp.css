@@ -183,3 +183,7 @@ img{display:block;-webkit-user-drag:none}
 
 /* o placar diz de quem é cada número */
 .chip.pl .pt.eu::before{content:'Você ';font:700 12px/1 var(--si)}.chip.pl .pt.ele::after{content:' Rival';font:700 12px/1 var(--si)}
+
+.dupla .placar .rival span,.dupla.n2 .placar .rival span,.dupla .n2 .placar .rival span{border:2px solid var(--aliado);background:#5a3d08}
+@media (max-width:640px){.hud.meu:not(.par) .nm{display:none}}   /* Dupla no celular pequeno: a etiqueta Você ficava embaixo da ficha da onda; o retrato já diz */
+.semletra #palco{opacity:0;pointer-events:none}   /* até a letra do jogo chegar (FONTES) */

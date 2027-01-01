@@ -7,7 +7,7 @@ window.__dupla = (() => {
   // os ajustes do modo (medidos com ferramentas/dupla-equilibrio.mjs): passo = o quanto o monstro anda na tela em relação ao Campo; vida e cresce = força de cada onda; vaga = segundos entre ondas;
   // par = segundos entre os dois monstros de um par (um em cada estrada); moeda = quanto cada monstro derrubado rende em relação ao Campo
   // rampa = as primeiras ondas, para quem nunca jogou: [quantos de cada monstro (1 = um só, em estradas alternadas; 2 = o par), fração da vida, moedas de cada um (2 = o um só rende como o par)]. Dali em diante é o par inteiro
-  const AJUSTE = { passo:1.1, vida:.4, cresce:.22, moeda:.95, par:.5, primeira:15, vaga:5, livres:10, rampa:[[1, .8, 2], [2, .7, 1]] };   // medido em 31/12: robôs em dupla onda 3/7/8 (igual a antes); novato + Robô de 1/3/7 para 3/5/8
+  const AJUSTE = { passo:1.35, vida:.45, cresce:.22, moeda:.95, par:.5, primeira:8, vaga:3, livres:10, rampa:[[1, .8, 2], [2, .7, 1]] };   // ritmo de 31/12 à noite (pedido do dono: tudo mais rápido, partida de 4 min): passo 1,1 -> 1,35, 1º monstro aos 15 s -> 8 s, 5 s -> 3 s entre ondas. Medido em 8 partidas com DURA 240: dois robôs caem em 5 (antes 5), novato + Robô em 6 (antes 6), parado em 8 (antes 8)
   const Q = ROTAS.map(p => { const c = [0]; for (let i = 1; i < p.length; i++) c.push(c[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { p, c, tam:c[c.length - 1] }; });
   let rota = 0, sorte = null, contas = 0, espera = 0, lado = 0, quem = -1, rende = {};
   const gera = s => () => { contas++; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; };
@@ -20,7 +20,8 @@ window.__dupla = (() => {
     for (const t of S.towers) if (t && !t.vigiada) { let v = t.tranco || 0; t.vigiada = true; Object.defineProperty(t, 'tranco', { get:() => v, set(x) { quem = t.spot; v = x; }, enumerable:true, configurable:true }); } };
   const soma = incoming; incoming = tr => { const q = quem, d = soma(tr); quem = q; return d; };   // a mira soma o dano que já vem vindo: isso não muda a vez
   const fere = hurt;
-  hurt = (tr, dmg, x, y, src) => { const g = S.gold; fere(tr, dmg, x, y, src); if (S.gold > g && quem >= 0) rende[quem] = (rende[quem] || 0) + S.gold - g; };
+  hurt = (tr, dmg, x, y, src) => { const g = S.gold; fere(tr, dmg, x, y, src); if (S.gold > g && quem >= 0) { rende[quem] = (rende[quem] || 0) + S.gold - g;
+    if (window.__meu && !window.__meu(quem)) { let i = S.fx.length; while (i-- > 0 && S.fx[i].kind !== 'gold'); if (i >= 0) S.fx.splice(i, 1); } } };   // o "+17" que aparece é sempre moeda minha: o abate da torre do parceiro não mostra número aqui (só desenho, as contas não leem S.fx)
   const novo = makeEnemy;
   makeEnemy = (kind, d = 0, tier) => { const mae = rota, t = novo(kind, d, tier), k = AJUSTE.vida*(1 + AJUSTE.cresce*S.wave)*(AJUSTE.rampa[S.wave]?.[1] ?? 1); let v = t.d; t.rota = d > 0 ? mae : lado++ % 2;   // um em cada estrada, na vez; filhote nasce na estrada da mãe
     let ven = 0, envenenou = -1; Object.defineProperty(t, 'ven', { get() { if (envenenou >= 0) quem = envenenou; return ven; }, set(x) { ven = x; envenenou = quem; }, enumerable:true, configurable:true });

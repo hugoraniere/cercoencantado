@@ -1,6 +1,6 @@
 // Horda, uma contra a outra, ao vivo: as telas de sala, fila, espera e resultado. A partida é a página de frentes/pvp-monstros, num quadro por baixo destas telas (?rede), e as contas são as de rede.js, de lá.
-import { digital } from './regras/comum.mjs?v=97df7d73'; import { procurar } from './fila.mjs?v=97df7d73'; import { EU, ENTRA, escolhe3, etiquetas, procurando, porTras, procura, prepara, mostraFim, ligaSair, quebrou, vaiEmbora, avisaJogo, AMIGO, telaErro, salaPorCodigo, avisosDaRede, textoFim } from './tela.mjs?v=97df7d73';
-const PARTIDA = '../robo/bicho.html?v=5663fdbc&rede', T = {}, MODO = 'horda', robos = ['reage', 'junta', 'cedo'];
+import { digital } from './regras/comum.mjs?v=4700594d'; import { procurar } from './fila.mjs?v=4700594d'; import { EU, ENTRA, escolhe3, etiquetas, procurando, porTras, procura, prepara, mostraFim, ligaSair, quebrou, vaiEmbora, avisaJogo, AMIGO, telaErro, salaPorCodigo, avisosDaRede, textoFim } from './tela.mjs?v=4700594d';
+const PARTIDA = '../robo/bicho.html?v=c3ed1553&rede', T = {}, MODO = 'horda', robos = ['reage', 'junta', 'cedo'];
 // a pessoa escolhe o chefão; pela rede viajam os 3 bichos dele
 const HORDAS = { curupira:['mapinguari', 'capelobo', 'caipora'], boitata:['corposeco', 'sapo', 'ipupiara'], mula:['lobisomem', 'calango', 'saci'] }, bando = L => HORDAS[L[0]] || L, chefe = horda => Object.keys(HORDAS).find(c => HORDAS[c][0] === horda[0]);
 const CARTAS = [['curupira', 'Curupira', 'Bichos fortes que se curam', ['#b06a2c', '#5a2f12']], ['boitata', 'Boitatá', 'Bichos que param os rivais', ['#3f8f5c', '#1b4a30']], ['mula', 'Mula sem cabeça', 'Bichos rápidos que escapam', ['#a34638', '#54201a']]].map(([k, n, d, c]) => [k, n, d, `../robo/bicho-rei-${k}.webp`, c]);
@@ -8,7 +8,7 @@ let minha = ['curupira'];
 try {
 const CHAMADO = ENTRA.chamado;
 T.horda = escolher3('horda', CHAMADO ? 'Seu amigo chamou!' : 'Escolha sua horda', CHAMADO ? 'Escolha uma horda para o duelo.' : 'Uma horda contra a outra, sem torres.', CARTAS,
-  [['hud/bandeira.webp', 'Toque numa seta para escolher a estrada.'], ['hud/espadas.webp', 'Escolha um bicho e ele vai por essa estrada.'], ['hud/coracao.webp', 'Derrube o portão e o chefão do rival.']], CHAMADO ? 'Entrar no duelo' : 'Continuar');
+  [['hud/espadas.webp', 'Toque numa carta: o bicho vai para a estrada na hora. Ganha quem derrubar primeiro o portão da outra vila.']], CHAMADO ? 'Entrar no duelo' : 'Continuar');
 Object.assign(T.horda, { quantos:1, bando }); T.busca = procurando(); Object.assign(T, ENTRA.T); T.jogo = tela('jogo', '', 'jogo vazio'); T.jogo.dataset.dir = 1; etiquetas(T);
 const pagina = new Promise(ok => { window.__chega = ok; window.__quebrou = quebrou; }), quadro = el(`<iframe class="duas" title="partida" src="${PARTIDA}"></iframe>`, mapas), fora = { J:{}, para() {}, liga() {}, pronta:async () => { const p = await pagina; await p.traz(minha[0]); } };   // a arte desce antes de a sala começar a contar
 // o que o robô de prova enxerga (ferramentas/robos.mjs): só o que está na tela. As cartas ficam no quadro da partida, que ocupa a tela inteira: o ponto vale para a página
@@ -33,9 +33,9 @@ await (await pagina).partida({ jogo, lado, nome:rede.contra === 'robo' ? 'Robô'
   comeca:async () => { while (innerHeight > innerWidth) await espera(.2); const m = await comeca(); if (m.o === 'ja') comecouJa = true; else fim = fimDe(m); return m; },
   sair:b => { fimSair = ligaSair([b], rede, () => !!fim); }, anda:dt => avisa(rede.anda(dt)) });
 if (comecouJa) await acabou; fimSair?.(); avisa.tira();
-const P = jogo.P, i = lado, o = 1 - lado, S = P.lados, rei = l => Math.max(0, Math.ceil(100*(S[l].rei ? S[l].rei.hp/S[l].rei.max : S[l].vr))), gate = l => Math.max(0, Math.ceil(S[l].portao)), valeu = ['portao', 'tempo'].includes(fim.por) && fim.v >= 0, ven = fim.v === lado, q = (a, b) => valeu && a !== b ? +(a < b) : -1;
-const porque = fim.v < 0 && fim.por === 'portao' ? 'Os dois chefões caíram juntos.' : fim.v < 0 && fim.por === 'tempo' ? 'O tempo acabou empatado.' : !valeu ? textoFim(fim, lado) : fim.por === 'portao' ? ven ? 'O chefão do rival caiu.' : 'Seu chefão caiu.' : ven ? 'Seu chefão ganhou o duelo final.' : 'O chefão do rival ganhou o duelo final.';
+const P = jogo.P, i = lado, o = 1 - lado, S = P.lados, gate = l => S[l].portao > 0 ? Math.max(1, Math.round(S[l].portao)) : 0, valeu = ['portao', 'tempo'].includes(fim.por) && fim.v >= 0, ven = fim.v === lado, q = (a, b) => valeu && a !== b ? +(a < b) : -1;
+const porque = fim.v < 0 && fim.por === 'portao' ? 'Os dois portões caíram juntos.' : fim.v < 0 && fim.por === 'tempo' ? 'Acabou o tempo: empate, os dois portões com a mesma vida.' : !valeu ? textoFim(fim, lado) : fim.por === 'portao' ? ven ? 'Você derrubou o portão da outra vila.' : 'O rival derrubou o portão da sua vila.' : gate(i) === gate(o) ? `Acabou o tempo: ${ven ? 'você' : 'o rival'} derrubou mais bichos.` : ven ? 'Acabou o tempo: o portão da sua vila ficou com mais vida.' : 'Acabou o tempo: o portão da outra vila ficou com mais vida.';
 const cara = p => `../robo/bicho-rei-${chefe(sala.jogadores[p].horda)}.webp`;
-return mostraFim({ T, rede, eu:{ cara:cara(i) }, ELE:{ ...ELE, cara:cara(o) }, minha:bando(minha), fim, lado, vs, arenas:[], porque, linhas:[['Vida do chefão', rei(i), rei(o), q(rei(i), rei(o))], ['Vida do portão', gate(i), gate(o), q(gate(i), gate(o))], ['Bichos derrubados', S[o].caiu, S[i].caiu, q(S[o].caiu, S[i].caiu)]] });
+return mostraFim({ T, rede, eu:{ cara:cara(i) }, ELE:{ ...ELE, cara:cara(o) }, minha:bando(minha), fim, lado, vs, arenas:[], porque, linhas:[['Vida do portão', gate(i), gate(o), q(gate(i), gate(o))], ['Bichos que derrubou', S[o].caiu, S[i].caiu, valeu && fim.por === 'tempo' && gate(i) === gate(o) ? +!ven : -1]] });
 }
 } catch (e) { quebrou(e); }

@@ -1,15 +1,15 @@
 // A Horda entre duas pessoas: os dois aparelhos fazem esta mesma partida (regra.js) e só trocam os toques, na ordem que o servidor manda.
 // Roda no quadro da partida e no Node (frentes/pvp-rede/ferramentas/contas.mjs). Tem a mesma forma das partidas de frentes/pvp-rede/regras/.
 (raiz => {
-const { CHEFE, PODER, Partida } = raiz.Regra, { CONVIDADO, JEITOS, sorteDe, poder } = raiz.Robos;
-const PASSOS_S = 30, REGRA_S = 20, PENSA = 240;   // passos por segundo da rede e da regra; de quantos em quantos passos da regra o Robô pensa (12 s)
+const { CHEFE, PODER, Partida } = raiz.Regra, { CONVIDADO, JEITOS, sorteDe, poder, vez } = raiz.Robos;
+const PASSOS_S = 30, REGRA_S = 20;   // passos por segundo da rede e da regra. A vez de o Robô pensar é Robos.vez
 // O servidor já aceita um pedido com um número de 0 a 39 (['s', n]). É por ele que os toques viajam: o servidor não muda por causa deste modo
 const CHAMA = 8, DESFAZ = 10, VOLTA = 11, PODE = 12, NP = Object.keys(PODER);
 const PEDIDO = { manda:(i, tri) => ['s', i*2 + tri], chefe:tri => ['s', CHAMA + tri], desfaz:() => ['s', DESFAZ], volta:() => ['s', VOLTA], poder:(k, tri) => ['s', PODE + NP.indexOf(k)*2 + tri] };
 // a horda viaja como os 3 bichos do chefão; o 4º é sempre o mesmo
 const chefeDe = horda => Object.keys(CHEFE).find(c => CHEFE[c].bando.includes(horda[0])) || 'curupira', bandoDe = c => [...CHEFE[c].bando, CONVIDADO[c]];
 class Duas {
-  constructor({ hordas, regra = {} }) { const chefes = hordas.map(chefeDe); Object.assign(this, { chefes, ks:chefes.map(bandoDe), P:Partida({ ...regra, chefes }), n:0, m:0, fim:null, fatos:[], recusadas:0, mem:{} }); }
+  constructor({ hordas, regra = {} }) { const chefes = hordas.map(chefeDe); Object.assign(this, { chefes, ks:chefes.map(bandoDe), P:Partida({ chefes:[null, null], ...regra }), n:0, m:0, fim:null, fatos:[], recusadas:0, mem:{} }); }
   get tempo() { return this.n/PASSOS_S; }
   joga(l, [tipo, n]) { if (this.fim || tipo !== 's') return; const P = this.P, tri = n % 2;
     const ok = n < CHAMA ? P.escolhe(l, this.ks[l][n >> 1], tri) : n < DESFAZ ? P.escolhe(l, 'chefe', tri) : n === DESFAZ ? P.lados[l].plano.length > 0 && P.desfaz(l, P.lados[l].plano.length - 1) : n === VOLTA ? P.recolhe(l) : P.usa(l, NP[(n - PODE) >> 1], tri); if (!ok) this.recusadas++; }
@@ -20,7 +20,7 @@ class Duas {
   // quanto já passou desde o último passo da regra, para o desenho não andar aos pulos. sobra: parte do passo da rede que ainda falta
   resto(sobra) { return Math.max(0, Math.min(1/REGRA_S, (this.n + Math.min(1, sobra))/PASSOS_S - this.m/REGRA_S)); }
   // o Robô joga neste lado, só quando a partida é toda deste aparelho
-  robo(l, jeito, semente) { const sorte = sorteDe(semente); this.pensa = () => { if (this.m % PENSA === 100) JEITOS[jeito].joga(this.P, l, sorte, this.ks[l], this.mem); if (this.m % 20 === 10) poder(this.P, l, sorte); }; }
+  robo(l, jeito, semente) { const sorte = sorteDe(semente); this.pensa = () => { if (vez(this.P, this.m, JEITOS[jeito])) JEITOS[jeito].joga(this.P, l, sorte, this.ks[l], this.mem); if (this.m % 20 === 10) poder(this.P, l, sorte); }; }
   placar() { return { vida:[0, 1].map(l => this.P.vida(l)), ouro:this.P.lados.map(S => S.ouro), vivos:[0, 1].map(l => this.P.bichos.filter(b => b.l === l).length) }; }
   numeros() { const P = this.P, L = [this.n, P.t, P.leva]; for (const S of P.lados) L.push(S.ouro, S.portao, S.vr, S.carga, S.plano.length, S.caiu, S.rei ? S.rei.hp : -1); for (const b of P.bichos) L.push(b.id, b.l, b.tri, b.p, b.hp, b.t, b.tonto); return L; }
 }

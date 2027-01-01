@@ -6,9 +6,10 @@
 const Online = (() => {
 const TEM = !window.Capacitor && window.parent === window && /(^|\.)cercoencantado\.com\.br$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || /[?&]online=1/.test(location.search);   // só no site: o app das lojas e o artifact não têm a página da partida. ?online=1: testes de tela
 // amigo: já dá para jogar por sala (o endereço leva modo=); agora: já existe a busca de adversário na hora; robo: a página do modo contra o robô, em robo/ (montada na publicação por frentes/pvp/ferramentas/pacote-robo.mjs). Ligar um modo novo é trocar o false aqui
-const MODOS = TEM ? { online_horda:{ nome:'Horda', icone:'espadas', pe:'44,86,26', sub:'Bando contra bando. Derrube o portão!', arte:'online_horda', amigo:true, agora:true, robo:'bicho.html' }, online_cerco:{ nome:'Cerco', icone:'ic_escudo', pe:'146,68,18', sub:'Um ataca. O outro defende.', arte:'online_cerco', amigo:true, agora:true, robo:'cerco.html' }, online_corrida:{ nome:'Corrida', icone:'ui_relogio', pe:'8,88,104', sub:'Ondas iguais. Passe mais ondas.', arte:'online_corrida', amigo:false, agora:false, robo:'corrida.html' } } : {};
-// a Sobrevivência em dupla: os dois juntos contra os monstros (frentes/pvp-rede/dupla.mjs)
-if (TEM) MODOS.online_dupla = { nome:'Dupla', icone:'ic_escudo', pe:'52,92,40', sub:'Vocês dois juntos. Um só portão.', arte:'online_dupla', amigo:true, agora:true, robo:'?acao=robo&modo=dupla' };
+// CERCO: fora da prateleira desde 31/12 (confundia; volta em outra forma depois). O código e as salas por convite seguem; ?cerco=1 põe o cartão de volta no menu
+const CERCO = /[?&]cerco=1/.test(location.search);
+// a Dupla vem primeiro: os dois juntos contra os monstros (frentes/pvp-rede/dupla.mjs)
+const MODOS = TEM ? { online_dupla:{ nome:'Dupla', icone:'ic_escudo', pe:'52,92,40', sub:'Vocês dois juntos. Um só portão.', arte:'online_dupla', amigo:true, agora:true, robo:'?acao=robo&modo=dupla' }, online_horda:{ nome:'Horda', icone:'espadas', pe:'44,86,26', sub:'Bando contra bando. Derrube o portão!', arte:'online_horda', amigo:true, agora:true, robo:'bicho.html' }, ...(CERCO ? { online_cerco:{ nome:'Cerco', icone:'ic_escudo', pe:'146,68,18', sub:'Um ataca. O outro defende.', arte:'online_cerco', amigo:true, agora:true, robo:'cerco.html' } } : {}), online_corrida:{ nome:'Corrida', icone:'ui_relogio', pe:'8,88,104', sub:'Ondas iguais. Passe mais ondas.', arte:'online_corrida', amigo:false, agora:false, robo:'corrida.html' } } : {};
 const AMIGO = 'online/', ROBO = 'robo/', SALA = 'cerco-sala', DEMORA = 12000;   // DEMORA: ms até oferecer o voltar enquanto a partida carrega
 const Q = new URLSearchParams(location.search), LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), codigo = TEM ? (Q.get('sala') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) : ''; let aberta = false;
 try { aberta = TEM && !!sessionStorage.getItem(SALA); } catch (e) {}   // a página recarregou com a sala aberta: volta para ela
@@ -24,19 +25,24 @@ async function devolve() { const L = soltas; soltas = []; await Promise.race([ne
   for (const [i, src] of L) if (!i.complete || !i.naturalWidth) { i.removeAttribute('src'); insiste(i, src); } }
 
 // ---- a recompensa da partida online: essência, como no jogo normal, e um diamante na primeira vitória do dia contra gente ----
-// DESLIGADA até o Hugo aprovar os valores (liga: só com ?premio=1 no endereço). Sai do aviso de fim que a página da partida já manda para a medição ("fim modo contra resultado motivo", segundos).
+// Aprovada pelo Hugo em 31/12 e ligada para todos (?premio=0 desliga, para teste). Sai do aviso de fim que a página da partida já manda para a medição ("fim modo contra resultado motivo", segundos).
 // vitoria/derrota/empate: essência por partida; dia: a mais na primeira partida online do dia; robo: fração contra o Robô; teto: partidas pagas por dia; minimo: segundos para valer (sair logo não paga)
-const PREMIO = { liga:/[?&]premio=1/.test(location.search), vitoria:30, derrota:12, empate:20, dia:30, diamante:1, robo:.5, teto:8, minimo:60 }; let ganhei = 0;
-function premioDe(a, seg, feitas) { const m = /^fim (horda|cerco|corrida|dupla) (robo|amigo|pessoa) (ganhou|perdeu|empate) (portao|tempo|pontos|saiu|sumiu)$/.exec(a || ''); if (!m || !(seg >= PREMIO.minimo) || feitas >= PREMIO.teto) return null;
+const PREMIO = { liga:!/[?&]premio=0/.test(location.search), vitoria:30, derrota:12, empate:20, dia:30, diamante:1, robo:.5, teto:8, minimo:60 }; let ganhei = 0;
+function premioDe(a, seg, feitas) { const m = /^fim (horda|cerco|corrida|dupla) (robo|amigo|pessoa) (ganhou|perdeu|empate) (portao|tempo|pontos|saiu|sumiu)$/.exec(a || ''); if (!m || !(seg >= PREMIO.minimo) || feitas >= PREMIO.teto) return null; if (m[3] === 'perdeu' && (m[4] === 'saiu' || m[4] === 'sumiu')) return null;   /* quem sai no meio ou some não leva nada */
   const r = m[1] !== 'dupla' ? m[3] : m[4] === 'tempo' ? 'ganhou' : m[4] === 'portao' ? 'perdeu' : null; if (!r) return null;   /* a Dupla não tem vencedor entre os dois: segurar até o fim é a vitória */
   const base = { ganhou:PREMIO.vitoria, perdeu:PREMIO.derrota, empate:PREMIO.empate }[r], gente = m[2] !== 'robo';
   return { e:Math.round(base*(gente ? 1 : PREMIO.robo)) + (feitas ? 0 : PREMIO.dia), d:gente && r === 'ganhou' ? PREMIO.diamante : 0 }; }
 function premia(a, seg) { if (!PREMIO.liga) return; const d = new Date(), dia = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, g = SAVE.get('onlineDia', null), h = g && g.dia === dia ? g : { dia, n:0, dm:0 }, p = premioDe(a, seg, h.n); if (!p) return;
-  darEssencia(p.e); if (p.d && !h.dm) { darDiamante(p.d); h.dm = 1; } h.n++; SAVE.set('onlineDia', h); ganhei += p.e; }
+  let dm = 0; darEssencia(p.e); if (p.d && !h.dm) { darDiamante(p.d); h.dm = 1; dm = p.d; } h.n++; SAVE.set('onlineDia', h); ganhei += p.e; mostraPremio(p.e, dm); }
+// o prêmio é do pós-jogo: entra como mais uma linha do painel de resultado da partida, com o ícone e a cor que a essência tem no resto do jogo (#d9a6ff; diamante #8fe0ff), sem plaquinha. A tela de resultado é da página da partida, do mesmo site: espera por ela e escreve lá
+function mostraPremio(e, d) { const q = quadro, img = n => `<img src="${new URL('assets/loja/' + n + '.png', location.href).href}" alt="" style="display:block;flex:none;height:1.3em;width:1.3em;object-fit:contain;position:static;margin:0">`; let n = 0;
+  const t = setInterval(() => { if (quadro !== q || ++n > 100) return clearInterval(t); let p = null; try { p = q.contentDocument.querySelector('.tela.on[data-t="fim"] .placar'); } catch (x) {} if (!p) return; clearInterval(t); if (p.querySelector('.premio-online')) return;
+    const D = q.contentDocument, tb = p.querySelector('table'), so = p.querySelector('.so'), f = D.createElement(tb ? 'tr' : 'div'), c = tb ? f.appendChild(D.createElement('td')) : f; f.className = 'premio-online'; if (tb) c.colSpan = 3;   /* placar em tabela: mais uma linha; placar em grade (Cerco): linha inteira da grade do meio */
+    c.style.cssText = 'font:400 17px/1.1 "Lilita One",system-ui,sans-serif;color:#d9a6ff;white-space:nowrap;width:auto;text-align:center;padding-top:8px;grid-column:1/-1'; const par = (i, t, cor) => `<span style="display:inline-flex;align-items:center;gap:5px;vertical-align:middle;color:${cor};margin:0 6px">${img(i)}${t}</span>`; { const h = D.querySelector('.tela.on[data-t="fim"] h2'); if (h) c.style.fontFamily = q.contentWindow.getComputedStyle(h).fontFamily; }   /* a letra do título daquela página */ c.innerHTML = par('essencia', `+${e} de essência`, '#d9a6ff') + (d ? par('diamante', `+${d} diamante`, '#8fe0ff') : ''); (tb ? tb.tBodies[0] || tb : so || p).append(f); }, 200); }
 
 // ---- a camada ----
 let camada = null, quadro = null, espera = 0;
-function abre(url) { if (camada) return; camada = document.createElement('div'); camada.id = 'online'; quadro = document.createElement('iframe'); quadro.title = 'Partida online'; quadro.allow = 'web-share; clipboard-write; fullscreen'; quadro.src = url + (url.startsWith(AMIGO) && LOCAL && Q.get('servidor') ? '&servidor=' + encodeURIComponent(Q.get('servidor')) : '');   // servidor: só nos testes, no próprio computador
+function abre(url) { if (camada) return; SAVE.set('onlineJa', 1); camada = document.createElement('div'); camada.id = 'online'; quadro = document.createElement('iframe'); quadro.title = 'Partida online'; quadro.allow = 'web-share; clipboard-write; fullscreen'; quadro.src = url + (url.startsWith(AMIGO) && LOCAL && Q.get('servidor') ? '&servidor=' + encodeURIComponent(Q.get('servidor')) : '');   // servidor: só nos testes, no próprio computador
  
   const e = document.createElement('div'); e.className = 'espera'; e.innerHTML = '<img src="assets/logo_curto.webp" alt="Cerco Encantado"><span>Abrindo a partida…</span><button type="button" hidden>Voltar</button>'; e.lastChild.onclick = fecha; espera = setTimeout(() => { e.lastChild.hidden = false; }, DEMORA);
   camada.append(quadro, e); document.body.append(camada); if (!direto) { SFX.musica(null); cv.width = cv.height = 1; solta(); } quadro.onload = () => { try { quadro.contentWindow.focus(); } catch (x) {} }; }
@@ -46,7 +52,7 @@ function fecha() { if (!quadro) return; clearTimeout(espera); quadro.remove(); q
   const pago = ganhei; ganhei = 0; if (pago) camada.querySelector('.espera span').textContent = `Você ganhou ${pago} de essência`;
   Promise.all([devolve(), new Promise(ok => setTimeout(ok, pago ? 1800 : 0))]).then(() => { camada.remove(); camada = null; resize(); go('menu'); last = 0; requestAnimationFrame(frame); }); }
 addEventListener('message', e => { if (!quadro || e.source !== quadro.contentWindow || e.origin !== location.origin) return; const m = e.data === 'pvp-modos' ? 'sair' : e.data && e.data.duelo;   // pvp-modos: o sair da página do robô
-  if (m === 'ev') { if (e.data.n !== 'resumo') premia(e.data.a, e.data.v); window.medir?.(e.data.n === 'resumo' ? 'resumo' : 'online', e.data.a, e.data.v); return; }   // o que a página da partida quer medir
+  if (m === 'ev') { if (e.data.n !== 'resumo') try { premia(e.data.a, e.data.v); } catch (x) { console.error(x); } window.medir?.(e.data.n === 'resumo' ? 'resumo' : 'online', e.data.a, e.data.v); return; }   // o que a página da partida quer medir
   if (m === 'pronto') { clearTimeout(espera); camada.querySelector('.espera')?.remove(); } else if (m === 'sair' || m === 'robo') fecha(); });
 // no começo do index.html, só com direto
 function comeca() { if (Q.has('sala')) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); } abre(direto); }
@@ -72,7 +78,9 @@ function botao(r, b) { const im = IM.modo_torneio, m = r.x + r.w/2, pts = torta(
   if (!CALMO.matches && f > .5 && f < .85) { const x = r.x - 60 + (r.w + 120)*(f - .5)/.35, l = ctx.createLinearGradient(x - 40, 0, x + 40, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(.5, 'rgba(255,255,255,.22)'); l.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = l; ctx.fillRect(x - 40, r.y, 80, r.h); }   /* um reflexo atravessa a cada volta */
   ctx.restore(); nomeM('Online', r.x + 20, r.y + 41, 130, 38, b, 'left'); subM('1 contra 1', r.x + 18, r.y + 78, 142, 23, b, 'left');
   const sw = 74, sx = r.x + r.w - sw + 6, sy = r.y - 15; ctx.save(); ctx.beginPath(); ctx.roundRect(sx, sy, sw, 32, 8); ctx.fillStyle = '#2f9e44'; ctx.fill(); ctx.restore(); subM('Novo', sx + sw/2, sy + 17, sw - 14, 24, b, 'center', '#fff');
-  reg('btn', r, { box:b, hit:true, label:'botão Online' }); addHit(m, r.y + r.h/2, r.w, r.h, () => abrirModos('online')); }
+  reg('btn', r, { box:b, hit:true, label:'botão Online' }); addHit(m, r.y + r.h/2, r.w, r.h, () => estreia() ? abre(acoes('online_dupla').robo) : abrirModos('online')); }
+// a primeira vez no Online abre direto a Dupla com o Robô, o modo que todo mundo entende (Hugo, 31/12). Depois disso, o menu. Quem já jogou online antes desta regra (tem a conta do dia) não é estreante
+const estreia = () => MODOS.online_dupla && navigator.onLine !== false && !SAVE.get('onlineJa', 0) && !SAVE.get('onlineDia', null);
 
 // ---- as opções de um modo: só aparece o que ele já tem ----
 function acoes(k) { const m = MODOS[k], q = k.slice(7), sala = a => `${AMIGO}?acao=${a}${k === PORTA ? '' : '&modo=' + q}`;

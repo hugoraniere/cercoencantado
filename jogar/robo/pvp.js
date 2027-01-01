@@ -33,7 +33,7 @@ const mapas = el('<div id="mapas"></div>', document.body);
 const PRAZO_TELA = 1200, primeira = new Promise(ok => { addEventListener('load', ok); setTimeout(ok, PRAZO_TELA); });
 class Arena { static todas = [];
   constructor(mapa, semente = 7, metade = 0) { Object.assign(this, { semente, metade, x:0, y:0, z:1, vivos:new Map(), metros:0, troco:0, porTipo:{} }); Arena.todas.push(this); this.caixa = el('<div class="arena"></div>', mapas);
-    this.f = el('<iframe title="partida"></iframe>', this.caixa); primeira.then(() => { this.f.src = `jogo.html?v=c40914e1&mapa=${mapa}`; }); this.mede(); addEventListener('resize', () => this.mede()); }
+    this.f = el('<iframe title="partida"></iframe>', this.caixa); primeira.then(() => { this.f.src = `jogo.html?v=7221ee37&mapa=${mapa}`; }); this.mede(); addEventListener('resize', () => this.mede()); }
   mede() { this.w = metadeW(this.metade); this.f.style.width = this.w + 'px'; this.f.style.height = innerHeight + 'px'; }
   get J() { return this.f.contentWindow; } // roda um trecho dentro do jogo. Cada trecho vira uma função uma vez só, num <script> do próprio quadro: assim não precisa de eval, que algumas páginas proíbem
   ev(s) { const J = this.J, F = J.__F ||= new Map(); let f = F.get(s); if (!f) { const e = J.document.createElement('script'); e.textContent = s.endsWith('; 0') || s.endsWith('; 0;') ? `window.__f = () => { ${s}; }` : `window.__f = () => (${s})`; J.document.head.append(e); e.remove(); f = J.__f; F.set(s, f); } return f(); } get S() { return this.J.__T.S(); }
@@ -67,7 +67,7 @@ class Arena { static todas = [];
   mais(v) { this.troco += v; const n = Math.floor(this.troco); if (n) { this.troco -= n; this.S.gold += n; } }
   // passo = velocidade em relação ao jogo; vida = força em relação à onda
   // cada metro andado rende 0,8 moeda a quem mandou, até metade do preço do monstro (números da simulação, frentes/pvp-simulador)
-  solta(kind, { vida = 1, passo = 1.45, d = 0 } = {}) { this.J.__k = kind; this.J.__d = d; const t = this.ev('(() => { const t = makeEnemy(__k, __d); S.trolls.push(t); return t; })()'); t.hp = t.max = Math.round(t.hp*vida); t.speed *= passo; t.voltas = 9;   /* corpo-seco não levanta: aqui não dá para tocar nele */
+  solta(kind, { vida = 1, passo = 1.45, d = 0, ouro = 1 } = {}) { this.J.__k = kind; this.J.__d = d; const t = this.ev('(() => { const t = makeEnemy(__k, __d); S.trolls.push(t); return t; })()'); t.hp = t.max = Math.round(t.hp*vida); t.speed *= passo; if (ouro !== 1) t.gold = Math.max(1, Math.round(t.gold*ouro));   /* ouro: quanto vale derrubar, em vezes do jogo solo */ t.voltas = 9;   /* corpo-seco não levanta: aqui não dá para tocar nele */
     this.vivos.set(t, d); const b = BICHO[kind]; t.rende = b ? b.p/(b.n1 || 1)/2 : 0; return t; }
   // quanto a horda andou desde a última conta, em metros (a estrada inteira tem 100)
   conta() { let m = 0; this.renda = 0; for (const [t, d] of this.vivos) { if (t.d > d) { const n = (t.d - d)/this.TOTAL*100, g = Math.min(t.rende, n*.8); m += n; this.porTipo[t.kind] = (this.porTipo[t.kind] || 0) + n; t.rende -= g; this.renda += g; } this.vivos.set(t, Math.max(d, t.d)); if (!this.S.trolls.includes(t)) this.vivos.delete(t); } this.metros += m; return m; }
@@ -90,17 +90,21 @@ class Arena { static todas = [];
   cor() { if (this.T) this.J.__time = { nivel:NIVEL, torre:this.T[0], bicho:this.T[1], e:this.px(0, 0)[2]*this.z }; }
   // maior lugar vazio do mapa para o quadro pequeno: não cobre estrada, plataforma (com a torre em pé) nem os botões. usados = retângulos em pixels da tela
   livre(usados, prop = .6, max = 250, justo = false, folga = 14) { const P = [], H = 26*U.u, m = 6 + ENT; for (let d = 0; d < this.TOTAL; d += 14) { const [x, y] = this.J.__T.at(d); for (let i = 0; i < 8; i++) P.push(this.px(x + (38 + folga)*Math.cos(i*.785), y + (34 + folga)*Math.sin(i*.785))); }
-    this.SPOTS.forEach(([x, y], i) => { if (this.ARMA[i]) return P.push(this.px(x, y)); for (let u = justo ? -46 : -76; u <= 76; u += 16) for (let v = justo ? -70 : -104; v <= 48; v += 20) P.push(this.px(x + u, y + v)); });
+    this.SPOTS.forEach(([x, y], i) => { if (this.ARMA[i]) return P.push(this.px(x, y)); for (let u = justo ? -66 : -76; u <= 76; u += 16) for (let v = justo ? -70 : -104; v <= 48; v += 20) P.push(this.px(x + u, y + v)); });
     const bate = (x, y, w, h) => usados.some(([l, t, L, A]) => x < l + L && x + w > l && y < t + A && y + h > t) || P.some(([p, q]) => p > x && p < x + w && q > y && q < y + h);
     for (let w = max*U.u; w >= 84*U.u; w -= 6) { const h = w*prop; for (let y = 8; y + h + H < innerHeight - 8; y += 6) for (let x = innerWidth - m - w; x >= m; x -= 6) if (!bate(x, y, w, h + H)) return [x, y + H, w, h]; } /* sem lugar com a borda da estrada livre: aceita encostar nela; depois, janela mais baixa e mais perto das bases */ return folga ? this.livre(usados, prop, max, justo, 0) : justo ? null : this.livre(usados, .5, max, true); }
   // o menu de construir do jogo já desvia dos botões dele; aqui ele aprende onde estão os nossos (retângulos em pixels da tela)
   desvia(rs) { const [e, f, a] = this.px(0, 0), b = this.metade === 2 ? innerWidth - this.w : 0; this.J.__caixas = rs.map(([x, y, w, h]) => [(x - b - e)/a, (y - f)/a, (x - b + w - e)/a, (y + h - f)/a]); }
+  // o menu da torre fecha quando a obra começa: fica à vista a obra, e não um "Cancelar" no lugar do "Destruir". Quem toca de novo na torre em obra ainda pode cancelar
+  fechaNaObra() { const S = this.S, t = S.sel != null && S.towers[S.sel], em = this.emObra ||= new Set(); if (t && t.obra > 0 && !em.has(t)) S.sel = null; em.clear(); for (const x of S.towers) if (x && x.obra > 0) em.add(x); }
   liga(v) { this.caixa.classList.toggle('on', v); }
   para(v) { if (this.J) this.J.__parado = v; }
   vel(n) { this.S.speed = n; } }
 
 // ---- telas, sempre deitadas ----
 const palco = el('<div id="palco"></div>', document.body); const SIM = 'O adversário é um robô'; el(`<div class="sim">${SIM}</div>`, palco); el('<div id="gire">Vire o celular de lado<br>para jogar<button class="volta" data-volta><span>Voltar</span></button></div>', document.body);
+// a letra do jogo antes da tela: em internet lenta, quem chegava pelo link via 2 a 6 s de letra comum. Pede as letras já e segura a tela (por trás do "Abrindo a partida…" do jogo) até elas chegarem, no máximo 6 s
+document.documentElement.classList.add('semletra'); const FONTES = Promise.race([Promise.all(['400 20px "Lilita One"', '600 16px Signika', '700 16px Signika'].map(f => document.fonts.load(f))).catch(() => {}), espera(6)]).then(() => document.documentElement.classList.remove('semletra'));
 // letra de 12 px e toque de 44 px no menor celular (568 x 320); em tela maior tudo cresce junto
 function ajusta() { U.u = Math.max(1, Math.min(innerWidth/660, innerHeight/340)); U.W = innerWidth/U.u; U.H = innerHeight/U.u; palco.style.cssText = `width:${U.W}px;height:${U.H}px;transform:scale(${U.u})`; } addEventListener('resize', ajusta); ajusta();
 // etiqueta do quadro, sempre da largura dele
@@ -121,7 +125,7 @@ function medePartida(modo, dados) { const ini = Rel.agora(), id = Math.random().
   window.__saiu = () => fecha('saiu'); return fecha; }
 // as torres do lado da pessoa numa vila, sem contar as que já vieram prontas (antes)
 const contaTorres = (a, antes = []) => { const T = {}, U = {}; a.S.towers.forEach((t, i) => { if (!t || a.ARMA[i]) return; const v = antes.find(x => x[0] === i && x[1] === t.type); if (!v) T[t.type] = (T[t.type] || 0) + 1; const n = (t.lvl || 0) - (v?.[2] || 0); if (n > 0) U[t.type] = (U[t.type] || 0) + n; }); return { T, U }; };
-function mostra(t, fica = .25) { const c = t.classList.contains('jogo') ? 'some' : 'sai'; for (const x of palco.querySelectorAll('.tela.on')) if (x !== t) { x.classList.replace('on', c); espera(fica).then(() => x.classList.remove(c)); } t.classList.remove('sai', 'some'); t.classList.add('on'); if (parent !== window) parent.postMessage({ duelo:'pronto' }, location.origin);   /* já há o que ver: a tela de espera do jogo sai */ const sm = $('.sim'), era = palco.dataset.jogo; palco.dataset.jogo = c; if (c === 'some' || era === 'some') { sm.style.visibility = 'hidden'; espera(.3).then(() => { sm.style.visibility = ''; }); } sm.innerHTML = t.dataset.sim || SIM; $('.sim').classList.toggle('dir', !!t.dataset.dir); }
+function mostra(t, fica = .25) { const c = t.classList.contains('jogo') ? 'some' : 'sai'; for (const x of palco.querySelectorAll('.tela.on')) if (x !== t) { x.classList.replace('on', c); espera(fica).then(() => x.classList.remove(c)); } t.classList.remove('sai', 'some'); t.classList.add('on'); if (parent !== window) FONTES.then(() => parent.postMessage({ duelo:'pronto' }, location.origin));   /* já há o que ver: a tela de espera do jogo sai */ const sm = $('.sim'), era = palco.dataset.jogo; palco.dataset.jogo = c; if (c === 'some' || era === 'some') { sm.style.visibility = 'hidden'; espera(.3).then(() => { sm.style.visibility = ''; }); } sm.innerHTML = t.dataset.sim || SIM; $('.sim').classList.toggle('dir', !!t.dataset.dir); }
 const FUNDO = `<div class="fundo esc" style="background-image:url(${A}titulo.webp)"></div>`, regras = L => `<div class="painel regras">${L.map(([i, s]) => `<div><img src="${A}${i}" alt=""><span>${s}</span></div>`).join('')}</div>`;
 const topo = (t, sub = '', dir = '') => `<div class="topo"><button class="volta" data-volta aria-label="Voltar"><img src="${A}ui/ui_voltar.webp" alt=""></button><h1>${t}</h1><p class="sub">${sub}</p>${dir}</div>`;
 document.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && !b.disabled) { b.classList.add('aperta'); setTimeout(() => b.classList.remove('aperta'), 130); } });
@@ -132,7 +136,7 @@ const escolha = (bs, auto, depois) => new Promise(ok => { const L = [].concat(bs
 
 const cartao = ({ nome, estado, arte, cor, pos = 'center', selo }, tag = 'button', extra = '') => `<${tag} class="cartao" ${extra} style="--c:${cor}"><div class="arte" style="background-image:url(${A}${arte});background-position:${pos}"></div><div class="tx"><b>${nome}</b><span>${estado}</span></div>${selo ? `<div class="selo">${selo}</div>` : ''}</${tag}>`;
 // o saguão de exemplo só aparece no vídeo (?auto=1): os botões dele não funcionam. Quem joga vai direto à primeira escolha
-const entrada = async (t, s) => { if (!AUTO) { window.__PRONTO = true; return; } mostra(t); await comecou(); await escolha($('[data-pvp]', t), $('[data-pvp]', t), s); };
+const entrada = async (t, s) => { if (!AUTO) { FONTES.then(() => { window.__PRONTO = true; }); return; } mostra(t); await comecou(); await escolha($('[data-pvp]', t), $('[data-pvp]', t), s); };
 function saguao(m) { return tela('saguao', `<div class="fundo" style="background-image:url(${A}fundo_vila.webp)"></div>
   <div class="alto"><span class="pil"><img src="${A}loja/essencia.webp" alt="essência">640</span><span class="pil"><img src="${A}loja/diamante.webp" alt="diamantes">12</span><div style="flex:1"></div><span class="volta"><img src="${A}ui/ui_engrenagem.webp" alt="configurações"></span></div>
   <div class="esq"><div class="bt ma"><span>Montar defesa</span></div>${[['loja/diamante', 'Loja'], ['ui/ui_missoes', 'Missões'], ['ui/ui_trofeu', 'Placar'], ['ui/ui_ajuda', 'Catálogo']].map(([i, n]) => `<div class="mini"><img src="${A}${i}.webp" alt="">${n}</div>`).join('')}</div>
@@ -157,17 +161,25 @@ const carta = k => `<button class="carta" data-k="${k}" aria-label="${BICHO[k].n
 const metros = s => `<div class="chip"><img src="${A}ui/ui_estrela.webp" alt=""><span class="qm">${s}</span><b class="mt">0 m</b></div>`;
 async function fala(t, s, x, y) { const f = el(`<div class="fala" style="left:${x}px;top:${y}px">${s}</div>`, t); await espera(.03); f.classList.add('on'); await espera(1.5); f.classList.remove('on'); await espera(.2); f.remove(); }
 const poe = (r, s, v) => { const e = $(s, r); v = String(v); if (e && e.textContent !== v) e.textContent = v; };
+// placar da Corrida: uma raia por lado, com o rosto correndo pelas ondas e a onda de cada um ao lado. L = [[classe, nome, retrato]]
+const corrida = (L, n) => `<div class="pista" style="--n:${n}">${L.map(([c, nome, cara]) => `<div class="fx ${c}"><b>${nome}</b><div class="tr"><i class="ln"></i><img class="cor" src="${A}${cara}" alt=""></div><span class="od"><i>onda</i> <u>1</u></span></div>`).join('')}</div>`;
+function corre(t, s, x, onda, n) { const f = $(`.pista .${s}`, t), p = Math.max(0, Math.min(n, x - 1))/n*100 + '%', o = Math.min(n, Math.max(1, onda)), c = $('.cor', f); c.style.left = $('.ln', f).style.width = p; if (f.onda !== o) { if (f.onda) { c.classList.remove('pulo'); void c.offsetWidth; c.classList.add('pulo'); } f.onda = o; poe(f, '.od u', o); }
+  f.x = x; const g = $(`.pista .${s === 'eu' ? 'ele' : 'eu'}`, t); f.classList.toggle('frente', x > (g.x || 1) + .04); g.classList.toggle('frente', (g.x || 1) > x + .04); }   /* o número amarelo é de quem está na frente */
+// a moeda do monstro derrubado voa até o contador: a mesma imagem do contador, só mudando de lugar. cofre = o contador de moedas da tela
+function moedaVoa(a, cofre) { for (const f of a.S.fx) { if (f.kind !== 'gold' || f.voou || f.t < 0) continue; f.voou = true; if (document.querySelectorAll('.voa').length > 5) continue;
+    const [x, y] = a.px(f.x - 16, f.y), i = $('img', cofre), b = i.getBoundingClientRect(), z = b.width, dx = b.left - (x - z/2), dy = b.top - (y - z/2), m = el(`<img class="voa" src="${A}hud/moeda.webp" alt="" style="left:${x - z/2}px;top:${y - z/2}px;width:${z}px">`, document.body);
+    m.animate([{ transform:'none', opacity:0 }, { transform:'translateY(-8px)', opacity:1, offset:.15 }, { transform:`translate(${dx*.55}px,${dy*.55 - 26}px) scale(1.15)`, offset:.6, easing:'ease-in' }, { transform:`translate(${dx}px,${dy}px)`, opacity:1 }], { duration:800, delay:200, fill:'backwards', easing:'ease-out' }).onfinish = () => { m.remove(); cofre.classList.remove('pulo'); void cofre.offsetWidth; cofre.classList.add('pulo'); }; } }
 // aviso embaixo à esquerda, no lugar da ficha, para não cobrir a estrada nem as torres
 // compra no vídeo: espera o dinheiro dar e toca no cartão
 async function compra(c, ate = 5) { const lim = Rel.agora() + ate*1000; await espera(.05); while (c.classList.contains('sem') && Rel.agora() < lim) await espera(.05); await toca(c); }
 async function aviso(t, s, dur, onde = 'left:var(--e);bottom:6px') { const c = onde.includes('6px') && !onde.includes('36px') && !onde.includes('42px') ? $('.chip', t) : null; if (c) c.style.visibility = 'hidden'; const a = el(`<div class="aviso" role="status" style="${onde}">${s}</div>`, palco); a.tira = () => { a.remove(); if (c) c.style.visibility = ''; }; await espera(.03); a.classList.add('on'); if (dur) { await espera(dur); a.tira(); } return a; }
 
 // so = [[número, texto]]: quando a diferença foi grande, mostra só o que a pessoa fez. dica = [imagem, texto] no lugar do prêmio
-function resultado({ titulo, a, b, linhas, premio, bts, so, dica = ['ui/ui_trofeu.webp', premio] }) { const g = (x, l) => x === l ? ' class="g"' : '';
-  return tela('fim', `${FUNDO}<h2>${titulo}</h2><div class="placar painel"><div class="c meu"><img src="${A}${a.cara}" alt=""><span>${a.n}</span></div>${so ? `<div class="so">${so.map(([n, t]) => `<b>${n}</b><span>${t}</span>`).join('')}</div>` : `<table class="${linhas.length > 2 ? 'r4' : ''}">${linhas.map(([m, x, y, q]) => `<tr><td${g(q, 0)}>${x}</td><td class="m">${m}</td><td${g(q, 1)}>${y}</td></tr>`).join('')}</table>`}<div class="c rival"><img src="${A}${b.cara}" alt="" style="transform:scaleX(-1)"><span>${b.n}</span></div></div>
+function resultado({ titulo, a, b, linhas, premio, bts, so, porque, dica = ['ui/ui_trofeu.webp', premio] }) { const g = (x, l) => x === l ? ' class="g"' : '';
+  return tela('fim', `${FUNDO}<h2>${titulo}</h2>${porque ? `<p class="pq">${porque}</p>` : ''}<div class="placar painel"><div class="c meu"><img src="${A}${a.cara}" alt=""><span>${a.n}</span></div>${so ? `<div class="so">${so.map(([n, t]) => `<b>${n}</b><span>${t}</span>`).join('')}</div>` : `<table class="${linhas.length > 2 ? 'r4' : ''}">${linhas.map(([m, x, y, q]) => `<tr><td${g(q, 0)}>${x}</td><td class="m">${m}</td><td${g(q, 1)}>${y}</td></tr>`).join('')}</table>`}<div class="c rival"><img src="${A}${b.cara}" alt="" style="transform:scaleX(-1)"><span>${b.n}</span></div></div>
   <div class="pe"><div class="painel"><img src="${A}${dica[0]}" alt=""><span>${dica[1]}</span></div>${bts.map(([n, c, d]) => `<button class="bt ${c}" data-${d}><span>${n}</span></button>`).join('')}</div>`, 'menu fim'); }
 // o vídeo só começa com o saguão já inteiro na tela
-const comecou = async () => { await espera(.4); window.__PRONTO = true; };
+const comecou = async () => { await Promise.all([espera(.4), FONTES]); window.__PRONTO = true; };
 const fimDoVideo = () => { window.__FIM = true; };
 // volta ao saguão recarregando: protótipo sempre começa limpo
 document.addEventListener('click', e => { if (e.target.closest('[data-volta],[data-sai]')) { window.__saiu?.(); if (parent !== window) { parent.postMessage('pvp-modos', '*'); parent.postMessage({ duelo:'sair' }, location.origin); } else location.href = '../'; } else if (e.target.closest('[data-inicio]')) location.reload(); });

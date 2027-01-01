@@ -41,7 +41,12 @@ const JEITOS = {
   // controle da medição: gasta tudo toda vez, mas o bicho e a trilha são sorteados. O chefão segue a mesma regra dos outros
   acaso:{ nome:'Ao acaso', fraco:true, joga(P, l, sorte, ks) { gasta(() => poe(P, l, ks[Math.floor(sorte()*4)], +(sorte() < .5))); } },
   // quem nunca jogou: escolhe qualquer um, em qualquer trilha, e às vezes esquece
-  iniciante:{ nome:'Iniciante', fraco:true, joga(P, l, sorte, ks) { if (sorte() < .2) return; gasta(() => poe(P, l, ks[Math.floor(sorte()*4)], +(sorte() < .5)), 3) } } };
+  iniciante:{ nome:'Iniciante', fraco:true, pausa:160, folga:.2, vezes:1, joga(P, l, sorte, ks) { const I = JEITOS.iniciante; if (sorte() < I.folga) return; gasta(() => poe(P, l, ks[Math.floor(sorte()*4)], +(sorte() < .5)), I.vezes) } },
+  // só para medir: a pessoa que nunca jogou e só segue o que a tela mostra. Toca na carta de borda verde (a que vence um rival que está em campo); sem nenhuma, numa carta qualquer que dê para pagar. m.troca: também olha em que estrada o rival está mais perto
+  dicas:{ nome:'Segue as dicas', fraco:true, pausa:50, joga(P, l, sorte, ks, m) { const vivos = P.bichos.filter(b => b.l !== l && b.st !== 'morre' && !b.rei), da = ks.filter(k => P.pode(l, k)); if (!da.length) return; let t = 0; if (m.troca) { const T = olha(P, l); t = T[1].perto > T[0].perto ? 1 : 0; }
+    const boa = da.find(k => vivos.some(b => Regra.vence(k, b.k))); if (boa) return poe(P, l, boa, t); if (sorte() < .6) poe(P, l, da[Math.floor(sorte()*da.length)], t); } } };
+// a vez de pensar, em passos da regra (20 por segundo). Com sino, uma vez por abertura dos portões; sem sino (envio na hora), a cada "pausa" passos: os robôs bons a cada 6 s (juntam moeda para o bicho certo; a cada 2,5 s só dava para o mais barato e perdiam de quem joga ao acaso), os de medir a cada 2,5 s, e o iniciante 8 s e um bicho por vez (a moeda dele bate no teto e sobra)
+const vez = (P, q, J) => P.R.sino ? q % 240 === 100 : q % (J.pausa || (J.fraco ? 50 : 120)) === 20;
 for (const J of Object.values(JEITOS)) if (!J.fraco) { const f = J.joga; J.joga = (P, l, s, ks, m) => { chefao(P, l, s, m); f(P, l, s, ks, m); }; }
 const CONVIDADO = { curupira:'aranha', boitata:'aranha', mula:'capelobo' };   // quem completa cada chefão: é a sugestão da tela
 const sorteDe = s => { s = (s*2654435761 >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s/4294967296; }; };
@@ -51,5 +56,5 @@ function poder(P, l, sorte, modo = 'hora') { const S = P.lados[l]; if (!P.R.pode
     const nossos = P.bichos.filter(b => b.l === l && b.tri === tri && b.st !== 'morre').length, V = { corisco:valor(forte, D.corisco.dano*(forte.rei ? .5 : 1)), foguetorio:os.filter(b => Math.abs(b.p - frente.p) <= D.foguetorio.raio).reduce((a, b) => a + valor(b, D.foguetorio.dano*(b.rei ? .5 : 1)), 0), redemoinho:os.filter(b => b.p > P.L*.7).reduce((a, b) => a + (P.B[b.k].preco || 120)/P.B[b.k].n, 0)*(nossos ? .25 : .55)*(P.noite() ? 1.4 : 1) };
     for (const k in V) if (V[k] > m) { m = V[k]; q = [k, tri]; } }
   return q && (modo === 'ja' || m >= (S.carga >= P.R.guarda - .1 ? 20 : +P.R.espera || 45)) ? P.usa(l, q[0], q[1]) : false; }
-raiz.Robos = { poder, JEITOS, sorteDe, CONVIDADO, PAPEL, olha };
+raiz.Robos = { vez, poder, JEITOS, sorteDe, CONVIDADO, PAPEL, olha };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
