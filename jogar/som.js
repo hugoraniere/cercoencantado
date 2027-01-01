@@ -1,7 +1,7 @@
 // som.js: todo o som do Castle Spellguard (efeitos e música).
 // Os efeitos vêm de três lugares: arquivos CC0 da Kenney em assets/sons (ver CREDITOS.txt), sons sintetizados aqui
 // (feitos uma vez, logo depois do primeiro toque) e a música, composta aqui também, nota por nota, e gravada num
-// buffer que dá a volta sem emenda. Nada é baixado da internet e nada imita música conhecida.
+// buffer que dá a volta sem emenda. Na partida toca a trilha gravada do mapa (assets/musica, TRILHA); a composta aqui fica de reserva. Nada imita música conhecida.
 // Funciona no navegador (SFX, com WebAudio) e no node (SOM_SINTESE, para medir e gravar os sons em WAV).
 (function (G) {
 'use strict';
@@ -292,6 +292,10 @@ const DEF = {
 // nomes antigos (o código do jogo ainda chama alguns): [som, tom, volume]
 const ALIAS = { sumico:['saci_some', 1, 1], escudo:['jabuti_escudo', 1, 1], escudo_quebra:['vidro_quebra', 1, 1], curupira_voz:['assovio', 1, 1] };
 const MAX_TOTAL = 14, MUS_VOL = .34;   // teto de vozes de efeito ao mesmo tempo; música bem abaixo dos efeitos
+// trilha da partida em cada mapa (assets/musica/*.m4a): volta = duração da música em s; vol = ganho que a põe no volume medido da faixa "jogo" (-19,6 LUFS), que já estava equilibrada com os efeitos.
+// O arquivo traz 0,5 s do começo repetido no fim. Repetir de COSTURA até COSTURA + volta cai sempre em som igual dos dois lados, mesmo que o navegador deixe na frente a folga do AAC (até 0,25 s)
+const TRILHA = { campo:{ arq:'campo-1', volta:48, vol:.91 }, sertao:{ arq:'sertao-1', volta:50, vol:.87 }, pantano:{ arq:'pantano-1', volta:2179059/44100, vol:1.08 } };
+const COSTURA = .25, PACIENCIA = 4000;   // PACIENCIA: ms esperando a trilha descer (a música de antes segue tocando) até começar a composta
 // teto por grupo: ataques de torre (t) e poderes de monstro (m) nunca enchem a mistura sozinhos
 const GRUPO = { t:4, m:2 };
 
@@ -349,7 +353,14 @@ const SFX = (() => {
     src.onended = () => { vozes[n]--; total--; if (g) gvozes[g]--; gn.disconnect(); }; src.start(now + (o.delay || 0)); return true;
   }
   // música: uma faixa por vez; a troca abaixa a anterior e sobe a nova (sem sobrepor), e o pedido repetido não faz nada
-  const MUS = { quer:null, atual:null, fontes:[], faixas:{}, abafo:1, fazendo:{},
+  const MUS = { quer:null, atual:null, fontes:[], faixas:{}, abafo:1, fazendo:{}, mapa:null, trilha:null, relogio:0,
+    // trilha do mapa: uma aberta por vez (uns 10 MB). Desce depois da arte da partida; não veio ou não abriu: falhou, e toca a composta
+    traz(mapa) { if (this.trilha && this.trilha.mapa === mapa) return this.trilha; const t = this.trilha = { mapa, b:null, falhou:false, pediu:false, desde:performance.now() }, { arq, volta } = TRILHA[mapa];
+      const fim = b => { if (this.trilha !== t) return; if (this.quer === 'menu') { this.trilha = null; return; } if (b && b.duration >= COSTURA + volta) t.b = b; else t.falhou = true; if (this.quer === 'jogo') this.tocar('jogo', true); };
+      const pede = () => { if (this.trilha !== t) return; if (G.__PARTIDA === false || G.__LUTA === false) { setTimeout(pede, 200); return; } t.pediu = true;
+        fetch('assets/musica/' + arq + '.m4a', { priority:'low' }).then(r => { if (!r.ok) throw new Error(arq); return r.arrayBuffer(); }).then(a => this.trilha === t ? new Promise((ok, no) => { const p = ac.decodeAudioData(a, ok, no); if (p) p.catch(no); }) : null).then(fim, () => fim(null)); };
+      pede(); return t; },
+    solta() { const t = this.trilha; if (t && (t.b || t.falhou || !t.pediu)) this.trilha = null; },   // descendo agora: deixa terminar, para não pedir duas vezes
     acorda() { if (this.quer) this.tocar(this.quer, true); },
     faixa(nome) { if (this.faixas[nome] || this.fazendo[nome]) return this.faixas[nome]; this.fazendo[nome] = true;
       const pronta = m => { const b = ac.createBuffer(2, m.E.length, m.SR); b.getChannelData(0).set(m.E); b.getChannelData(1).set(m.D); this.faixas[nome] = b; this.fazendo[nome] = false;
@@ -359,28 +370,32 @@ const SFX = (() => {
         w.addEventListener('error', () => { this.w = null; if (!this.faixas[nome]) pronta(musica(nome, 22050)); }, { once:true }); w.postMessage({ nome, SR:22050 }); }   // Worker falhou: compõe aqui
       else setTimeout(() => pronta(musica(nome, 22050)), 0);   // sem Worker: compõe aqui mesmo
       return null; },
-    tocar(nome, forca) { if (nome === this.quer && !forca) return; this.quer = nome; if (!ac) return;
+    tocar(pedido, forca, mapa = this.mapa) { if (pedido === this.quer && mapa === this.mapa && !forca) return; this.quer = pedido; this.mapa = mapa; clearTimeout(this.relogio); if (!ac) return;
+      if (pedido === 'menu') this.solta();
+      if (pedido && !aj().musica) { this.parar(); return; }   // desligada: nem prepara (economiza no celular)
+      const t = pedido === 'jogo' && TRILHA[mapa] ? this.traz(mapa) : null, T = t && t.b ? TRILHA[mapa] : null, nome = T ? T.arq : pedido;
       if (nome === this.atual) return;
-      if (nome && !aj().musica) { this.parar(); return; }   // desligada: nem prepara (economiza no celular)
-      const b = nome && this.faixa(nome); if (nome && !b) { this.parar(); return; }   // ainda compondo: toca quando ficar pronta
+      if (t && !t.b && !t.falhou) { const resta = t.desde + PACIENCIA - performance.now(); if (resta > 0) { this.relogio = setTimeout(() => this.tocar(pedido, true), resta + 20); return; } }   // a trilha avisa quando chegar
+      const b = T ? t.b : nome && this.faixa(nome); if (nome && !b) { this.parar(); return; }   // ainda compondo: toca quando ficar pronta
       this.parar(); if (!nome) return;
-      const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime; s.buffer = b; s.loop = true; s.loopStart = 0; s.loopEnd = b.duration;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .8); s.connect(g); g.connect(busMus); s.start(t + .05);
+      const s = ac.createBufferSource(), g = ac.createGain(), agora = ac.currentTime; s.buffer = b; s.loop = true; s.loopStart = T ? COSTURA : 0; s.loopEnd = T ? COSTURA + T.volta : b.duration;
+      g.gain.setValueAtTime(0, agora); g.gain.linearRampToValueAtTime(T ? T.vol : 1, agora + .8); s.connect(g); g.connect(busMus); s.start(agora + .05);
       this.fontes.push({ s, g, nome, vivo:true }); this.atual = nome;
-      ['jogo', 'chefe', 'menu'].forEach(f => f !== nome && setTimeout(() => this.faixa(f), 1500)); },
+      if (T) delete this.faixas.jogo;   // a reserva não é mais precisa: devolve 6,5 MB
+      ['jogo', 'chefe', 'menu'].forEach(f => f !== nome && !(f === 'jogo' && TRILHA[mapa]) && setTimeout(() => this.faixa(f), 1500)); },
     parar() { if (!ac) return; const t = ac.currentTime;
       for (const f of this.fontes) if (f.vivo) { f.vivo = false; f.g.gain.cancelScheduledValues(t); f.g.gain.setValueAtTime(f.g.gain.value, t); f.g.gain.linearRampToValueAtTime(0, t + .6); f.s.stop(t + .65);
         f.s.onended = () => { this.fontes = this.fontes.filter(o => o !== f); f.g.disconnect(); }; }
       this.atual = null; },
     tocando() { return this.fontes.filter(f => f.vivo).map(f => f.nome); },
   };
-  function musicaQuer(nome) { MUS.tocar(nome); }
+  function musicaQuer(nome, mapa) { MUS.tocar(nome, false, mapa); }   // mapa: com 'jogo', escolhe a trilha; sem mapa, toca a composta
   function pausa(p) { const k = p ? .45 : 1; if (MUS.abafo !== k) { MUS.abafo = k; aplica(); } }   // na pausa a música abaixa
   function setMusica(v) { aj().musica = v; gravar(); aplica(); if (v) MUS.tocar(MUS.quer, true); else MUS.parar(); }
   function setEfeitos(v) { aj().efeitos = v; gravar(); aplica(); }
   // o botão de som do HUD: se algo toca, desliga tudo; se tudo está mudo, liga os dois
   function toggle() { const v = !(aj().musica || aj().efeitos); aj().musica = aj().efeitos = v; gravar(); aplica(); if (v) MUS.tocar(MUS.quer, true); else MUS.parar(); }
-  return { unlock, play, toggle, musica:musicaQuer, pausa, setMusica, setEfeitos, MUS, DEF, buf, tem:n => !!(buf[n] || (ALIAS[n] && buf[ALIAS[n][0]])), vozes:() => ({ ...vozes, total }),
+  return { unlock, play, toggle, musica:musicaQuer, pausa, setMusica, setEfeitos, MUS, TRILHA, COSTURA, DEF, buf, tem:n => !!(buf[n] || (ALIAS[n] && buf[ALIAS[n][0]])), vozes:() => ({ ...vozes, total }),
     get on() { return aj().musica || aj().efeitos; }, get musicaOn() { return aj().musica; }, get efeitosOn() { return aj().efeitos; }, get ac() { return ac; },
     _reler() { A = null; aj(); aplica(); } };
 })();

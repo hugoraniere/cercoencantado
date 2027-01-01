@@ -134,7 +134,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="chefoes.js?v=73"></script>
 <script src="fogo.js?v=6"></script>
 <script src="ambiente.js?v=12"></script>
-<script src="som.js?v=8"></script>
+<script src="som.js?v=9"></script>
 <script src="progresso.js?v=28"></script>
 <script src="pantano.js?v=18"></script>
 <script src="caipora.js?v=18"></script>
@@ -146,7 +146,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="tour.js?v=15"></script>
 <script src="campanha.js?v=7"></script>
 <script src="caixas.js?v=8"></script>
-<script src="guarda.js?v=5"></script>
+<script src="guarda.js?v=6"></script>
 <script src="espera.js?v=1"></script>
 <script src="torres_dados.js?v=42"></script>
 <script src="camera.js?v=4"></script>
@@ -3793,7 +3793,7 @@ function somMonstro(kind, ev) { const s = (SOM_M[kind] || {})[ev]; if (!s) { if 
 // música da tela e sons de passagem (tela, aba, janela, pausa, saldo contando, troca de estação), vistos uma vez por quadro
 const SOMV = { tela:null, aba:null, modal:null, pausa:false, saldo:null, anim:false, fase:null };
 function somTela() { const g = UI.screen === 'game', V = SOMV;
-  SFX.musica(!g ? 'menu' : S.end || S.gateFall >= 0 ? null : S.mode === 'wave' && chefeDe(S.wave) ? 'chefe' : 'jogo'); SFX.pausa(g && S.paused);
+  SFX.musica(!g ? 'menu' : S.end || S.gateFall >= 0 ? null : S.mode === 'wave' && chefeDe(S.wave) ? 'chefe' : 'jogo', MAPA); SFX.pausa(g && S.paused);
   if (V.tela !== UI.screen) { const livro = t => t === 'scores' || t === 'howto';   // placar e como jogar abrem como um livro
     if (V.tela && V.tela !== 'title') SFX.play(livro(UI.screen) ? 'livro_abre' : livro(V.tela) ? 'livro_fecha' : g ? 'abrir' : 'pagina'); V.tela = UI.screen; V.aba = UI.aba; }
   if (V.aba !== UI.aba) { if (UI.screen === 'loja') SFX.play('aba'); V.aba = UI.aba; }

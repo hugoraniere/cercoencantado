@@ -2,7 +2,7 @@
 // Portão e vidas em comum. Cada um tem o seu dinheiro: ganha as moedas dos monstros que as PRÓPRIAS torres derrubam (PARTE diz quanto disso vai para o parceiro).
 // O que não é de torre de ninguém (prêmio de onda) é dividido ao meio.
 // Cada um constrói onde quiser, e só o dono melhora ou derruba a própria torre. Acaba quando o portão cai; o placar é a onda alcançada.
-import { PASSOS, DT, TORRES, digital } from './comum.mjs?v=4c2fb4b5';
+import { PASSOS, DT, TORRES, digital } from './comum.mjs?v=91b6193a';
 export const OURO = 120;   // moedas de cada um no começo
 export const PARTE = 0;   // fatia do abate que vai para o parceiro (0 = tudo para quem derrubou; .3 = 70/30). Vira opção de configuração depois
 export const DURA = +(globalThis.process?.env?.DUPLA_DURA || 240);   // segundos: o servidor no ar encerra a sala aos 350 (MODOS.cerco.teto); a partida acaba antes, sem publicar nada novo nele
