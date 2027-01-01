@@ -114,7 +114,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="loja.js?v=12"></script>
 <script src="modos.js?v=23"></script>
 <script src="desafio.js?v=4"></script>
-<script src="tour.js?v=13"></script>
+<script src="tour.js?v=15"></script>
 <script src="campanha.js?v=7"></script>
 <script src="caixas.js?v=8"></script>
 <script src="guarda.js?v=4"></script>
@@ -955,6 +955,10 @@ function caiCorpo(tr, src) { const fogo = tr.burn > 0 || src === 'fogo' || src =
 // dano que já está a caminho de um troll (raios voando e magos no meio do feitiço): o mago não gasta raio em quem já vai cair
 function incoming(tr) { let d = 0; for (const sh of S.shots) if (sh.target === tr) d += sh.dmg*ARMOR[tr.arm].mul*efeito(tr.kind, sh.kind || 'mago');
   for (const t of S.towers) if (t && (t.type === 'mago' || t.type === 'mira') && t.atk && !t.atk.fired && t.atk.target === tr) d += LVL(t).dmg*ARMOR[tr.arm].mul*efeito(tr.kind, t.type); return d; }
+// a obra acabou: a torre nova (ou o nível novo) fica pronta. Também chamada pelo tour, que deixa a obra da 1ª torre terminar com o jogo parado
+function obraPronta(t) {
+  t.obra = 0; const subiu = t.sobe; if (t.sobe) { if (t.tipoNovo) { t.type = t.tipoNovo; t.tipoNovo = null; t._L = null; bestTorre(t.type); } if (t.n5Nova) { t.n5 = true; t.n5Nova = false; t._L = null; } else if (t.runaNova) { t.runa = t.runaNova; t.runaNova = null; t._L = null; } else t.lvl++; t.sobe = false; } if (!subiu) t.hp = TORRE_HP; t.festa = !t.conserto; if (t.conserto) { t.conserto = false; t.ruina = false; }   /* melhorar não cura: só o conserto (e a torre nova) sai com a vida cheia */ t.lvlT = .9; t.cd = .3; t.gasto = 0;
+  SFX.play('obra_pronta'); const [sx, sy] = SPOTS[t.spot]; S.fx.push(noPe({ kind:'poeira', x:sx, y:sy, t:0 }, sy + 10)); }
 // número de dano em cima do monstro: soma os acertos que chegam juntos (vários magos, poça, flechas) num número só
 function numero(tr, v, k) { const [x, y] = onde(tr); let ny = Math.max(VR[1] + 50, y - topoDes(tr) - 34 - (tr.kind === 'dragao' ? Inimigos.DR_ALT : 0));   // nasce acima da barra de vida
   const f = S.fx.find(f => f.kind === 'dano' && f.tr === tr && f.t < .65);   // golpes seguidos no mesmo monstro: o número soma e recomeça, sem formar coluna
@@ -1079,8 +1083,7 @@ function update(dt) { if (S.caiu) { S.caiu = false; S.lives = 0; S.snap = { gold
       if ((t.bate = (t.bate || 0) - dt) <= 0) { t.bate = .55 + Math.random()*.3; SFX.play('martelo');   // martelada: lasca de madeira no andaime
         const [sx, sy] = SPOTS[t.spot]; S.fx.push(noPe({ kind:'lasca', x:sx + (Math.random() < .5 ? -44 : 44), y:sy - 20 - Math.random()*80*obraK(t), t:0, n:2 }, sy + 10)); }
       if (t.obra > 0) continue;
-      t.obra = 0; const subiu = t.sobe; if (t.sobe) { if (t.tipoNovo) { t.type = t.tipoNovo; t.tipoNovo = null; t._L = null; bestTorre(t.type); } if (t.n5Nova) { t.n5 = true; t.n5Nova = false; t._L = null; } else if (t.runaNova) { t.runa = t.runaNova; t.runaNova = null; t._L = null; } else t.lvl++; t.sobe = false; } if (!subiu) t.hp = TORRE_HP; t.festa = !t.conserto; if (t.conserto) { t.conserto = false; t.ruina = false; }   /* melhorar não cura: só o conserto (e a torre nova) sai com a vida cheia */ t.lvlT = .9; t.cd = .3; t.gasto = 0;
-      SFX.play('obra_pronta'); const [sx, sy] = SPOTS[t.spot]; S.fx.push(noPe({ kind:'poeira', x:sx, y:sy, t:0 }, sy + 10)); continue; }
+      obraPronta(t); continue; }
     if (t.ruina) { if (t.cai != null && (t.cai += dt) > Fogo.CAI) t.cai = null; t.fogo = 0; t.atk = null; continue; }   // ruína não atira até ser consertada
     ArqueiraNova.passo(t, dt); t.cd -= dt*(S.parado > 0 && S.tempoRapido ? 2 : 1); t.recuo = Math.max(0, (t.recuo || 0) - dt); t.lvlT = Math.max(0, (t.lvlT || 0) - dt); t.stun = Math.max(0, (t.stun || 0) - dt); if (t.stun > 0) t.atk = null;   // travada pelo gnomo
     if (TT[t.type].arma) { armaUpdate(t, L, dt); continue; }
@@ -2146,6 +2149,7 @@ function contagemOnda(b, sec, k, p) { const hs = HUD.s, bon = chamarBonus(), par
   if (!quem.length && !BAR.on && larg(rot, T1) + 7 + larg('00s', T2) + 36 > livre) rot = para ? 'Espera' : 'Vem em';
   const vao = quem.length ? 14 : 7, lw = quem.length ? quemLarg(quem) + 2 : larg(rot, T1), nw = para ? -vao : larg(`${sec}s`, T2), w = Math.ceil(lw + vao + (para ? -vao : larg('00s', T2)) + (quem.length ? 24 : 36)), h = 46, cx = BAR.on ? b.x + b.r + (24 + w/2)*hs : b.x - b.r - (14 + w/2)*hs, x = -(lw + vao + nw)/2, y = -3;   /* w sempre com lugar para dois algarismos: a placa não muda de tamanho enquanto conta. Com a tela deitada, quem vem entra no lugar do texto */
   ctx.save(); ctx.translate(cx, b.y); ctx.scale(hs, hs); pilulaD(-w/2, -h/2, w, h);
+  b.placa = w;   /* largura de verdade, para o véu do tour */
   ctx.save(); placaT(-w/2, -h/2, w, h); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-w/2, h/2 - 6, w, 6); ctx.fillStyle = '#ffd23f'; ctx.fillRect(-w/2, h/2 - 6, w*k, 6); ctx.restore();   /* o tempo que falta, no pé da placa */
   if (quem.length) { quemPinta(quem, x, y); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + lw + 6, y - 11, 2, 22); } else dtxt(rot, x, y, T1); if (!para) dtxt(`${sec}s`, x + lw + vao, y, T2); ctx.restore();
   if (bon > 0) { const s = `+${bon}`, W = Math.ceil(larg(s, 22) + 28 + 24), Y = -b.r/hs - 10; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(p*hs, p*hs); pilulaD(-W/2, Y - 15, W, 30); imgC('moeda', -W/2 + 24, Y, 24); dtxt(s, -W/2 + 39, Y, 22, { fill:'#ffd23f' }); ctx.restore(); } }
@@ -2377,7 +2381,7 @@ function drawMenu() { // menu em cima da plataforma escolhida: escolher o tipo d
   ctx.save(); ctx.setTransform(WT);
   if (t && !t.ruina) { const R = t.type === 'oleo' ? LVL(t).area : rangeOf(t), c = LOOK[t.type].anel,   /* ruína não ataca: sem círculo de alcance */
     [ex, ey] = t.type === 'oleo' ? POCA : [x, y]; ctx.beginPath(); ctx.ellipse(ex, ey, R, R/(t.type === 'oleo' ? 2.4 : 1.15), 0, 0, 7); ctx.fillStyle = `rgba(${c},.13)`; ctx.fill(); ctx.setLineDash([10, 8]); ctx.strokeStyle = `rgba(${c},.85)`; ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]); }
-  if (ALTO.has(i)) { const L = menuBtns(i), b = L[0], baixo = y + 66*HUD.s, dz = b.y < y && L.find(m => m.destroi && m.y > y + 20*HUD.s), lado = dz && (dz.x < (VR[0] + VR[2])/2 ? 1 : -1), px = dz ? dz.x + lado*(34 + 14 + 122)*HUD.s : x, lo = Math.max(...L.map(m => m.y)), hi = Math.min(...L.map(m => m.y)), ty = dz ? dz.y : lo > y + 20*HUD.s ? (lo + 88*HUD.s <= VR[3] - 18*HUD.s ? lo + 88*HUD.s : hi - 80*HUD.s) : b.y < y ? (baixo <= VR[3] - 24*HUD.s ? baixo : b.y - 112*HUD.s) : b.y + 82*HUD.s;   /* menu com duas fileiras: a pílula vai abaixo dos preços (ou acima de tudo) */   /* com destruir embaixo da torre, a pílula fica ao lado dele, do lado do meio da tela */   // colina: avisa o bônus embaixo da plataforma (em cima fica a barra de vida da torre)
+  if (ALTO.has(i) && !tourAtivo()) {   /* no tour a pílula da colina não aparece: ficava fatiada pela moldura da luz */ const L = menuBtns(i), b = L[0], baixo = y + 66*HUD.s, dz = b.y < y && L.find(m => m.destroi && m.y > y + 20*HUD.s), lado = dz && (dz.x < (VR[0] + VR[2])/2 ? 1 : -1), px = dz ? dz.x + lado*(34 + 14 + 122)*HUD.s : x, lo = Math.max(...L.map(m => m.y)), hi = Math.min(...L.map(m => m.y)), ty = dz ? dz.y : lo > y + 20*HUD.s ? (lo + 88*HUD.s <= VR[3] - 18*HUD.s ? lo + 88*HUD.s : hi - 80*HUD.s) : b.y < y ? (baixo <= VR[3] - 24*HUD.s ? baixo : b.y - 112*HUD.s) : b.y + 82*HUD.s;   /* menu com duas fileiras: a pílula vai abaixo dos preços (ou acima de tudo) */   /* com destruir embaixo da torre, a pílula fica ao lado dele, do lado do meio da tela */   // colina: avisa o bônus embaixo da plataforma (em cima fica a barra de vida da torre)
     let pc = Math.max(VR[0] + 134*HUD.s, Math.min(VR[2] - 134*HUD.s, px)); if (ty - 30*HUD.s < HUD.y + (108 + 12)*HUD.s && pc - 122*HUD.s < HUD.x + (206 + 18)*HUD.s) pc = HUD.x + (206 + 18 + 122)*HUD.s;   /* a pílula não encosta no painel do canto */
     if (!BAR.on) { const B = ondaBaixo(), dir = B.x + (B.col ? 90 : 150)*HUD.s; if (ty + 24*HUD.s > B.y - (B.col ? 74 : 24)*HUD.s && pc - 122*HUD.s < dir) pc = dir + 130*HUD.s; }   /* nem na bandeira e no troféu do canto de baixo */
     ctx.save(); ctx.translate(pc, ty); ctx.scale(HUD.s, HUD.s); pilulaD(-122, -16, 244, 32); dtxt('Colina: +25% de alcance', 0, 0, 20, { align:'center', fill:'#c8f59a' }); ctx.restore(); }
@@ -2420,7 +2424,7 @@ function zonaOnda() { const hs = HUD.s, b = BTN.wave; return BAR.on ? { x0: b.x 
 const naOnda = m => { const z = zonaOnda(), hs = HUD.s; return m.x + Math.max(m.r, 50*hs) > z.x0 && m.y + m.r + 40*hs > z.y0; };   // 40: preço embaixo e um respiro   // 50: meia largura do nome; 30: preço embaixo
 const fugirOnda = L => { const z = zonaOnda(), hs = HUD.s, d = Math.max(0, ...L.filter(naOnda).map(m => m.x + Math.max(m.r, 50*hs) - z.x0 + 4*hs)); return d ? L.map(m => ({ ...m, x: m.x - d })) : L; };
 // botões do menu: plataforma vazia mostra os tipos; torre mostra a melhoria (ou os dois caminhos no nível 4) e destruir
-function menuBtns(i) { return desviaHud(fugirOnda(menuBtns0(i))); }
+function menuBtns(i) { const L = desviaHud(fugirOnda(menuBtns0(i))); return tourSoSubir() ? L.filter(m => !m.destroi) : L; }   // no passo do tour que ensina a melhorar, só o botão de melhorar aparece
 // o que fica por cima do menu no alto da tela: poderes (com a pílula de baixo) e pausa/velocidade/som. Nenhum botão do menu, com nome e preço, cai embaixo deles
 function hudCaixas() { const hs = HUD.s; return [...habBtns().map(b => [b.x - b.r, b.y - b.r - 4*hs, b.x + b.r, b.y + b.r + 11*hs]), ...[BTN.pause, BTN.speed, BTN.sound].map(b => [b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r])]; }
 const sobHud = (m, C, dx = 0, dy = 0) => { const hs = HUD.s, w = Math.max(m.r, 46*hs), x = m.x + dx, y = m.y + dy; return C.some(c => x + w > c[0] && x - w < c[2] && y + m.r + 28*hs > c[1] && y - m.r - 28*hs < c[3]); };
