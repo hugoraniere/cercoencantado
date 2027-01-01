@@ -72,7 +72,7 @@ body:has(.conta) .trilha{visibility:hidden}   /* a contagem fica sozinha no meio
 .rei .tres u{letter-spacing:-.4px}
 @media (max-width:640px){.dizer{max-width:290px;font-size:14px;padding:6px 10px}.reizinho{width:70px!important}}
 /* quem vence quem aparece no lugar do aviso, nunca em cima da briga: um de cada vez */
-.vale{left:var(--dx);top:calc(var(--dy) - 13px);translate:-50% 0}.jogo:has(.vale) .dizer:not(.av){display:none}.dizer.av:not([hidden]) ~ .vale{display:none}
+.vale{left:var(--dx);top:calc(var(--dy) - 13px);translate:-50% 0;height:26px}.vale img{height:23px;width:23px}.jogo:has(.vale) .dizer:not(.av){display:none}.dizer.av:not([hidden]) ~ .vale{display:none}
 /* portão no chão: o número passa a ser a vida do chefão, e a barra diz isso */
 .cabo .rei img{display:none}.cabo .pa.rei::before,.cabo .pb.rei::after{content:'chefão';font:700 13px/1 var(--si);color:#ffd23f}
 .cabo .pa:not(.rei)::before{content:'seu portão'}.cabo .pb:not(.rei)::after{content:'portão rival'}.cabo .pa:not(.rei)::before,.cabo .pb:not(.rei)::after{font:700 13px/1 var(--si);color:#fff;margin:0 5px}   /* o número sempre diz de quem é a vida: portão ou chefão */
