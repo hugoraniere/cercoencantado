@@ -3,6 +3,8 @@
 // a Dupla vai ao servidor como Cerco, mas é contada com o nome dela
 const dupla = s => window.__jogoN ? s.replace(/\bcerco\b/, 'dupla') : s;
 export const conta = (a, v) => { a = dupla(a); (window.__eventos ??= []).push([a, v]); if (parent !== window) parent.postMessage({ duelo:'ev', a, v:Number.isFinite(v) ? Math.round(v*10)/10 : undefined }, location.origin); };
+// o toque em "Mandar o link". Vai como clique, que o coletor já aceita, e não como palavra de ONLINE. Conta o toque: não prova que a pessoa mandou
+export const contaConvite = modo => { if (parent !== window) parent.postMessage({ duelo:'ev', n:'clique', a:`mandar convite ${modo}` }, location.origin); };
 // o resumo de uma partida (modo, resultado, onda, torres e monstros por tipo). Serve a qualquer modo: monte o objeto e chame. Quem limpa os campos é o coletor (resumo)
 export const resumo = (d, s) => { d.m &&= dupla(d.m); (window.__resumos ??= []).push(d); if (parent !== window) parent.postMessage({ duelo:'ev', n:'resumo', a:JSON.stringify(d), v:Math.round(s*10)/10 }, location.origin); };
 // anota o que o lado faz numa partida já montada, sem mexer nas contas dela. Devolve quem monta o resumo

@@ -1,6 +1,6 @@
 // online.js: os modos Online. Tem: a lista do lado Online da tela de modos (lista), a escolha do adversário, amigo ou robô (tela 'rival') e a camada de tela cheia onde a partida roda.
 // A partida é uma página própria (online/ entre pessoas, robo/ contra o robô), aberta num quadro por cima do jogo: o endereço não muda, e nada dela mexe no que está salvo aqui. Só desce quando a pessoa escolhe jogar.
-// Com a camada aberta o jogo dorme: não desenha, não toca e solta o canvas. A página do quadro avisa por postMessage: { duelo:'pronto' | 'sair' | 'ev' (medição) }.
+// Com a camada aberta o jogo dorme: não desenha, não toca e solta o canvas. A página do quadro avisa por postMessage: { duelo:'pronto' | 'sair' | 'robo' (troca a partida pela do Robô) | 'ev' (medição) }.
 // /jogar/?sala=CODIGO (link do amigo) abre direto na sala, sem montar o jogo (Online.direto).
 // Divide o escopo global com o index.html e roda ANTES dele e de quase todos os .js (com sala no endereço, os outros nem rodam): no topo e em comeca(), nada de lá.
 const Online = (() => {
@@ -32,7 +32,13 @@ function premioDe(a, seg, feitas) { const m = /^fim (horda|cerco|corrida|dupla) 
   const r = m[1] !== 'dupla' ? m[3] : m[4] === 'tempo' ? 'ganhou' : m[4] === 'portao' ? 'perdeu' : null; if (!r) return null;   /* a Dupla não tem vencedor entre os dois: segurar até o fim é a vitória */
   const base = { ganhou:PREMIO.vitoria, perdeu:PREMIO.derrota, empate:PREMIO.empate }[r], gente = m[2] !== 'robo';
   return { e:Math.round(base*(gente ? 1 : PREMIO.robo)) + (feitas ? 0 : PREMIO.dia), d:gente && r === 'ganhou' ? PREMIO.diamante : 0 }; }
-function premia(a, seg) { if (!PREMIO.liga) return; const d = new Date(), dia = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, g = SAVE.get('onlineDia', null), h = g && g.dia === dia ? g : { dia, n:0, dm:0 }, p = premioDe(a, seg, h.n); if (!p) return;
+// quem veio pelo link joga sem o jogo montado (não há SAVE nem loja): o prêmio é calculado e mostrado igual, e o valor fica em onlineDeve até o jogo abrir neste aparelho
+const DEVE = 'spellguard-onlineDeve', DIA = 'spellguard-onlineDia', leCru = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+// paga uma vez só: apaga a dívida antes de somar. Espera os .js todos, porque o index.html converte o saldo antigo de diamantes ao abrir (moedas2) e trocaria o diamante ganho aqui por essência
+function pagaDevido() { if (direto || window.__FALTOU) return; const x = leCru(DEVE); if (!x) return; try { const e = darEssencia, d = darDiamante; localStorage.removeItem(DEVE); e(x.e); d(x.d); } catch (q) { console.error(q); } }
+addEventListener('DOMContentLoaded', pagaDevido);
+function premia(a, seg) { if (!PREMIO.liga) return; const d = new Date(), dia = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, g = direto ? leCru(DIA) : SAVE.get('onlineDia', null), h = g && g.dia === dia ? g : { dia, n:0, dm:0 }, p = premioDe(a, seg, h.n); if (!p) return;
+  if (direto) { const dm = p.d && !h.dm ? p.d : 0, x = leCru(DEVE) || { e:0, d:0 }; h.n++; if (dm) h.dm = 1; localStorage.setItem(DIA, JSON.stringify(h)); localStorage.setItem(DEVE, JSON.stringify({ e:x.e + p.e, d:x.d + dm })); ganhei += p.e; mostraPremio(p.e, dm); return; }
   let dm = 0; darEssencia(p.e); if (p.d && !h.dm) { darDiamante(p.d); h.dm = 1; dm = p.d; } h.n++; SAVE.set('onlineDia', h); ganhei += p.e; mostraPremio(p.e, dm); }
 // o prêmio é do pós-jogo: entra como mais uma linha do painel de resultado da partida, com o ícone e a cor que a essência tem no resto do jogo (#d9a6ff; diamante #8fe0ff), sem plaquinha. A tela de resultado é da página da partida, do mesmo site: espera por ela e escreve lá
 function mostraPremio(e, d) { const q = quadro, img = n => `<img src="${new URL('assets/loja/' + n + '.png', location.href).href}" alt="" style="display:block;flex:none;height:1.3em;width:1.3em;object-fit:contain;position:static;margin:0">`; let n = 0;
@@ -42,18 +48,23 @@ function mostraPremio(e, d) { const q = quadro, img = n => `<img src="${new URL(
 
 // ---- a camada ----
 let camada = null, quadro = null, espera = 0;
-function abre(url) { if (camada) return; camada = document.createElement('div'); camada.id = 'online'; quadro = document.createElement('iframe'); quadro.title = 'Partida online'; quadro.allow = 'web-share; clipboard-write; fullscreen'; quadro.src = url + (url.startsWith(AMIGO) && LOCAL && Q.get('servidor') ? '&servidor=' + encodeURIComponent(Q.get('servidor')) : '');   // servidor: só nos testes, no próprio computador
+function abre(url) { if (camada) return; camada = document.createElement('div'); camada.id = 'online'; poeQuadro(url); document.body.append(camada); if (!direto) { SFX.musica(null); cv.width = cv.height = 1; solta(); } }
+function poeQuadro(url) { quadro = document.createElement('iframe'); quadro.title = 'Partida online'; quadro.allow = 'web-share; clipboard-write; fullscreen'; quadro.src = url + (url.startsWith(AMIGO) && LOCAL && Q.get('servidor') ? '&servidor=' + encodeURIComponent(Q.get('servidor')) : '');   // servidor: só nos testes, no próprio computador
  
   const e = document.createElement('div'); e.className = 'espera'; e.innerHTML = '<img src="assets/logo_curto.webp" alt="Cerco Encantado"><span>Abrindo a partida…</span><button type="button" hidden>Voltar</button>'; e.lastChild.onclick = fecha; espera = setTimeout(() => { e.lastChild.hidden = false; }, DEMORA);
-  camada.append(quadro, e); document.body.append(camada); if (!direto) { SFX.musica(null); cv.width = cv.height = 1; solta(); } quadro.onload = () => { try { quadro.contentWindow.focus(); } catch (x) {} }; }
+  camada.append(quadro, e); quadro.onload = () => { try { quadro.contentWindow.focus(); } catch (x) {} }; }
+// a sala do convite venceu e a pessoa escolheu o Robô: a partida dele entra no lugar, na mesma camada, com a página que o menu já usa em cada modo
+function trocaPeloRobo(modo) { clearTimeout(espera); try { sessionStorage.removeItem(SALA); } catch (e) {} quadro.remove(); camada.querySelector('.espera')?.remove(); poeQuadro(acoes(MODOS['online_' + modo] ? 'online_' + modo : PORTA).robo); }
 function fecha() { if (!quadro) return; clearTimeout(espera); quadro.remove(); quadro = null; try { sessionStorage.removeItem(SALA); } catch (e) {}
-  if (direto) { try { sessionStorage.setItem('spellguard-saguao', '1'); } catch (e) {} camada.remove(); camada = null; location.reload(); return; }   /* veio pelo link: agora sim o jogo carrega, já no saguão */
+  if (direto) { try { sessionStorage.setItem('spellguard-saguao', '1'); } catch (e) {} if (!ganhei) { camada.remove(); camada = null; location.reload(); return; } }   /* veio pelo link: agora sim o jogo carrega, já no saguão */
   if (!camada.querySelector('.espera')) { const e = document.createElement('div'); e.className = 'espera'; e.innerHTML = '<img src="assets/logo_curto.webp" alt="Cerco Encantado"><span>Voltando…</span>'; camada.append(e); } else { camada.querySelector('.espera button').hidden = true; camada.querySelector('.espera span').textContent = 'Voltando…'; }
   const pago = ganhei; ganhei = 0; if (pago) camada.querySelector('.espera span').textContent = `Você ganhou ${pago} de essência`;
+  if (direto) { setTimeout(() => location.reload(), 1800); return; }
   Promise.all([devolve(), new Promise(ok => setTimeout(ok, pago ? 1800 : 0))]).then(() => { camada.remove(); camada = null; resize(); go('menu'); last = 0; requestAnimationFrame(frame); }); }
 addEventListener('message', e => { if (!quadro || e.source !== quadro.contentWindow || e.origin !== location.origin) return; const m = e.data === 'pvp-modos' ? 'sair' : e.data && e.data.duelo;   // pvp-modos: o sair da página do robô
+  if (m === 'ev' && e.data.n === 'clique') { if (/^mandar convite (horda|cerco|corrida|dupla)$/.test(e.data.a)) window.medir?.('clique', e.data.a); return; }   // só estas frases
   if (m === 'ev') { if (e.data.n !== 'resumo') try { premia(e.data.a, e.data.v); } catch (x) { console.error(x); } window.medir?.(e.data.n === 'resumo' ? 'resumo' : 'online', e.data.a, e.data.v); return; }   // o que a página da partida quer medir
-  if (m === 'pronto') { clearTimeout(espera); camada.querySelector('.espera')?.remove(); } else if (m === 'sair' || m === 'robo') fecha(); });
+  if (m === 'pronto') { clearTimeout(espera); camada.querySelector('.espera')?.remove(); } else if (m === 'robo') trocaPeloRobo(e.data.modo); else if (m === 'sair') fecha(); });
 // no começo do index.html, só com direto
 function comeca() { if (Q.has('sala')) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); } abre(direto); }
 
