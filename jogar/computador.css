@@ -21,7 +21,7 @@ html,body{background:#2a1a16}
 #pc-fundo{position:fixed;inset:-8px;background:url(assets/fundo_vila.webp) 50% 60%/cover;filter:brightness(var(--luz)) saturate(var(--cor))}
 .semlado #pc-fundo{background-size:auto 210vh;background-position:0 85%}   /* janela estreita ou alta: só a casa da esquerda, para o guia do fundo não aparecer cortado */
 /* barra do alto e teclas */
-.pc-logo{position:fixed;z-index:3;left:var(--gx);top:calc(var(--topo)*.17);height:calc(var(--topo)*.66)}
+.pc-logo{position:fixed;z-index:3;left:var(--gx);top:calc(var(--topo)*.14);height:calc(var(--topo)*.74)}
 .botoes{position:fixed;z-index:3;right:calc(100vw - var(--gx) - var(--gw));top:calc((var(--topo) - 40px)/2);display:flex;gap:10px}
 .cheio kbd{height:22px;min-width:22px;font-size:13px}
 .seta{width:9px;height:9px;border:solid #fff;border-width:3px 3px 0 0;transform:rotate(45deg);transition:transform var(--tempo) var(--curva);margin:0 3px 0 -3px}

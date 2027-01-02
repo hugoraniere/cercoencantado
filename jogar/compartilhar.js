@@ -37,7 +37,7 @@ function cartao(D) { const [W0, H0] = CARTAO, PE = 110, cv2 = document.createEle
       const g = c.createLinearGradient(x0, 0, 570, 0); [[0, 1], [.5, .94], [.62, .8], [.8, .35], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgba(23,19,31,${a})`)); c.fillStyle = g; c.fillRect(x0 - 1, 0, 572 - x0, H0 - PE); }
     else { if (M) { const k = Math.max(W0/M.width, H0/M.height), w = W0/k, h = H0/k; c.drawImage(M, (M.width - w)/2, (M.height - h)/2, w, h, 0, 0, W0, H0); if (M === IM.mapa) { const q = k*M.width/W; c.setTransform(q, 0, 0, q, (W0 - M.width*k)/2, (H0 - M.height*k)/2); Vila.pinta(c); c.setTransform(1, 0, 0, 1, 0, 0); } } c.fillStyle = 'rgba(14,10,30,.52)'; c.fillRect(0, 0, W0, H0); }
     c.fillStyle = '#17131f'; c.fillRect(0, H0 - PE, W0, PE);
-    const w = cena ? 370 : 520, h = logo && logo.width ? w*logo.height/logo.width : 0; if (h) c.drawImage(logo, meio - w/2, 44, w, h); else tx('Cerco Encantado', meio, 100, 64, '#ffd23f', larg);
+    const w = cena ? 370 : 420, h = logo && logo.width ? w*logo.height/logo.width : 0; if (h) c.drawImage(logo, meio - w/2, 32, w, h); else tx('Cerco Encantado', meio, 100, 64, '#ffd23f', larg);
     const y = D.est ? 300 : 335; tx(D.grande, meio, y, 124, '#ffd23f', larg); tx(D.sub, meio, y + 92, 40, '#ffffff', larg, true);
     if (D.est) for (let i = 0; i < 3; i++) { const k = i < D.est ? 'ui_estrela' : 'ui_estrela_vazia'; if (IM[k]) iconFit(k, meio + (i - 1)*92, y + 180, 78); }
     tx('Jogue de graça', 225, H0 - 54, 40, '#ffffff', 340, true); tx(MOSTRA, 850, H0 - 54, 52, '#ffd23f', 820);

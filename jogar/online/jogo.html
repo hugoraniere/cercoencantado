@@ -15,7 +15,7 @@
   addEventListener('error', e => { const s = e.target; if (s.tagName === 'SCRIPT' && s.src.startsWith(location.origin) && !/\/medir\.js/.test(s.src) && document.readyState === 'loading') window.__FALTOU = true; }, true);
   addEventListener('DOMContentLoaded', () => { if (!window.__FALTOU) return; const vez = +window.name || 0; window.name = vez + 1; setTimeout(() => location.replace(location.href), vez && 1000*2**Math.min(vez - 1, 4)); });   /* replace, e não reload: o reload pergunta de novo por todos os arquivos que já vieram */
   window.__LEVE = true; const P = {"som":false,"musica":false,"tour":{"saguao":1,"partida":1},"moedas2":true,"melhor":{"onda":14},"ondaMax":14,"partidas":12,"essencia":640,"cristais":12,"loja":{"gelo":1,"mira":1,"alqui":1,"fogo":1,"nivel3":1,"hab_raio":1},"montagemTorres":["mira","fogo","gelo","mago"]}; P.mapa = new URLSearchParams(location.search).get('mapa'); for (const k in P) localStorage.setItem('spellguard-' + k, JSON.stringify(P[k])); })();
-</script><script src="online/matematica.js?v=91b6193a"></script>
+</script><script src="online/matematica.js?v=f3fdddc5"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#24301f">
@@ -68,7 +68,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #carga.fora{transition:opacity .25s,visibility .25s;opacity:0;visibility:hidden;pointer-events:none}
 #carga .capa{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #carga .meio{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px}
-#carga .nome{width:min(64vw,640px);aspect-ratio:907/206;font:400 32px "Lilita One",system-ui,sans-serif}
+#carga .nome{width:min(46vw,440px);aspect-ratio:820/359;font:400 32px "Lilita One",system-ui,sans-serif}
 #carga .trilho{box-sizing:border-box;width:min(52vw,440px);height:20px;border:4px solid #1b1030;border-radius:10px;background:#2c2748;overflow:hidden}
 #carga .trilho i{display:block;width:0;height:100%;border-radius:6px;background:#ffc93c;transition:width .2s}
 #carga p{margin:0;min-height:24px;text-shadow:0 1px 3px #0e0a1e}
@@ -76,14 +76,14 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #carga button[hidden],#rot button[hidden]{display:none}
 #rot{z-index:21}
 #rot button{display:block;margin:24px auto 0}
-#rot img{display:block;width:min(72vw,360px);aspect-ratio:907/206;margin:0 auto 32px}
+#rot img{display:block;width:min(64vw,300px);aspect-ratio:820/359;margin:0 auto 32px}
 /* em pé com o jogo desenhado de lado (girar.js): o alto da tela é a esquerda do jogo */
 .virado #rot{display:none}
 .virado :is(#c,#carga,#nome,#online){position:fixed;inset:0 auto auto 0;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
 /* a camada do Online (online.js): cobre tudo, até o aviso de girar, porque a partida tem o dela */
 #online{position:fixed;inset:0;z-index:30;background:#17143a}#online iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #online .espera{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#17143a url(assets/titulo.webp) center/cover;color:#fff;font:600 20px/1.3 "Signika",system-ui,sans-serif;text-align:center}
-#online .espera::before{content:'';position:absolute;inset:0;background:rgba(14,10,30,.62)}#online .espera>*{position:relative}#online .espera img{width:min(48vw,360px)}
+#online .espera::before{content:'';position:absolute;inset:0;background:rgba(14,10,30,.62)}#online .espera>*{position:relative}#online .espera img{width:min(38vw,300px);aspect-ratio:820/359}
 #online .espera button{min-height:48px;padding:0 24px;border:0;border-radius:6px;background:#4b4753;color:#fff;font:400 20px "Lilita One",system-ui,sans-serif}
 </style>
 </head>
@@ -157,7 +157,7 @@ if (window.top === window && !window.Capacitor && innerWidth >= 1000 && matchMed
 <script src="compartilhar.js?v=3"></script>
 <script src="arco_pecas.js?v=1"></script>
 <script src="arco-torre.js?v=4"></script>
-<script src="logo.js?v=2"></script>
+<script src="logo.js?v=3"></script>
 <script src="sertao.js?v=19"></script>
 <script src="acampamento.js?v=13"></script>
 <script src="vila_campo_dados.js?v=1"></script>
@@ -3065,14 +3065,14 @@ function drawScreen() {
   ctx.setTransform(UT); const t = UI.t, b = screenBox(); if (UI.screen === 'modos') { drawModos(b); return; } if (UI.screen === 'fases') { drawFases(b); return; }   /* têm fundo próprio */
   drawCover(UI.screen === 'title' || UI.screen === 'duelo' ? 'titulo' : FUNDO_K && IM[FUNDO_K] ? FUNDO_K : 'abertura', 1.03 + .02*Math.sin(t*.35)); if (UI.screen !== 'title' && UI.screen !== 'menu') dimAll(.42); ctx.setTransform(UT); sparks(t);
   if (UI.screen === 'title') {
-    // abertura: a entrada animada do logo (logo.js). O quadro montado ocupa x 26..558 e y 68..589 de um quadro 600x600
+    // abertura: a entrada animada do logo (logo.js). O quadro montado ocupa x 31..552 e y 68..589 de um quadro 600x600
     const e = Math.min(b.w / 620, (b.h - 70) / 525), ox = UW/2 - 292*e, oy = b.y + SP.sm - 68*e;
     const pulo = UI.saida != null ? Logo.salto(UI.saida) : 1;
     ctx.save(); ctx.translate(ox + 292*e, oy + 330*e); ctx.scale(pulo, pulo); ctx.translate(-292*e, -330*e); ctx.scale(e, e); Logo.desenha(ctx, t, UI.saida != null ? 9 : t); ctx.restore();
-    if (t > 4.6) reg('img', R(ox + 26*e, oy + 68*e, 532*e, 521*e), { label:'logo' });
+    if (t > Logo.PRONTO) reg('img', R(ox + 31*e, oy + 68*e, 521*e, 521*e), { label:'logo' });
     if (t > 1) { const a = cl((t - 1)/.4), g = ctx.createLinearGradient(0, UV[3] - 110, 0, UV[3]);
       g.addColorStop(0, 'rgba(14,10,30,0)'); g.addColorStop(1, `rgba(14,10,30,${.6*a})`); ctx.fillStyle = g; ctx.fillRect(UV[0], UV[3] - 110, UV[2] - UV[0], 110);
-      ctx.save(); ctx.globalAlpha = a*(.7 + .3*Math.sin(t*3.2)); dlabel('Toque para começar', R(b.x, b.y + b.h - 48, b.w, 48), 38, { box:b }); ctx.restore();
+      ctx.save(); ctx.globalAlpha = UI.saida != null ? 0 : a*(.7 + .3*Math.sin(t*3.2)); dlabel('Toque para começar', R(b.x, b.y + b.h - 48, b.w, 48), 38, { box:b }); ctx.restore();
     if (IOS_DICA) { ctx.save(); ctx.globalAlpha = a; label('Tela cheia no iPhone: Compartilhar → Adicionar à Tela de Início', R(b.x, b.y + 6, b.w, 30), 20, { stroke:'#2a1a0e', fill:'#ffe08a', box:b }); ctx.restore(); } }
     return; }
   if (UI.screen === 'duelo') { Desafio.chegada(b); return; }   // chegou por um link de desafio (desafio.js)
@@ -3796,9 +3796,8 @@ function somTela() { const g = UI.screen === 'game', V = SOMV;
   if (V.anim && !UI.saldoAnim) SFX.play('saldo'); V.anim = !!UI.saldoAnim && UI.saldoAnim.t >= 0;
   const f = g ? S.avisoFase : null; if (f && f !== V.fase && !/·/.test(f.titulo || '')) SFX.play(f.icone === 'lua' ? 'noite' : f.icone === 'neve' ? 'inverno' : 'verao'); V.fase = f; }
 window.__SOMV = SOMV;
-// saída da abertura: o círculo de fogo cobre a tela, troca para o saguão e se abre
-function saidaAbertura(dt) { if (UI.saida == null) return; UI.saida += dt; const b = screenBox(), cx = UW/2, cy = b.y + b.h*.46;
-  ctx.setTransform(UT); Logo.saida(ctx, UI.saida, cx, cy, Math.hypot(Math.max(cx - UV[0], UV[2] - cx), Math.max(cy - UV[1], UV[3] - cy)) + 30, UV, 1);
+// saída da abertura: a boca do logo morde a tela, troca para o saguão e se abre
+function saidaAbertura(dt) { if (UI.saida == null) return; UI.saida += dt; ctx.setTransform(UT); Logo.saida(ctx, UI.saida, UV, 1);
   if (UI.screen === 'title' && UI.saida >= Logo.TROCA) go('menu');
   if (UI.saida >= Logo.FIM) UI.saida = null; }
 // ---- laço ----
@@ -4210,6 +4209,6 @@ window.__AVISOS = () => avisosAudit();   // bestiário, para os testes
 <script src="foguetorio.js?v=e4c3a2f"></script>
 <script src="uirapuru.js?v=47a7fcb"></script>
 <script>(() => { const P = parent !== window && parent.Som; if (!P) return; SFX.play = (n, o) => { try { P.daVila(window, n, o); } catch (e) {} return false; }; for (const ev of ['touchend', 'pointerup', 'click']) addEventListener(ev, P.acorda, true); P.traz(document.querySelector('script[src*="som.js"]').src); })();</script>
-<script src="online/mundo.js?v=91b6193a"></script>
+<script src="online/mundo.js?v=f3fdddc5"></script>
 </body>
 </html>
