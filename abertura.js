@@ -2,12 +2,12 @@
 (() => {
   const caixa = document.querySelector('.logo'), img = caixa.querySelector('img'), tela = caixa.querySelector('canvas');
   if (typeof Logo === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  // no quadro de 600x600 do logo.js, o logo montado ocupa x 26..558 e y 68..589
+  // no quadro de 600x600 do logo.js, o logo montado ocupa x 31..552 e y 68..589
   const TOPO = 48, ALTO = 560, c = tela.getContext('2d');
   let escala = 1, inicio = 0, visto = true, pedido = 0;
   const medir = () => {
     const larg = caixa.clientWidth, logo = Math.min(340, larg * .86), dpr = Math.min(2, devicePixelRatio || 1);
-    escala = logo / 532;
+    escala = logo / 521;
     tela.width = larg * dpr; tela.height = Math.round(ALTO * escala * dpr); tela.style.height = ALTO * escala + 'px';
     escala *= dpr;
   };
