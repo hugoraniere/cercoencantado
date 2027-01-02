@@ -1,0 +1,27 @@
+/* só o que o estilo.css do site não tem */
+.pula{position:absolute;left:-999px}.pula:focus{left:8px;top:8px;z-index:9;background:#ffc94a;color:#2a1c04;padding:10px 14px;border-radius:6px}
+a:focus-visible{outline:3px solid #ffc94a;outline-offset:3px}main:focus{outline:0}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.novidades{margin-top:44px;margin-bottom:24px}
+.nov-alto{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 20px;margin-bottom:16px}
+.nov-alto a,.nov-op,.nov-fim b{color:#ffc94a}.nov-alto a,.nov-op{display:inline-flex;align-items:center;min-height:48px}
+.nov-cartoes{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.nov-cartoes a{display:block;height:100%;overflow:hidden;border-radius:8px;background:#1a2633;border-bottom:4px solid #3d5166;color:inherit;text-decoration:none}
+.nov-cartoes a:hover{border-color:#ffc94a}
+.nov-cartoes img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.nov-cartoes span{display:block;padding:10px 14px 14px}.nov-cartoes time{display:block;font-size:14px;color:#a9bacb}
+.nov-cartoes b{display:block;font:400 20px/1.2 'Lilita One','Lilita Reserva',sans-serif;color:#fff;text-wrap:balance}
+.nov-pagina{padding-top:12px}.nov-pagina>h1{margin-bottom:6px}
+.nov-indice{padding:0}.nov-indice ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 26px}
+.nov-indice a{display:flex;align-items:center;min-height:48px;padding:0 14px;border-radius:6px;background:#243446;color:#fff;text-decoration:none}
+.nov-dia{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0;overflow:hidden;border-radius:8px;background:#1a2633;margin-bottom:24px;scroll-margin-top:12px}
+.nov-dia:target{outline:3px solid #ffc94a}
+.nov-dia>img{width:100%;height:auto}.nov-dia>div{padding:18px 22px 20px}
+.nov-data{font-size:14px;color:#a9bacb}.nov-dia h2{font-size:26px;margin:2px 0 12px;text-wrap:balance}
+.nov-dia ul{list-style:none;padding:0;display:grid;gap:10px}
+.selo{display:inline-block;margin-right:4px;padding:0 8px;border-radius:4px;font-size:13px;color:#10202e;background:#a9bacb}
+.selo.novo{background:#ffc94a}.selo.melhorou{background:#8fd3ff}.selo.consertado{background:#a8e08a}
+.nov-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-top:18px}
+.nov-fim{font-size:15px;overflow-wrap:anywhere;margin-top:8px}
+@media(max-width:860px){.nov-dia{grid-template-columns:1fr}}
+@media(max-width:760px){.nov-cartoes{grid-template-columns:1fr;gap:12px}.nov-cartoes a{display:grid;grid-template-columns:132px 1fr;align-items:center;border-bottom-width:3px}.nov-cartoes img{height:100%;aspect-ratio:auto;min-height:96px}.nov-cartoes span{padding:10px 12px}.nov-cartoes b{font-size:18px}}

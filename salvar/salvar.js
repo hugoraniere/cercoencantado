@@ -14,7 +14,7 @@ const Salvar = (() => {
   }
 
   const PASSOS = {
-    iphone: { titulo: 'iPhone', video: 'video-iphone.mp4', capa: 'capa-iphone.jpg', dur: '43 s', lista: ['Abra o jogo no <b>Safari</b>, em pé', 'Toque no botão da barra e em <b>Compartilhar</b>', 'Toque em <b>Ver Mais</b> e em <b>Adicionar à Tela de Início</b>', 'Toque em <b>Adicionar</b>'] },
+    iphone: { titulo: 'iPhone', video: 'video-iphone.mp4', capa: 'capa-iphone.jpg', dur: '43 s', lista: ['Abra o jogo no <b>Safari</b>, em pé', 'Toque no <b>ícone de risquinhos</b>, ao lado do endereço. Depois, em <b>Compartilhar</b>', 'Toque em <b>Ver Mais</b> e em <b>Adicionar à Tela de Início</b>', 'Toque em <b>Adicionar</b>'] },
     android: { titulo: 'Android', video: 'video-android.mp4', capa: 'capa-android.jpg', dur: '41 s', lista: ['Abra o jogo no <b>Chrome</b>', 'Toque nos <b>três pontinhos</b>, lá em cima', 'Toque em <b>Instalar e criar atalho</b> (ou <b>Adicionar à tela inicial</b>)', 'Toque em <b>Instalar</b> e confirme'] } };
   let pedido = null, folha = null;
   // Android com Chrome: o navegador avisa que dá para instalar num toque
